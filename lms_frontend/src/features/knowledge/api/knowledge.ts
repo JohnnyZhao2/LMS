@@ -1,28 +1,41 @@
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/lib/api-client';
 import { buildQueryString, buildPaginationParams } from '@/lib/api-utils';
 import {
+  invalidateAfterKnowledgeBulkImport,
   invalidateAfterKnowledgeMutation,
   invalidateAfterKnowledgeUpdate,
   invalidateAfterKnowledgeViewMutation,
 } from '@/lib/cache-invalidation';
 import { queryKeys } from '@/lib/query-keys';
 import type { PaginatedResponse } from '@/types/common';
-import type { KnowledgeListItem, KnowledgeDetail, KnowledgeWriteRequest } from '@/types/knowledge';
+import type {
+  KnowledgeDetail,
+  KnowledgeListItem,
+  KnowledgeWriteRequest,
+  RelatedLink,
+} from '@/types/knowledge';
+
+export type KnowledgeOrdering = '-updated_at' | 'updated_at' | '-view_count' | 'view_count';
 
 interface GetKnowledgeListParams {
   space_tag_id?: number;
+  tag_ids?: number[];
   search?: string;
+  ordering?: KnowledgeOrdering;
   pageSize?: number;
 }
 
 export const useInfiniteKnowledgeList = (params: GetKnowledgeListParams = {}) => {
-  const { space_tag_id, search, pageSize = 20 } = params;
+  const { space_tag_id, tag_ids, search, ordering = '-updated_at', pageSize = 24 } = params;
+  const normalizedTagIds = tag_ids && tag_ids.length > 0 ? [...tag_ids].sort((a, b) => a - b) : undefined;
 
   return useInfiniteQuery({
     queryKey: queryKeys.knowledge.infiniteList({
       spaceTagId: space_tag_id,
+      tagIds: normalizedTagIds,
       search,
+      ordering,
       pageSize,
     }),
     initialPageParam: 1,
@@ -31,7 +44,9 @@ export const useInfiniteKnowledgeList = (params: GetKnowledgeListParams = {}) =>
       const queryParams = {
         ...buildPaginationParams(page, pageSize),
         ...(space_tag_id && { space_tag_id: String(space_tag_id) }),
+        ...(normalizedTagIds && { tag_ids: normalizedTagIds.join(',') }),
         ...(search && { search }),
+        ...(ordering !== '-updated_at' && { ordering }),
       };
       return apiClient.get<PaginatedResponse<KnowledgeListItem>>(
         `/knowledge${buildQueryString(queryParams)}`,
@@ -42,9 +57,21 @@ export const useInfiniteKnowledgeList = (params: GetKnowledgeListParams = {}) =>
         ? lastPage.current_page + 1
         : undefined
     ),
+    placeholderData: keepPreviousData,
     enabled: true,
   });
 };
+
+export const usePinnedKnowledgeList = () =>
+  useQuery({
+    queryKey: queryKeys.knowledge.pinnedList(),
+    queryFn: async () => {
+      const res = await apiClient.get<PaginatedResponse<KnowledgeListItem>>(
+        `/knowledge${buildQueryString({ pinned: 'true', page: '1', page_size: '50' })}`,
+      );
+      return res.results;
+    },
+  });
 
 export const useKnowledgeDetail = ({
   knowledgeId,
@@ -66,12 +93,36 @@ export const useKnowledgeDetail = ({
         : apiClient.get<KnowledgeDetail>(`/knowledge/${knowledgeId}/`)
     ),
     enabled: !!detailId,
+    placeholderData: keepPreviousData,
   });
 };
 
 type BulkRowFailure = { row_number: number; reason: string };
 
-export type KnowledgeBulkImportItem = KnowledgeWriteRequest & { row_number: number };
+export type KnowledgeBulkImportTagItem = {
+  name: string;
+  category?: string;
+};
+
+export type KnowledgeBulkImportItem = {
+  row_number: number;
+  external_key?: string;
+  title: string;
+  summary?: string;
+  content: string;
+  risk_level?: string;
+  required_auth?: string;
+  owner?: string;
+  external_doc_url: string;
+  space_name: string;
+  tag_items: KnowledgeBulkImportTagItem[];
+  related_links: RelatedLink[];
+};
+export type KnowledgeBulkImportRequest = {
+  items: KnowledgeBulkImportItem[];
+  mapped_fields?: string[];
+  dry_run?: boolean;
+};
 export type KnowledgeBulkImportResult = {
   created: number;
   updated: number;
@@ -79,23 +130,18 @@ export type KnowledgeBulkImportResult = {
   failures: BulkRowFailure[];
 };
 
-export type KnowledgeBulkDeleteItem = {
-  row_number: number;
-  external_doc_url: string;
-  title?: string;
+export type KnowledgeBulkUpdateRequest = {
+  ids: number[];
+  update_space?: boolean;
+  space_tag_id?: number | null;
+  add_tag_ids?: number[];
 };
+export type KnowledgeBulkUpdateResult = { updated: number };
+export type KnowledgeBulkDeleteRequest = { ids: number[] };
 export type KnowledgeBulkDeleteResult = {
   deleted: number;
   failures: BulkRowFailure[];
 };
-
-function useKnowledgeItemsMutation<TItem, TResult>(path: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (items: TItem[]) => apiClient.post<TResult>(path, { items }),
-    onSuccess: () => invalidateAfterKnowledgeMutation(queryClient),
-  });
-}
 
 export const useCreateKnowledge = () => {
   const queryClient = useQueryClient();
@@ -106,11 +152,34 @@ export const useCreateKnowledge = () => {
   });
 };
 
-export const useBulkImportKnowledge = () =>
-  useKnowledgeItemsMutation<KnowledgeBulkImportItem, KnowledgeBulkImportResult>('/knowledge/import/');
+export const useBulkImportKnowledge = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: KnowledgeBulkImportRequest) =>
+      apiClient.post<KnowledgeBulkImportResult>('/knowledge/import/', payload),
+    onSuccess: (_data, variables) => {
+      if (!variables.dry_run) return invalidateAfterKnowledgeBulkImport(queryClient);
+    },
+  });
+};
 
-export const useBulkDeleteKnowledge = () =>
-  useKnowledgeItemsMutation<KnowledgeBulkDeleteItem, KnowledgeBulkDeleteResult>('/knowledge/bulk-delete/');
+export const useBulkUpdateKnowledge = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (data: KnowledgeBulkUpdateRequest) =>
+      apiClient.post<KnowledgeBulkUpdateResult>('/knowledge/bulk-update/', data),
+    onSuccess: () => invalidateAfterKnowledgeMutation(queryClient),
+  });
+};
+
+export const useBulkDeleteKnowledge = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: KnowledgeBulkDeleteRequest) =>
+      apiClient.post<KnowledgeBulkDeleteResult>('/knowledge/bulk-delete/', payload),
+    onSuccess: () => invalidateAfterKnowledgeMutation(queryClient),
+  });
+};
 
 export const useUpdateKnowledge = () => {
   const queryClient = useQueryClient();

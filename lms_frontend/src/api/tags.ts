@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { invalidateAfterTagMutation } from '@/lib/cache-invalidation';
 import { apiClient } from '@/lib/api-client';
@@ -12,6 +12,10 @@ interface GetTagsParams {
   search?: string;
   limit?: number;
   applicable_to?: 'knowledge' | 'question';
+  space_tag_id?: number;
+  tag_ids?: number[];
+  knowledge_search?: string;
+  used_only?: boolean;
   enabled?: boolean;
 }
 
@@ -37,9 +41,10 @@ interface ReorderSpaceTagsPayload {
 
 export const useTags = (params: GetTagsParams = {}) => {
   const { hasCapability, isAuthenticated, isLoading: isAuthLoading } = useAuth();
-  const { tag_type, search, limit = 50, applicable_to, enabled = true } = params;
+  const { tag_type, search, limit, applicable_to, space_tag_id, tag_ids, knowledge_search, used_only, enabled = true } = params;
+  const normalizedTagIds = tag_ids && tag_ids.length > 0 ? [...tag_ids].sort((a, b) => a - b) : undefined;
   const canQueryTags = hasCapability('tags.view_tag')
-    || (tag_type === 'SPACE' && isAuthenticated);
+    || (isAuthenticated && (tag_type === 'SPACE' || applicable_to === 'knowledge'));
 
   return useQuery({
     queryKey: queryKeys.tags.list({
@@ -48,6 +53,10 @@ export const useTags = (params: GetTagsParams = {}) => {
       search,
       limit,
       applicableTo: applicable_to,
+      spaceTagId: space_tag_id,
+      tagIds: normalizedTagIds,
+      knowledgeSearch: knowledge_search,
+      usedOnly: used_only,
     }),
     queryFn: () => {
       const queryString = buildQueryString({
@@ -55,10 +64,15 @@ export const useTags = (params: GetTagsParams = {}) => {
         search,
         limit,
         applicable_to,
+        space_tag_id,
+        ...(normalizedTagIds && { tag_ids: normalizedTagIds.join(',') }),
+        ...(knowledge_search && { knowledge_search }),
+        ...(used_only && { used_only: 'true' }),
       });
       return apiClient.get<Tag[]>(`/tags/${queryString}`);
     },
     staleTime: 2 * 60 * 1000,
+    placeholderData: keepPreviousData,
     enabled: enabled && !isAuthLoading && canQueryTags,
   });
 };

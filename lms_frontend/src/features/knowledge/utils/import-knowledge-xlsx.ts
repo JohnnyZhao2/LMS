@@ -1,64 +1,74 @@
-import * as XLSX from 'xlsx';
-import type { KnowledgeWriteRequest, RelatedLink } from '@/types/knowledge';
+import type {
+  KnowledgeBulkImportItem,
+  KnowledgeBulkImportTagItem,
+} from '@/features/knowledge/api/knowledge';
+import type { RelatedLink } from '@/types/knowledge';
 import { sanitizeStepsHtml } from '@/lib/knowledge-content';
 import { sanitizeRelatedLinks } from './related-links';
 
-/** 导入表头（必须完全一致） */
-export const KNOWLEDGE_IMPORT_HEADERS = [
-  '标题',
-  '文档链接',
-  'space',
-  '标签',
-  '简洁执行步骤',
-  '相关链接',
-] as const;
+export type ImportTargetField =
+  | 'external_key'
+  | 'title'
+  | 'space'
+  | 'url'
+  | 'summary'
+  | 'content'
+  | 'related_links'
+  | 'tag_system'
+  | 'tag_category'
+  | 'tag_platform'
+  | 'tag_target'
+  | 'risk_level'
+  | 'required_auth'
+  | 'owner'
+  | 'ignore';
 
-export type KnowledgeImportRow = {
-  rowNumber: number;
-  title: string;
-  externalDocUrl: string;
-  spaceName: string;
-  tagNames: string[];
-  content: string;
-  relatedLinks: RelatedLink[];
-};
-
-export type KnowledgeImportResolved = KnowledgeWriteRequest & { rowNumber: number };
+export type ColumnMappingItem = { colIndex: number; header: string; target: ImportTargetField };
+export type ParsedXlsxSheet = { fileName: string; headers: string[]; dataRows: Array<{ rowNumber: number; cells: string[] }> };
 export type KnowledgeImportFailure = { rowNumber: number; reason: string };
 
-type ImportField = 'title' | 'url' | 'space' | 'tags' | 'content' | 'related_links';
-
-const HEADER_TO_FIELD: Record<string, ImportField> = {
-  标题: 'title',
-  文档链接: 'url',
-  space: 'space',
-  标签: 'tags',
-  简洁执行步骤: 'content',
-  相关链接: 'related_links',
+const TAG_CATEGORY_MAP: Partial<Record<ImportTargetField, string>> = {
+  tag_system: '所属系统',
+  tag_category: '所属类别',
+  tag_platform: '执行平台',
+  tag_target: '应急对象',
 };
 
-const HEADER_HINT = `表头必须为：${KNOWLEDGE_IMPORT_HEADERS.join('、')}`;
-const splitCsv = (raw: string) => raw.split(/[,，]/).map((p) => p.trim()).filter(Boolean);
+const HEADER_ALIAS_MAP: Record<string, ImportTargetField> = {
+  业务编号: 'external_key', 知识编号: 'external_key', 场景编号: 'external_key', 预案编号: 'external_key', 唯一编号: 'external_key', 编号: 'external_key', external_key: 'external_key',
+  标题: 'title', 场景名称: 'title', 场景: 'title', 名称: 'title',
+  space: 'space', 空间: 'space', 技术栈: 'space',
+  文档链接: 'url', 原文档链接: 'url', 链接: 'url',
+  针对故障: 'summary', 适用场景: 'summary', 故障现象: 'summary', 场景说明: 'summary',
+  简洁执行步骤: 'content', 执行步骤: 'content', 步骤摘要: 'content', 执行路径: 'content', 操作步骤: 'content',
+  相关链接: 'related_links',
+  所属系统: 'tag_system', 系统: 'tag_system', 分组: 'tag_system', 所属分组: 'tag_system',
+  所属类别: 'tag_category', 类别: 'tag_category', 分类: 'tag_category',
+  执行平台: 'tag_platform', 平台: 'tag_platform',
+  应急对象: 'tag_target', 对象: 'tag_target',
+  风险级别: 'risk_level', 风险等级: 'risk_level',
+  所需授权: 'required_auth', 审批权限: 'required_auth',
+  负责人: 'owner', 责任人: 'owner',
+};
 
-/** 表格纯文本步骤 → 存库 HTML */
+const splitCsv = (raw: string) => raw.split(/[,，、;；]/).map((p) => p.trim()).filter(Boolean);
+
 export function normalizeImportContent(raw: string): string {
   return sanitizeStepsHtml(raw.replace(/\r\n|\r|\n/g, '<br>'));
 }
 
-/** 相关链接：逗号分隔，单项 url 或 名称|url */
 export function parseRelatedLinksCell(raw: string): RelatedLink[] {
   return sanitizeRelatedLinks(
-    splitCsv(raw).map((part) => {
+    raw.split(/[,，\n]/).map((p) => p.trim()).filter(Boolean).map((part) => {
       const pipe = part.indexOf('|');
-      return pipe >= 0
-        ? { title: part.slice(0, pipe).trim(), url: part.slice(pipe + 1).trim() }
-        : { title: '', url: part };
+      return pipe >= 0 ? { title: part.slice(0, pipe).trim(), url: part.slice(pipe + 1).trim() } : { title: '', url: part };
     }),
   );
 }
 
-/** 解析 xlsx 第一张表 */
-export async function parseKnowledgeImportXlsx(file: File): Promise<KnowledgeImportRow[]> {
+/** 解析 xlsx 第一张表为原始表头 + 数据行（按需动态加载 xlsx，避免拖慢知识页首屏） */
+export async function readKnowledgeXlsxSheet(file: File): Promise<ParsedXlsxSheet> {
+  const XLSX = await import('xlsx');
   const workbook = XLSX.read(await file.arrayBuffer(), { type: 'array' });
   const sheetName = workbook.SheetNames[0];
   if (!sheetName) throw new Error('表格为空');
@@ -69,99 +79,104 @@ export async function parseKnowledgeImportXlsx(file: File): Promise<KnowledgeImp
   );
   if (matrix.length < 2) throw new Error('表格至少需要表头和一行数据');
 
-  const columnMap = new Map<number, ImportField>();
-  for (const [index, cell] of (matrix[0] ?? []).entries()) {
-    const header = String(cell ?? '').trim();
-    if (!header) continue;
-    const field = HEADER_TO_FIELD[header];
-    if (!field) throw new Error(`未知表头「${header}」。${HEADER_HINT}`);
-    columnMap.set(index, field);
-  }
-  if (columnMap.size === 0) throw new Error(HEADER_HINT);
+  const headers: string[] = [];
+  const validColIndices: number[] = [];
+  (matrix[0] ?? []).forEach((cell, idx) => {
+    const text = String(cell ?? '').trim();
+    if (text) { headers.push(text); validColIndices.push(idx); }
+  });
+  if (headers.length === 0) throw new Error('第一行表头为空');
 
-  const rows: KnowledgeImportRow[] = [];
+  const dataRows: Array<{ rowNumber: number; cells: string[] }> = [];
   for (let i = 1; i < matrix.length; i += 1) {
-    const cells = matrix[i] ?? [];
-    const mapped: Record<ImportField, string> = {
-      title: '', url: '', space: '', tags: '', content: '', related_links: '',
-    };
-    columnMap.forEach((field, index) => {
-      mapped[field] = String(cells[index] ?? '').trim();
-    });
-    if (!Object.values(mapped).some(Boolean)) continue;
-
-    rows.push({
-      rowNumber: i + 1,
-      title: mapped.title,
-      externalDocUrl: mapped.url,
-      spaceName: mapped.space,
-      tagNames: splitCsv(mapped.tags),
-      content: normalizeImportContent(mapped.content),
-      relatedLinks: parseRelatedLinksCell(mapped.related_links),
-    });
+    const rawRow = matrix[i] ?? [];
+    const cells = validColIndices.map((idx) => String(rawRow[idx] ?? '').trim());
+    if (cells.some(Boolean)) dataRows.push({ rowNumber: i + 1, cells });
   }
-  if (rows.length === 0) throw new Error('没有可导入的数据行');
-  return rows;
+  if (dataRows.length === 0) throw new Error('没有可导入的数据行');
+
+  return { fileName: file.name, headers, dataRows };
 }
 
-type TagLike = { id: number; name: string };
-
-/** 收集导入所需 space / 标签名 */
-export function collectKnowledgeImportNames(rows: KnowledgeImportRow[]) {
-  const spaces = new Set<string>();
-  const tags = new Set<string>();
-  for (const row of rows) {
-    if (row.spaceName) spaces.add(row.spaceName);
-    for (const name of row.tagNames) tags.add(name);
-  }
-  return { spaceNames: [...spaces], tagNames: [...tags] };
+/** 按表头别名自动预匹配 1 对 1 固定字段（未识别列默认不导入） */
+export function guessDefaultColumnMapping(sheet: ParsedXlsxSheet): ColumnMappingItem[] {
+  const used = new Set<ImportTargetField>();
+  return sheet.headers.map((header, colIndex) => {
+    const candidate = HEADER_ALIAS_MAP[header.trim().toLowerCase()];
+    const target = candidate && !used.has(candidate) ? (used.add(candidate), candidate) : 'ignore';
+    return { colIndex, header, target };
+  });
 }
 
-/** 解析为写入请求（调用方需先保证 space/标签已存在） */
-export function resolveKnowledgeImportRows(
-  rows: KnowledgeImportRow[],
-  spaces: TagLike[],
-  tags: TagLike[],
-): { ready: KnowledgeImportResolved[]; failures: KnowledgeImportFailure[] } {
-  const spaceByName = new Map(spaces.map((item) => [item.name.trim(), item.id]));
-  const tagByName = new Map(tags.map((item) => [item.name.trim(), item.id]));
-  const ready: KnowledgeImportResolved[] = [];
+/** 按 1 对 1 固定字段映射组装批量导入请求体 */
+export function resolveMappedImportRows(
+  sheet: ParsedXlsxSheet,
+  mappings: ColumnMappingItem[],
+): { ready: KnowledgeBulkImportItem[]; failures: KnowledgeImportFailure[]; mappedFields: string[] } {
+  const ready: KnowledgeBulkImportItem[] = [];
   const failures: KnowledgeImportFailure[] = [];
 
-  for (const row of rows) {
-    if (!row.title && !row.externalDocUrl && !row.content) {
-      failures.push({ rowNumber: row.rowNumber, reason: '标题、文档链接、简洁执行步骤都为空' });
-      continue;
-    }
+  const backendFields = new Set<string>();
+  for (const m of mappings) {
+    if (m.target === 'ignore') continue;
+    backendFields.add(m.target in TAG_CATEGORY_MAP ? 'tags' : m.target);
+  }
 
-    let spaceTagId: number | null = null;
-    if (row.spaceName) {
-      const matched = spaceByName.get(row.spaceName);
-      if (!matched) {
-        failures.push({ rowNumber: row.rowNumber, reason: `space「${row.spaceName}」创建失败` });
+  for (const row of sheet.dataRows) {
+    let externalKey = '', title = '', summary = '', spaceName = '', contentRaw = '', url = '', relatedLinksRaw = '';
+    let riskLevel = '', requiredAuth = '', owner = '';
+    const tagItems: KnowledgeBulkImportTagItem[] = [];
+    const seenTagNames = new Set<string>();
+
+    for (const m of mappings) {
+      if (m.target === 'ignore') continue;
+      const val = (row.cells[m.colIndex] ?? '').trim();
+      if (!val) continue;
+
+      const tagCategory = TAG_CATEGORY_MAP[m.target];
+      if (tagCategory) {
+        for (const part of splitCsv(val)) {
+          if (!seenTagNames.has(part)) {
+            seenTagNames.add(part);
+            tagItems.push({ name: part, category: tagCategory });
+          }
+        }
         continue;
       }
-      spaceTagId = matched;
+
+      switch (m.target) {
+        case 'external_key': externalKey = val; break;
+        case 'title': title = val; break;
+        case 'space': spaceName = val; break;
+        case 'url': url = val; break;
+        case 'summary': summary = val; break;
+        case 'content': contentRaw = val; break;
+        case 'related_links': relatedLinksRaw = val; break;
+        case 'risk_level': riskLevel = val; break;
+        case 'required_auth': requiredAuth = val; break;
+        case 'owner': owner = val; break;
+      }
     }
 
-    const tagIds: number[] = [];
-    const tagMiss = row.tagNames.find((name) => !tagByName.has(name));
-    if (tagMiss) {
-      failures.push({ rowNumber: row.rowNumber, reason: `标签「${tagMiss}」创建失败` });
+    const content = normalizeImportContent(contentRaw);
+    if (!title && !summary && !url && !content) {
+      failures.push({ rowNumber: row.rowNumber, reason: '标题、针对故障、文档链接、步骤摘要都为空' });
       continue;
     }
-    for (const name of row.tagNames) tagIds.push(tagByName.get(name)!);
 
     ready.push({
-      rowNumber: row.rowNumber,
-      title: row.title,
-      content: row.content,
-      external_doc_url: row.externalDocUrl,
-      space_tag_id: spaceTagId,
-      tag_ids: tagIds,
-      related_links: row.relatedLinks,
+      row_number: row.rowNumber,
+      ...(externalKey && { external_key: externalKey }),
+      title, summary, content,
+      risk_level: riskLevel,
+      required_auth: requiredAuth,
+      owner,
+      external_doc_url: url,
+      space_name: spaceName,
+      tag_items: tagItems,
+      related_links: parseRelatedLinksCell(relatedLinksRaw),
     });
   }
 
-  return { ready, failures };
+  return { ready, failures, mappedFields: Array.from(backendFields) };
 }

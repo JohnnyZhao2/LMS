@@ -6,6 +6,8 @@ migrate不要漏掉
 
 ## 全局原则
 - 永远不兼容，旧格式可直接破坏性调整
+- 前端修改后/提交前**必须运行 `cd lms_frontend && npm run build`**（禁止用 `npx tsc --noEmit` 替代，project references 下会空跑漏错）
+- 修改现有文件坚持最小增量改动，禁止无故整文件重写或擅自更改原有缩进格式
 
 ## 组件复用原则
 - 写新 UI 前，**先检查项目中是否已有可复用的组件**（如 `components/` 目录）

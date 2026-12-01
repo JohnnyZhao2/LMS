@@ -14,6 +14,7 @@ from apps.authorization.engine import get_engine
 from apps.knowledge.serializers import (
     KnowledgeBulkDeleteSerializer,
     KnowledgeBulkImportSerializer,
+    KnowledgeBulkUpdateSerializer,
     KnowledgeCreateSerializer,
     KnowledgeDetailSerializer,
     KnowledgeListSerializer,
@@ -50,13 +51,25 @@ def _build_knowledge_filters(request):
     if space_tag_id is not None:
         filters['space_tag_id'] = space_tag_id
 
-    tag_id = parse_int_query_param(
-        request=request,
-        name='tag_id',
-        minimum=1,
-    )
-    if tag_id is not None:
-        filters['tag_id'] = tag_id
+    tag_ids_raw = (request.query_params.get('tag_ids') or '').strip()
+    if tag_ids_raw:
+        parsed_ids = []
+        for part in tag_ids_raw.split(','):
+            part = part.strip()
+            if not part:
+                continue
+            if not part.isdigit() or int(part) < 1:
+                raise BusinessError(
+                    code=ErrorCodes.VALIDATION_ERROR,
+                    message='无效的 tag_ids 参数',
+                )
+            parsed_ids.append(int(part))
+        if parsed_ids:
+            filters['tag_ids'] = list(dict.fromkeys(parsed_ids))
+
+    pinned = (request.query_params.get('pinned') or '').strip().lower()
+    if pinned in ('true', '1'):
+        filters['pinned'] = True
 
     search = request.query_params.get('search')
     return filters, search
@@ -72,10 +85,13 @@ class KnowledgeListCreateView(BaseAPIView):
     def _get_knowledge_list(self, request):
         """共享的知识列表获取逻辑"""
         filters, search = _build_knowledge_filters(request)
+        raw_ordering = (request.query_params.get('ordering') or '').strip()
+        ordering = raw_ordering if raw_ordering in {'-updated_at', 'updated_at', '-view_count', 'view_count'} else '-updated_at'
 
         knowledge_queryset = get_knowledge_queryset(
             filters=filters,
-            search=search
+            search=search,
+            ordering=ordering,
         )
 
         paginator = StandardResultsSetPagination()
@@ -90,8 +106,10 @@ class KnowledgeListCreateView(BaseAPIView):
 ''',
         parameters=[
             OpenApiParameter(name='space_tag_id', type=int, description='space ID'),
-            OpenApiParameter(name='tag_id', type=int, description='知识标签ID'),
-            OpenApiParameter(name='search', type=str, description='搜索标题或内容'),
+            OpenApiParameter(name='tag_ids', type=str, description='知识标签 ID 列表（逗号分隔）'),
+            OpenApiParameter(name='pinned', type=bool, description='仅返回置顶知识'),
+            OpenApiParameter(name='ordering', type=str, description='排序（-updated_at / updated_at / -view_count / view_count）'),
+            OpenApiParameter(name='search', type=str, description='搜索标题、业务编号、内容或标签'),
             OpenApiParameter(name='page', type=int, description='页码（默认1）'),
             OpenApiParameter(name='page_size', type=int, description='每页数量（默认20）'),
         ],
@@ -134,7 +152,20 @@ class KnowledgeBulkImportView(BaseAPIView):
         get_engine(request).enforce('knowledge.add_knowledge', error_message='无权导入知识文档')
         serializer = KnowledgeBulkImportSerializer(data=request.data, context={'request': request})
         serializer.is_valid(raise_exception=True)
-        return success_response(self.service.bulk_import(items=serializer.validated_data['items']))
+        data = serializer.validated_data
+        if data.get('dry_run'):
+            return success_response(
+                self.service.preview_bulk_import(
+                    items=data['items'],
+                    mapped_fields=data.get('mapped_fields'),
+                )
+            )
+        return success_response(
+            self.service.bulk_import(
+                items=data['items'],
+                mapped_fields=data.get('mapped_fields'),
+            )
+        )
 
 
 class KnowledgeBulkDeleteView(BaseAPIView):
@@ -146,7 +177,21 @@ class KnowledgeBulkDeleteView(BaseAPIView):
         get_engine(request).enforce('knowledge.delete_knowledge', error_message='无权删除知识文档')
         serializer = KnowledgeBulkDeleteSerializer(data=request.data, context={'request': request})
         serializer.is_valid(raise_exception=True)
-        return success_response(self.service.bulk_delete(items=serializer.validated_data['items']))
+        return success_response(
+            self.service.bulk_delete(ids=serializer.validated_data['ids'])
+        )
+
+
+class KnowledgeBulkUpdateView(BaseAPIView):
+    permission_classes = [IsAuthenticated]
+    service_class = KnowledgeService
+
+    @extend_schema(summary='批量更新知识文档', request=KnowledgeBulkUpdateSerializer, tags=['知识管理'])
+    def post(self, request):
+        get_engine(request).enforce('knowledge.change_knowledge', error_message='无权更新知识文档')
+        serializer = KnowledgeBulkUpdateSerializer(data=request.data, context={'request': request})
+        serializer.is_valid(raise_exception=True)
+        return success_response(self.service.bulk_update(**serializer.validated_data))
 
 
 class KnowledgeDetailView(BaseAPIView):
@@ -199,10 +244,9 @@ class KnowledgeDetailView(BaseAPIView):
         return success_response(response_serializer.data)
     @extend_schema(
         summary='删除知识文档',
-        description='删除知识文档（管理员或室经理，被任务引用时禁止删除）',
+        description='删除知识文档（管理员或室经理）',
         responses={
             200: OpenApiResponse(description='删除成功'),
-            400: OpenApiResponse(description='知识文档被任务引用，无法删除'),
             403: OpenApiResponse(description='无权限'),
             404: OpenApiResponse(description='知识文档不存在'),
         },

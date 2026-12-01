@@ -21,16 +21,23 @@ _STEPS_PLACEHOLDERS = {
 def sanitize_steps_html(html: str) -> str:
     """清洗步骤摘要，仅保留裸 br / strong（剥掉全部属性，防 XSS）。"""
     text = (html or '').replace('\x00', '')
-    text = re.sub(r'<(script|style)\b[^>]*>.*?</\1>', '', text, flags=re.IGNORECASE | re.DOTALL)
-    text = re.sub(r'</p\s*>', '<br>', text, flags=re.IGNORECASE)
-    text = re.sub(r'<p\b[^<>]*>', '', text, flags=re.IGNORECASE)
-    text = re.sub(r'<div\b[^<>]*>', '', text, flags=re.IGNORECASE)
-    text = re.sub(r'</div\s*>', '<br>', text, flags=re.IGNORECASE)
+    while True:
+        stripped = re.sub(r'<(script|style)\b[^>]*>.*?</\1>', '', text, flags=re.IGNORECASE | re.DOTALL)
+        if stripped == text:
+            break
+        text = stripped
+    text = re.sub(r'<!--.*?-->', '', text, flags=re.DOTALL)
+    # 先剥除非白名单标签（暂留 div/p/br/strong/b），避免夹杂标签导致 </p> 与 <div> 重复生成 <br>
+    text = re.sub(r'</?(?!(?:div|p|br|strong|b)\b)[a-zA-Z!?][^<>]*>', '', text, flags=re.IGNORECASE)
+    text = re.sub(r'<(div|p)\b[^<>]*>\s*<br\s*/?>\s*</\1\s*>', r'<\1></\1>', text, flags=re.IGNORECASE)
+    text = re.sub(r'</(?:div|p)\s*>(?!\s*(?:<(?:div|p|br)\b|$))', '<br>', text, flags=re.IGNORECASE)
+    text = re.sub(r'</(?:div|p)\s*>', '', text, flags=re.IGNORECASE)
+    text = re.sub(r'^\s*<(?:div|p)\b[^<>]*>', '', text, flags=re.IGNORECASE)
+    text = re.sub(r'<(?:div|p)\b[^<>]*>', '<br>', text, flags=re.IGNORECASE)
     text = _STEPS_ALLOWED_TAG_RE.sub(
         lambda m: _STEPS_PLACEHOLDERS.get(m.group(1).lower(), ''),
         text,
     )
-    text = re.sub(r'<!--.*?-->', '', text, flags=re.DOTALL)
     text = re.sub(r'</?[a-zA-Z!?][^<>]*>', '', text)
     text = text.replace('<', '&lt;').replace('>', '&gt;')
     text = (
@@ -42,7 +49,7 @@ def sanitize_steps_html(html: str) -> str:
     return text.strip()
 
 
-def build_content_preview(content: str, max_chars: int = 500) -> str:
+def build_content_preview(content: str, max_chars: int = 800) -> str:
     """列表预览：轻量 HTML；超长硬截断后再洗一次（视觉截断交给前端 line-clamp）。"""
     html = sanitize_steps_html(content)
     if len(html) <= max_chars:
@@ -54,6 +61,14 @@ class Knowledge(TimestampMixin, CreatorMixin, models.Model):
     """当前可编辑知识文档。"""
 
     title = models.CharField(max_length=200, verbose_name='标题')
+    external_key = models.CharField(
+        max_length=100,
+        null=True,
+        blank=True,
+        unique=True,
+        verbose_name='业务编号',
+        help_text='外部表格同步用的唯一业务编号（留空则不参与按编号去重）',
+    )
     space_tag = models.ForeignKey(
         Tag,
         on_delete=models.PROTECT,
@@ -70,7 +85,11 @@ class Knowledge(TimestampMixin, CreatorMixin, models.Model):
         verbose_name='知识标签',
         limit_choices_to={'tag_type': 'TAG'},
     )
+    summary = models.TextField(blank=True, default='', verbose_name='针对故障')
     content = models.TextField(blank=True, default='', verbose_name='步骤摘要')
+    risk_level = models.CharField(max_length=50, blank=True, default='', verbose_name='风险级别')
+    required_auth = models.CharField(max_length=200, blank=True, default='', verbose_name='所需授权')
+    owner = models.CharField(max_length=100, blank=True, default='', verbose_name='负责人')
     external_doc_url = models.URLField(
         max_length=500,
         blank=True,
@@ -87,6 +106,12 @@ class Knowledge(TimestampMixin, CreatorMixin, models.Model):
         verbose_name='最后更新者',
     )
     view_count = models.PositiveIntegerField(default=0, verbose_name='阅读次数')
+    pinned_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        db_index=True,
+        verbose_name='置顶时间',
+    )
     related_links = models.JSONField(
         verbose_name='相关链接',
         default=list,
@@ -99,9 +124,17 @@ class Knowledge(TimestampMixin, CreatorMixin, models.Model):
         verbose_name = '知识文档'
         verbose_name_plural = '知识文档'
         ordering = ['-updated_at', '-id']
+        indexes = [
+            models.Index(fields=['-updated_at', '-id'], name='idx_knowledge_updated_id'),
+        ]
 
     def __str__(self):
         return self.title
+
+    def save(self, *args, **kwargs):
+        if self.external_key is not None:
+            self.external_key = self.external_key.strip() or None
+        return super().save(*args, **kwargs)
 
     def increment_view_count(self):
         from django.db.models import F
@@ -128,7 +161,11 @@ class KnowledgeRevision(TimestampMixin, CreatorMixin, models.Model):
     )
     revision_number = models.PositiveIntegerField(default=1, verbose_name='快照版本号')
     title = models.CharField(max_length=200, verbose_name='标题')
+    summary = models.TextField(blank=True, default='', verbose_name='针对故障')
     content = models.TextField(blank=True, default='', verbose_name='步骤摘要')
+    risk_level = models.CharField(max_length=50, blank=True, default='', verbose_name='风险级别')
+    required_auth = models.CharField(max_length=200, blank=True, default='', verbose_name='所需授权')
+    owner = models.CharField(max_length=100, blank=True, default='', verbose_name='负责人')
     external_doc_url = models.URLField(
         max_length=500,
         blank=True,

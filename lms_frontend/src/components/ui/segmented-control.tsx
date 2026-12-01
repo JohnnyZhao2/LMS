@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils';
 export interface SegmentedOption {
   label: string;
   value: string;
+  suffix?: React.ReactNode;
   disabled?: boolean;
 }
 
@@ -93,7 +94,7 @@ export const SegmentedControl: React.FC<SegmentedControlProps> = ({
             title={opt.label}
             disabled={opt.disabled}
             className={cn(
-              'relative overflow-hidden text-ellipsis whitespace-nowrap outline-none transition-all duration-200',
+              'relative inline-flex items-center justify-center gap-1 overflow-hidden text-ellipsis whitespace-nowrap outline-none transition-all duration-200',
               fill ? 'min-w-0 flex-1' : 'flex-none',
               sizeStyles[size].button,
               showClearOnSelected && allowDeselect && value === opt.value && 'pr-7',
@@ -104,7 +105,8 @@ export const SegmentedControl: React.FC<SegmentedControlProps> = ({
                   : inactiveOptionClassName
             )}
           >
-            {opt.label}
+            <span>{opt.label}</span>
+            {opt.suffix}
             {showClearOnSelected && allowDeselect && value === opt.value && onClear ? (
               <span
                 role="button"

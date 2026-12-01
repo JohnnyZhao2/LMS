@@ -59,19 +59,26 @@ export const queryKeys = {
   },
   knowledge: {
     listRoot: () => ['knowledge-list'] as const,
+    pinnedList: () => ['knowledge-list', 'pinned'] as const,
     infiniteList: ({
       spaceTagId,
+      tagIds,
       search,
+      ordering,
       pageSize,
     }: {
       spaceTagId?: number;
+      tagIds?: number[];
       search?: string;
+      ordering?: string;
       pageSize: number;
     }) => [
       'knowledge-list',
       'infinite',
       spaceTagId,
+      tagIds?.join(',') ?? '',
       search,
+      ordering ?? 'updated_at',
       pageSize,
     ] as const,
     detailRoot: () => ['knowledge-detail'] as const,
@@ -198,12 +205,20 @@ export const queryKeys = {
       search,
       limit,
       applicableTo,
+      spaceTagId,
+      tagIds,
+      knowledgeSearch,
+      usedOnly,
     }: {
       canQueryTags: boolean;
       tagType?: string;
       search?: string;
-      limit: number;
+      limit?: number;
       applicableTo?: string;
+      spaceTagId?: number;
+      tagIds?: number[];
+      knowledgeSearch?: string;
+      usedOnly?: boolean;
     }) => [
       'tags',
       canQueryTags,
@@ -211,6 +226,10 @@ export const queryKeys = {
       search,
       limit,
       applicableTo,
+      spaceTagId,
+      tagIds?.join(',') ?? '',
+      knowledgeSearch ?? '',
+      usedOnly ?? false,
     ] as const,
   },
   tasks: {

@@ -1,11 +1,13 @@
+from collections import defaultdict
 from typing import List, Optional
 
 from django.core.exceptions import ValidationError
-from django.db.models import Max
+from django.db.models import Count, Max, Q
 from django.db import IntegrityError, transaction
 
 from apps.activity_logs.decorators import log_content_action, log_operation
 from apps.knowledge.models import Knowledge
+from apps.knowledge.selectors import get_knowledge_queryset
 from apps.questions.models import Question
 from core.base_service import BaseService
 from core.exceptions import BusinessError, ErrorCodes
@@ -26,19 +28,82 @@ def _merge_tags_log_description(ctx: dict) -> str:
 
 
 class TagService(BaseService):
-    def list(self, *, tag_type=None, search=None, applicable_to=None, limit=50):
+    def list(
+        self,
+        *,
+        tag_type=None,
+        search=None,
+        applicable_to=None,
+        space_tag_id=None,
+        tag_ids=None,
+        knowledge_search=None,
+        used_only=False,
+        limit=None,
+    ):
         queryset = Tag.objects.all()
         if tag_type:
             queryset = queryset.filter(tag_type=tag_type)
         if applicable_to == 'knowledge':
             queryset = queryset.filter(allow_knowledge=True)
+            if used_only or space_tag_id is not None or tag_ids or knowledge_search:
+                space_scope = (
+                    Knowledge.objects.filter(space_tag_id=space_tag_id)
+                    if space_tag_id is not None
+                    else Knowledge.objects.all()
+                )
+                scoped_tag_ids = queryset.filter(knowledge_items__in=space_scope).values('id')
+                base_qs = queryset.filter(Q(id__in=scoped_tag_ids) | Q(id__in=tag_ids or []))
+                if search:
+                    base_qs = base_qs.filter(name__icontains=search)
+
+                selected_by_cat: dict[str, list[int]] = defaultdict(list)
+                if tag_ids:
+                    for tid, cat in Tag.objects.filter(id__in=tag_ids).values_list('id', 'category'):
+                        key = (cat or '').strip()
+                        if key:
+                            selected_by_cat[key].append(tid)
+
+                def _annotate_tags(sub_qs, active_tids):
+                    matched_ids = get_knowledge_queryset(
+                        filters={'space_tag_id': space_tag_id, 'tag_ids': active_tids or None},
+                        search=knowledge_search,
+                        ordering=None,
+                    ).values('id')
+                    return list(
+                        sub_qs.annotate(
+                            knowledge_count=Count(
+                                'knowledge_items',
+                                filter=Q(knowledge_items__id__in=matched_ids),
+                                distinct=True,
+                            )
+                        )
+                    )
+
+                if not selected_by_cat:
+                    result = _annotate_tags(base_qs, tag_ids)
+                else:
+                    # 同空间内保持全部标签位置不动，按“排除本分类条件”计算各标签实时数量
+                    selected_cats = list(selected_by_cat.keys())
+                    result = _annotate_tags(base_qs.exclude(category__in=selected_cats), tag_ids)
+                    for cat, cat_tids in selected_by_cat.items():
+                        other_tids = [tid for tid in (tag_ids or []) if tid not in cat_tids]
+                        result.extend(_annotate_tags(base_qs.filter(category=cat), other_tids))
+
+                result.sort(key=lambda t: (t.category or '', t.name))
+                return result[:limit] if limit is not None else result
         elif applicable_to == 'question':
             queryset = queryset.filter(allow_question=True)
+            if space_tag_id is not None:
+                queryset = queryset.filter(questions__space_tag_id=space_tag_id).distinct()
+        elif space_tag_id is not None:
+            queryset = queryset.filter(knowledge_items__space_tag_id=space_tag_id).distinct()
         if search:
             queryset = queryset.filter(name__icontains=search)
         if tag_type == 'SPACE':
-            return queryset.order_by('sort_order', 'name')[:limit]
-        return queryset.order_by('name')[:limit]
+            ordered = queryset.order_by('sort_order', 'name')
+        else:
+            ordered = queryset.order_by('category', 'name')
+        return ordered[:limit] if limit is not None else ordered
 
     @transaction.atomic
     @log_content_action(
@@ -53,6 +118,8 @@ class TagService(BaseService):
         extend_scope = data.pop('extend_scope', False)
         data['name'] = data['name'].strip()
         tag_type = data['tag_type']
+        category = (data.get('category') or '').strip() if tag_type == 'TAG' else ''
+        data['category'] = category
 
         if tag_type == 'SPACE':
             data['allow_knowledge'] = True
@@ -65,12 +132,16 @@ class TagService(BaseService):
 
         existing = Tag.objects.filter(name=data['name'], tag_type=tag_type).first()
         if existing:
-            return self._reuse_existing_tag(
+            reused = self._reuse_existing_tag(
                 existing=existing,
                 tag_type=tag_type,
                 current_module=current_module,
                 extend_scope=extend_scope,
             )
+            if tag_type == 'TAG' and category and not reused.category:
+                reused.category = category
+                reused.save(update_fields=['category'])
+            return reused
 
         try:
             return Tag.objects.create(**data)
@@ -365,12 +436,15 @@ class TagService(BaseService):
             tag.color = data['color']
         if 'sort_order' in data:
             tag.sort_order = data['sort_order']
+        tag.category = ''
 
     def _apply_tag_fields(self, tag: Tag, data: dict) -> None:
         if 'name' in data:
             tag.name = data['name']
         if 'color' in data and data['color']:
             tag.color = data['color']
+        if 'category' in data:
+            tag.category = (data['category'] or '').strip()
         if 'allow_knowledge' in data:
             tag.allow_knowledge = data['allow_knowledge']
         elif tag.tag_type == 'SPACE':
@@ -450,11 +524,14 @@ def enforce_tag_view_permission(
     error_message='无权查看标签',
     *,
     tag_type: Optional[str] = None,
+    applicable_to: Optional[str] = None,
 ) -> None:
     from apps.authorization.engine import get_engine
 
-    if get_engine(request).authorize('tags.view_tag').allowed:
+    engine = get_engine(request)
+    if engine.authorize('tags.view_tag').allowed:
         return
-    if tag_type == 'SPACE' and getattr(request.user, 'is_authenticated', False):
-        return
+    if getattr(request.user, 'is_authenticated', False):
+        if tag_type == 'SPACE' or applicable_to == 'knowledge':
+            return
     raise BusinessError(code=ErrorCodes.PERMISSION_DENIED, message=error_message)
