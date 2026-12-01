@@ -128,7 +128,7 @@ export const invalidateAfterUserMutation = (
   ];
 
   if (options.includeMentors) {
-    keys.push(queryKeys.users.mentors());
+    keys.push(queryKeys.users.mentors(), queryKeys.users.mentorCandidates());
   }
 
   if (options.includeAssignableUsers) {

@@ -310,6 +310,7 @@ export const queryKeys = {
       id: number;
     }) => ['user-detail', id] as const,
     mentors: () => ['mentors'] as const,
+    mentorCandidates: () => ['mentor-candidates'] as const,
     roles: () => ['roles'] as const,
     departments: () => ['departments'] as const,
     assignable: () => ['assignable-users'] as const,
