@@ -18,6 +18,7 @@ interface RelatedLinksEditorProps {
   onChange: (index: number, field: keyof RelatedLink, value: string) => void;
   onRemove: (index: number) => void;
   onSubmit?: () => void;
+  autoFocusIndex?: number | null;
   titlePlaceholder?: string;
   urlPlaceholder?: string;
 }
@@ -30,6 +31,7 @@ export const RelatedLinksEditor: React.FC<RelatedLinksEditorProps> = ({
   onChange,
   onRemove,
   onSubmit,
+  autoFocusIndex = null,
   titlePlaceholder = '',
   urlPlaceholder = 'https://...',
 }) => {
@@ -56,6 +58,7 @@ export const RelatedLinksEditor: React.FC<RelatedLinksEditorProps> = ({
             }}
             placeholder={titlePlaceholder}
             aria-label="链接标题"
+            autoFocus={autoFocusIndex === index}
             className={cn(UNDERLINE_INPUT_CLASS, 'max-w-[108px] max-[860px]:max-w-[92px]')}
           />
           <input

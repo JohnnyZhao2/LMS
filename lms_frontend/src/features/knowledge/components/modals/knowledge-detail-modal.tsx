@@ -1,6 +1,6 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { CheckCircle, Eye, PanelRightClose, PanelRightOpen, PencilLine } from 'lucide-react';
+import { ArrowUpRight, Check, CheckCircle, Eye, Link2, PanelRightClose, PanelRightOpen, PencilLine } from 'lucide-react';
 
 import { useTags } from '@/api/tags';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -21,7 +21,7 @@ import {
 } from './knowledge-detail-side-panel';
 
 const IFRAME_MODE_BTN_CLASS =
-  'inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-[rgba(15,23,42,0.08)] bg-white/[0.92] p-0 text-[#475569] shadow-[0_2px_10px_rgba(15,23,42,0.06)] transition-[background-color,color,border-color,box-shadow] duration-150 hover:bg-white hover:text-[#0f172a] hover:shadow-[0_4px_14px_rgba(15,23,42,0.1)]';
+  'inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border-0 bg-[#f1f5f9]/90 p-0 text-[#64748b] transition-colors duration-150 hover:bg-[#e2e8f0]/90 hover:text-[#1e293b]';
 
 export type KnowledgeLearning = {
   isCompleted: boolean;
@@ -90,10 +90,27 @@ export const KnowledgeDetailModal: React.FC<KnowledgeDetailModalProps> = ({
   const [isFocusMode, setIsFocusMode] = useState(startInFocus);
   const [iframeEditMode, setIframeEditMode] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [docUrlOpen, setDocUrlOpen] = useState(false);
+  const [docUrlDraft, setDocUrlDraft] = useState('');
+
+  useEffect(() => {
+    setDocUrlOpen(false);
+    setIframeEditMode(false);
+  }, [knowledgeId]);
+
+  const isDocUrlDirty = docUrlDraft.trim() !== editor.activeExternalDocUrl.trim();
+
+  const commitDocUrl = () => {
+    setDocUrlOpen(false);
+    if (!docUrlDraft.trim()) setIframeEditMode(false);
+    editor.commitExternalDocUrl(docUrlDraft);
+  };
 
   useKnowledgeModalInteractions({
     onEscape: () => {
-      if (editor.showSpaceTags) {
+      if (docUrlOpen) {
+        setDocUrlOpen(false);
+      } else if (editor.showSpaceTags) {
         editor.setShowSpaceTags(false);
       } else if (isFocusMode) {
         setIsFocusMode(false);
@@ -215,76 +232,149 @@ export const KnowledgeDetailModal: React.FC<KnowledgeDetailModalProps> = ({
           </div>
         ) : (
           <>
-            <div
-              className={cn(
-                leftPanelBaseClass,
-                editor.activeExternalDocUrl ? 'relative p-0' : 'overflow-y-auto px-9 py-7',
-              )}
-            >
+            <div className={cn(leftPanelBaseClass, 'relative p-0')}>
               {editor.activeExternalDocUrl ? (
-                <>
-                  <iframe
-                    key={iframeKey}
-                    src={iframeSrc}
-                    title={editor.activeTitle || '知识文档'}
-                    className="h-full w-full flex-1 border-0 bg-[#fafafa]"
-                    allow="clipboard-read; clipboard-write"
-                  />
-                  <div className="absolute top-3 right-3 z-[2] flex items-center gap-[6px]">
-                    {canUpdateKnowledge && (
-                      <Tooltip title={iframeEditMode ? '查看模式' : '编辑文档'} side="bottom">
-                        <button
-                          type="button"
-                          aria-label={iframeEditMode ? '查看模式' : '编辑文档'}
-                          className={cn(
-                            IFRAME_MODE_BTN_CLASS,
-                            iframeEditMode && 'border-[rgba(37,99,235,0.28)] bg-[#eff6ff] text-[var(--theme-primary,#2563eb)]',
-                          )}
-                          onClick={() => setIframeEditMode((v) => !v)}
-                        >
-                          {iframeEditMode ? (
-                            <Eye className="h-4 w-4" strokeWidth={1.8} />
-                          ) : (
-                            <PencilLine className="h-4 w-4" strokeWidth={1.8} />
-                          )}
-                        </button>
-                      </Tooltip>
-                    )}
-                    <Tooltip title={sidebarCollapsed ? '展开信息栏' : '收起信息栏'} side="bottom">
-                      <button
-                        type="button"
-                        aria-label={sidebarCollapsed ? '展开信息栏' : '收起信息栏'}
-                        className={IFRAME_MODE_BTN_CLASS}
-                        onClick={() => setSidebarCollapsed((v) => !v)}
-                      >
-                        {sidebarCollapsed ? (
-                          <PanelRightOpen className="h-4 w-4" strokeWidth={1.8} />
-                        ) : (
-                          <PanelRightClose className="h-4 w-4" strokeWidth={1.8} />
-                        )}
-                      </button>
-                    </Tooltip>
-                  </div>
-                </>
-              ) : canUpdateKnowledge ? (
-                <div className="mx-auto w-full max-w-[820px] flex-1">
-                  <StepsEditor
-                    value={editor.activeContent}
-                    onChange={editor.setContent}
-                    onBlur={editor.blurContent}
-                    placeholder="在这里填写知识内容…"
-                    editorClassName="text-[18px] leading-[1.75]"
-                    minHeight={280}
-                  />
-                </div>
-              ) : editor.activeContent ? (
-                <div
-                  className="card-rich mx-auto w-full max-w-[820px] flex-1 text-[18px] leading-[1.75] text-[#333] break-words whitespace-pre-wrap"
-                  dangerouslySetInnerHTML={{ __html: formatStepsDisplayHtml(editor.activeContent) }}
+                <iframe
+                  key={iframeKey}
+                  src={iframeSrc}
+                  title={editor.activeTitle || '知识文档'}
+                  className="h-full w-full flex-1 border-0 bg-[#fafafa]"
+                  allow="clipboard-read; clipboard-write"
                 />
               ) : (
-                <div className="flex flex-1 items-center justify-center text-[14px] text-[#9aa0aa]">暂无内容</div>
+                <div className="flex h-full flex-1 flex-col overflow-y-auto px-9 py-7">
+                  {canUpdateKnowledge ? (
+                    <div className="mx-auto w-full max-w-[820px] flex-1">
+                      <StepsEditor
+                        value={editor.activeContent}
+                        onChange={editor.setContent}
+                        onBlur={editor.blurContent}
+                        placeholder="在这里填写知识内容…"
+                        editorClassName="text-[18px] leading-[1.75]"
+                        minHeight={280}
+                      />
+                    </div>
+                  ) : editor.activeContent ? (
+                    <div
+                      className="card-rich mx-auto w-full max-w-[820px] flex-1 text-[18px] leading-[1.75] text-[#333] break-words whitespace-pre-wrap"
+                      dangerouslySetInnerHTML={{ __html: formatStepsDisplayHtml(editor.activeContent) }}
+                    />
+                  ) : (
+                    <div className="flex flex-1 items-center justify-center text-[14px] text-[#9aa0aa]">暂无内容</div>
+                  )}
+                </div>
               )}
+
+              <div className="absolute top-1/2 right-3 z-[2] flex -translate-y-1/2 flex-col items-end gap-2">
+                {canUpdateKnowledge ? (
+                  docUrlOpen ? (
+                    <div className="flex h-8 w-[332px] items-center gap-2 rounded-full bg-[#eef2f6] pr-1.5 pl-3">
+                      <Link2 className="h-3.5 w-3.5 shrink-0 text-[#94a3b8]" strokeWidth={1.75} />
+                      <input
+                        value={docUrlDraft}
+                        onChange={(e) => setDocUrlDraft(e.target.value)}
+                        onFocus={(e) => e.currentTarget.select()}
+                        onBlur={commitDocUrl}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') { e.preventDefault(); commitDocUrl(); }
+                          if (e.key === 'Escape') { e.preventDefault(); setDocUrlOpen(false); }
+                        }}
+                        placeholder="粘贴在线文档链接…"
+                        className="min-w-0 flex-1 border-0 bg-transparent p-0 font-inherit text-[12px] text-[#475569] outline-none placeholder:text-[#94a3b8]"
+                        autoFocus
+                      />
+                      {(isDocUrlDirty || editor.activeExternalDocUrl) && (
+                        <div className="flex shrink-0 items-center gap-0.5 border-l border-[#cbd5e1]/70 pl-1.5">
+                          {isDocUrlDirty ? (
+                            <Tooltip title="保存" side="top">
+                              <button
+                                type="button"
+                                onMouseDown={(e) => e.preventDefault()}
+                                onClick={commitDocUrl}
+                                className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent text-[#2563eb] transition-colors hover:bg-black/[0.06]"
+                                aria-label="保存文档链接"
+                              >
+                                <Check className="h-3.5 w-3.5" strokeWidth={2} />
+                              </button>
+                            </Tooltip>
+                          ) : (
+                            <Tooltip title="新窗口打开" side="top">
+                              <a
+                                href={editor.activeExternalDocUrl}
+                                target="_blank"
+                                rel="noreferrer"
+                                onMouseDown={(e) => e.preventDefault()}
+                                className="inline-flex h-6 w-6 items-center justify-center rounded-full text-[#64748b] no-underline transition-colors hover:bg-black/[0.06] hover:text-[#1e293b]"
+                                aria-label="新窗口打开"
+                              >
+                                <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.8} />
+                              </a>
+                            </Tooltip>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <Tooltip title={editor.activeExternalDocUrl ? '文档链接' : '关联在线文档'} side="left">
+                      <button
+                        type="button"
+                        aria-label={editor.activeExternalDocUrl ? '文档链接' : '关联在线文档'}
+                        className={IFRAME_MODE_BTN_CLASS}
+                        onClick={() => { setDocUrlDraft(editor.activeExternalDocUrl); setDocUrlOpen(true); }}
+                      >
+                        <Link2 className="h-4 w-4" strokeWidth={1.8} />
+                      </button>
+                    </Tooltip>
+                  )
+                ) : editor.activeExternalDocUrl ? (
+                  <Tooltip title="在新窗口打开原文档" side="left">
+                    <a
+                      href={editor.activeExternalDocUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      aria-label="在新窗口打开原文档"
+                      className={cn(IFRAME_MODE_BTN_CLASS, 'no-underline')}
+                    >
+                      <ArrowUpRight className="h-4 w-4" strokeWidth={1.8} />
+                    </a>
+                  </Tooltip>
+                ) : null}
+
+                {editor.activeExternalDocUrl && canUpdateKnowledge && (
+                  <Tooltip title={iframeEditMode ? '查看模式' : '编辑文档'} side="left">
+                    <button
+                      type="button"
+                      aria-label={iframeEditMode ? '查看模式' : '编辑文档'}
+                      className={cn(
+                        IFRAME_MODE_BTN_CLASS,
+                        iframeEditMode && 'bg-[#e8f0fe] text-[var(--theme-primary,#2563eb)] hover:bg-[#dce8fd]',
+                      )}
+                      onClick={() => setIframeEditMode((v) => !v)}
+                    >
+                      {iframeEditMode ? (
+                        <Eye className="h-4 w-4" strokeWidth={1.8} />
+                      ) : (
+                        <PencilLine className="h-4 w-4" strokeWidth={1.8} />
+                      )}
+                    </button>
+                  </Tooltip>
+                )}
+
+                <Tooltip title={sidebarCollapsed ? '展开信息栏' : '收起信息栏'} side="left">
+                  <button
+                    type="button"
+                    aria-label={sidebarCollapsed ? '展开信息栏' : '收起信息栏'}
+                    className={IFRAME_MODE_BTN_CLASS}
+                    onClick={() => setSidebarCollapsed((v) => !v)}
+                  >
+                    {sidebarCollapsed ? (
+                      <PanelRightOpen className="h-4 w-4" strokeWidth={1.8} />
+                    ) : (
+                      <PanelRightClose className="h-4 w-4" strokeWidth={1.8} />
+                    )}
+                  </button>
+                </Tooltip>
+              </div>
             </div>
 
             {!sidebarCollapsed && (

@@ -266,12 +266,24 @@ export function useKnowledgeDetailEditor({
     blurSummary: () => commitTextOnBlur('summary', 'summary', knowledge?.summary ?? '', '适用场景保存失败'),
     setContent: (v: string) => setDraftField('content', v),
     blurContent: () => commitTextOnBlur('content', 'content', knowledge?.content ?? '', '内容保存失败', sanitizeStepsHtml),
-    setExternalDocUrl: (v: string) => setDraftField('externalDocUrl', v),
-    blurExternalDocUrl: () => commitTextOnBlur('externalDocUrl', 'external_doc_url', knowledge?.external_doc_url ?? '', '文档链接保存失败'),
-    clearExternalDocUrl: () => {
-      if (isCreateMode || !knowledge || !(knowledge.external_doc_url ?? '').trim()) { clearDraftKey('externalDocUrl'); return; }
-      setDraftField('externalDocUrl', '');
-      void commitFieldPatch('externalDocUrl', { external_doc_url: '' }, '文档链接保存失败', (cur) => cur === '');
+    commitExternalDocUrl: (rawUrl: string) => {
+      const nextVal = rawUrl.trim();
+      const currentSaved = (knowledge?.external_doc_url ?? '').trim();
+      if (isCreateMode) {
+        setDraftField('externalDocUrl', nextVal);
+        return;
+      }
+      if (!knowledge || nextVal === currentSaved) {
+        clearDraftKey('externalDocUrl');
+        return;
+      }
+      setDraftField('externalDocUrl', nextVal);
+      void commitFieldPatch(
+        'externalDocUrl',
+        { external_doc_url: nextVal },
+        '文档链接保存失败',
+        (cur) => cur !== undefined && cur.trim() === nextVal,
+      );
     },
     addTag: (tag: { id: number; name: string; category?: string }) => {
       if (activeTags.some((t) => t.id === tag.id)) return;

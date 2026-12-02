@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
-import { Check, ChevronDown, Circle, Link as LinkIcon, Plus, Trash2, X } from 'lucide-react';
+import { Check, ChevronDown, Circle, Link as LinkIcon, Pencil, Plus, Trash2, X } from 'lucide-react';
 
 import { TagAssignmentSection } from '@/components/tags/tag-assignment-section';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -12,7 +12,7 @@ import { cn } from '@/lib/utils';
 import type { SimpleTag } from '@/types/common';
 import type { KnowledgeDetailEditor } from '../../hooks/use-knowledge-detail-editor';
 import { getRelatedLinkDisplayText } from '../../utils/related-links';
-import { GHOST_ICON_BTN_CLASS, RelatedLinksEditor, UNDERLINE_INPUT_CLASS } from '../shared/related-links-editor';
+import { GHOST_ICON_BTN_CLASS, RelatedLinksEditor } from '../shared/related-links-editor';
 import { SpacePickerList } from '../shared/space-picker-list';
 import { StepsEditor } from '../shared/steps-editor';
 
@@ -21,13 +21,11 @@ export const SIDE_PANEL_SHELL_CLASS =
 export const SIDE_PANEL_HEADER_BG_CLASS = 'bg-[linear-gradient(160deg,#dce4ee_0%,#eef0f3_100%)]';
 const SECTION_LABEL_CLASS = 'm-0 mb-[8px] text-[12px] font-semibold tracking-[0.04em] text-[#7d8b9a]';
 const SECTION_HEADER_CLASS = 'mb-[6px] flex items-center justify-between gap-3';
-const SECTION_HOVER_ACTIONS_CLASS =
-  'flex items-center gap-1.5 opacity-0 transition-opacity duration-150 group-hover/section:opacity-100 group-focus-within/section:opacity-100';
 const SECTION_ADD_BTN_CLASS = cn(GHOST_ICON_BTN_CLASS, 'h-[20px] w-[20px] shrink-0');
 const RELATED_LINK_CLASS =
   'flex min-w-0 items-center gap-2 text-[13.5px] text-[#556476] no-underline transition-colors duration-150 ease-in-out hover:text-[#e85d2a]';
 const CIRCLE_ACTION_BTN_CLASS =
-  'inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border-0 bg-white p-0 font-inherit text-[#9aa0aa] shadow-[0_1px_4px_rgba(15,23,42,0.06)] transition-all duration-150 hover:text-[#555]';
+  'inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border-0 bg-white p-0 font-inherit text-[#9aa0aa] transition-colors duration-150 hover:bg-white/80 hover:text-[#555]';
 
 function relTime(dateStr: string): string {
   const d = Math.floor((Date.now() - new Date(dateStr).getTime()) / 86400000);
@@ -86,7 +84,7 @@ export const KnowledgeDetailSidePanel: React.FC<KnowledgeDetailSidePanelProps> =
     { label: '负责人', value: knowledge?.owner ?? '' },
   ].filter((f) => f.value.trim());
 
-  const [docUrlEditing, setDocUrlEditing] = useState(false);
+  const [focusLinkIndex, setFocusLinkIndex] = useState<number | null>(null);
   const [directoryOpen, setDirectoryOpen] = useState(false);
   const [dirFilter, setDirFilter] = useState('');
   const [titleTruncated, setTitleTruncated] = useState(false);
@@ -95,7 +93,7 @@ export const KnowledgeDetailSidePanel: React.FC<KnowledgeDetailSidePanelProps> =
   const summaryTextareaRef = useRef<HTMLTextAreaElement | null>(null);
 
   useEffect(() => {
-    setDocUrlEditing(false);
+    setFocusLinkIndex(null);
     setDirectoryOpen(false);
     setDirFilter('');
     setTitleFocused(false);
@@ -290,73 +288,6 @@ export const KnowledgeDetailSidePanel: React.FC<KnowledgeDetailSidePanelProps> =
       </div>
 
       <ScrollContainer className="flex flex-1 flex-col gap-4 overflow-y-auto px-6 pt-3.5 pb-4">
-        {(canUpdateKnowledge || hasDocUrl) && (
-          <div className="group/section">
-            <div className={SECTION_HEADER_CLASS}>
-              <p className={cn(SECTION_LABEL_CLASS, 'mb-0')}>文档链接</p>
-            </div>
-
-            {canUpdateKnowledge && docUrlEditing ? (
-              <div className="flex items-center gap-[6px]">
-                <input
-                  value={activeExternalDocUrl}
-                  onChange={(e) => editor.setExternalDocUrl(e.target.value)}
-                  onBlur={() => { editor.blurExternalDocUrl(); setDocUrlEditing(false); }}
-                  onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } }}
-                  placeholder="https://..."
-                  className={cn(UNDERLINE_INPUT_CLASS, 'flex-1')}
-                  autoFocus
-                />
-                <Tooltip title="移除文档链接">
-                  <button
-                    type="button"
-                    className={cn(GHOST_ICON_BTN_CLASS, 'h-7 w-7')}
-                    aria-label="移除文档链接"
-                    onMouseDown={(e) => e.preventDefault()}
-                    onClick={() => { setDocUrlEditing(false); editor.clearExternalDocUrl(); }}
-                  >
-                    <X className="h-3 w-3" />
-                  </button>
-                </Tooltip>
-              </div>
-            ) : hasDocUrl ? (
-              canUpdateKnowledge ? (
-                <Tooltip title={<span className="block max-w-xs break-all">{activeExternalDocUrl}</span>}>
-                  <button
-                    type="button"
-                    onClick={() => { editor.setExternalDocUrl(activeExternalDocUrl); setDocUrlEditing(true); }}
-                    className={cn(RELATED_LINK_CLASS, 'w-full cursor-pointer border-0 bg-transparent p-0 text-left font-inherit')}
-                  >
-                    <LinkIcon className="h-[14.5px] w-[14.5px] shrink-0 text-[#9aa3af]" />
-                    <span className="min-w-0 truncate text-[13.5px] leading-[1.45] text-inherit">{activeExternalDocUrl}</span>
-                  </button>
-                </Tooltip>
-              ) : (
-                <Tooltip title={<span className="block max-w-xs break-all">{activeExternalDocUrl}</span>}>
-                  <a
-                    href={activeExternalDocUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className={RELATED_LINK_CLASS}
-                  >
-                    <LinkIcon className="h-[14.5px] w-[14.5px] shrink-0 text-[#9aa3af]" />
-                    <span className="min-w-0 truncate text-[13.5px] leading-[1.45] text-inherit">{activeExternalDocUrl}</span>
-                  </a>
-                </Tooltip>
-              )
-            ) : canUpdateKnowledge ? (
-              <button
-                type="button"
-                onClick={() => { editor.setExternalDocUrl(''); setDocUrlEditing(true); }}
-                className="inline-flex cursor-pointer items-center gap-1 border-0 bg-transparent p-0 text-[12.5px] text-[#9aa5b4] transition-colors hover:text-[#465566]"
-              >
-                <Plus className="h-3.5 w-3.5" />
-                <span>添加文档链接</span>
-              </button>
-            ) : null}
-          </div>
-        )}
-
         {(canUpdateKnowledge || activeSummary || hasDocUrl) && (
           <div className="relative mt-1 rounded-[6px] border-[1.5px] border-[#dbe2ea] bg-transparent px-4 pt-3.5 pb-3">
             <span className="pointer-events-none absolute -top-[9px] -left-[2px] bg-[#eef2f6] pr-2.5 pb-[3px] text-[12px] leading-none font-medium tracking-[0.06em] text-[#e87c5d]">
@@ -436,15 +367,11 @@ export const KnowledgeDetailSidePanel: React.FC<KnowledgeDetailSidePanelProps> =
             <dl className="m-0 space-y-2">
               {supplementFields.map((field) => {
                 const multiItems = parseMultiValueExtraField(field.value);
-                const riskDotColor = field.label === '风险级别'
-                  ? (field.value.includes('高') ? '#e5484d' : field.value.includes('中') ? '#e59500' : field.value.includes('低') ? '#2ea043' : null)
-                  : null;
                 return (
                   <div key={field.label} className="grid grid-cols-[64px_minmax(0,1fr)] items-baseline gap-3">
                     <dt className="truncate text-[12.5px] leading-[1.5] text-[#95a0ae]">{field.label}</dt>
-                    <dd className="m-0 flex items-center gap-1.5 text-[13px] leading-[1.5] break-words text-[#566577]">
-                      {riskDotColor && <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: riskDotColor }} />}
-                      <span>{multiItems ? multiItems.join(' · ') : field.value}</span>
+                    <dd className="m-0 text-[13px] leading-[1.5] break-words text-[#566577]">
+                      {multiItems ? multiItems.join(' · ') : field.value}
                     </dd>
                   </div>
                 );
@@ -455,19 +382,28 @@ export const KnowledgeDetailSidePanel: React.FC<KnowledgeDetailSidePanelProps> =
 
         {(canUpdateKnowledge || activeRelatedLinks.length > 0) && (
           <div className="group/section" ref={relatedLinksSectionRef}>
-            <div className={SECTION_HEADER_CLASS}>
+            <div className={cn(SECTION_HEADER_CLASS, activeRelatedLinks.length === 0 && !editor.editingLinks && 'mb-0')}>
               <p className={cn(SECTION_LABEL_CLASS, 'mb-0')}>相关链接</p>
-              {canUpdateKnowledge && (activeRelatedLinks.length > 0 || editor.editingLinks) && (
-                <div className={cn(SECTION_HOVER_ACTIONS_CLASS, editor.editingLinks && 'opacity-100')}>
+              {canUpdateKnowledge && (
+                <Tooltip title="添加相关链接">
                   <button
                     type="button"
-                    onClick={() => (editor.editingLinks ? editor.addRelatedLink() : editor.openRelatedLinksEditor(false))}
-                    className={SECTION_ADD_BTN_CLASS}
+                    onClick={() => {
+                      setFocusLinkIndex(activeRelatedLinks.length);
+                      if (editor.editingLinks) editor.addRelatedLink();
+                      else editor.openRelatedLinksEditor(true);
+                    }}
+                    className={cn(
+                      SECTION_ADD_BTN_CLASS,
+                      activeRelatedLinks.length > 0 && !editor.editingLinks
+                        ? 'opacity-0 transition-opacity duration-150 group-hover/section:opacity-100 group-focus-within/section:opacity-100'
+                        : 'opacity-70 hover:opacity-100',
+                    )}
                     aria-label="添加相关链接"
                   >
                     <Plus className="h-3.5 w-3.5" />
                   </button>
-                </div>
+                </Tooltip>
               )}
             </div>
 
@@ -477,33 +413,44 @@ export const KnowledgeDetailSidePanel: React.FC<KnowledgeDetailSidePanelProps> =
                 onChange={editor.changeRelatedLink}
                 onRemove={editor.removeRelatedLink}
                 onSubmit={editor.blurRelatedLinks}
+                autoFocusIndex={focusLinkIndex}
                 titlePlaceholder="链接名称"
                 urlPlaceholder="https://..."
               />
             ) : activeRelatedLinks.length > 0 ? (
               <div className="flex flex-col gap-2">
                 {activeRelatedLinks.map((link, index) => (
-                  <a
-                    key={`detail-link-view-${index}`}
-                    href={link.url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className={RELATED_LINK_CLASS}
-                  >
-                    <LinkIcon className="h-[14.5px] w-[14.5px] shrink-0 text-[#9aa3af]" />
-                    <span className="min-w-0 truncate text-[13.5px] leading-[1.45] text-inherit">{getRelatedLinkDisplayText(link)}</span>
-                  </a>
+                  <div key={`detail-link-view-${index}`} className="group/link flex items-center justify-between gap-2">
+                    <a
+                      href={link.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className={cn(RELATED_LINK_CLASS, 'flex-1')}
+                    >
+                      <LinkIcon className="h-[14.5px] w-[14.5px] shrink-0 text-[#9aa3af]" />
+                      <span className="min-w-0 truncate text-[13.5px] leading-[1.45] text-inherit">{getRelatedLinkDisplayText(link)}</span>
+                    </a>
+                    {canUpdateKnowledge && (
+                      <Tooltip title="编辑相关链接">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setFocusLinkIndex(index);
+                            editor.openRelatedLinksEditor(false);
+                          }}
+                          className={cn(
+                            SECTION_ADD_BTN_CLASS,
+                            'opacity-0 transition-opacity duration-150 group-hover/link:opacity-100 group-focus-within/link:opacity-100',
+                          )}
+                          aria-label="编辑相关链接"
+                        >
+                          <Pencil className="h-3 w-3" />
+                        </button>
+                      </Tooltip>
+                    )}
+                  </div>
                 ))}
               </div>
-            ) : canUpdateKnowledge ? (
-              <button
-                type="button"
-                onClick={() => editor.openRelatedLinksEditor(true)}
-                className="inline-flex cursor-pointer items-center gap-1 border-0 bg-transparent p-0 text-[12.5px] text-[#9aa5b4] transition-colors hover:text-[#465566]"
-              >
-                <Plus className="h-3.5 w-3.5" />
-                <span>添加相关链接</span>
-              </button>
             ) : null}
           </div>
         )}

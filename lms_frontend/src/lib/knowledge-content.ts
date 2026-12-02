@@ -1,6 +1,7 @@
 /**
  * 步骤摘要工具：仅支持换行与加粗（strong/b/br）
  */
+import { config } from '@/config/app-config';
 
 /** 将 HTML 转为纯文本 */
 export function plain(html: string): string {
@@ -54,9 +55,49 @@ export function formatStepsDisplayHtml(html: string): string {
   return sanitizeStepsHtml(html).replace(/`([^`\n]+)`/g, '<code>$1</code>');
 }
 
-/** 构建文档 iframe URL；编辑模式追加 mode=edit */
+interface DocEmbedUrlRule {
+  from: string;
+  to: string;
+}
+
+function normalizePrefix(prefix: string): string {
+  return prefix.trim().replace(/\/+$/, '');
+}
+
+function parseDocEmbedUrlRules(rawMap: string): DocEmbedUrlRule[] {
+  return rawMap
+    .split(',')
+    .map((entry) => {
+      const idx = entry.indexOf('=');
+      if (idx <= 0) return null;
+      const from = normalizePrefix(entry.slice(0, idx));
+      const to = normalizePrefix(entry.slice(idx + 1));
+      if (!from || !to) return null;
+      return { from, to };
+    })
+    .filter((rule): rule is DocEmbedUrlRule => rule !== null)
+    .sort((a, b) => b.from.length - a.from.length);
+}
+
+const DEFAULT_DOC_EMBED_URL_RULES = parseDocEmbedUrlRules(config.docEmbedUrlMap);
+
+/** 按前缀映射将原文档链接转换为 iframe 嵌入链接（未命中则原样返回） */
+export function rewriteDocEmbedUrl(url: string, rawMap?: string): string {
+  const trimmed = (url || '').trim();
+  if (!trimmed) return '';
+  const rules = rawMap !== undefined ? parseDocEmbedUrlRules(rawMap) : DEFAULT_DOC_EMBED_URL_RULES;
+  for (const { from, to } of rules) {
+    if (!trimmed.startsWith(from)) continue;
+    const nextChar = trimmed[from.length];
+    if (nextChar !== undefined && nextChar !== '/' && nextChar !== '?' && nextChar !== '#') continue;
+    return `${to}${trimmed.slice(from.length)}`;
+  }
+  return trimmed;
+}
+
+/** 构建文档 iframe URL；先按配置做前缀映射，编辑模式追加 mode=edit */
 export function buildDocUrl(url: string, mode: 'view' | 'edit' = 'view'): string {
-  const base = (url || '').trim();
+  const base = rewriteDocEmbedUrl(url);
   if (!base || mode === 'view') return base;
   return base.includes('?') ? `${base}&mode=edit` : `${base}?mode=edit`;
 }
