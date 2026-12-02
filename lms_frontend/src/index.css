@@ -8,16 +8,25 @@
 /* ============================================
    Scrollbar - Global Subtle
    ============================================ */
-*,
-.scrollbar-subtle {
-    scrollbar-width: thin;
-    scrollbar-color: var(--theme-border) transparent;
+@supports not selector(::-webkit-scrollbar) {
+    *,
+    .scrollbar-subtle {
+        scrollbar-width: thin;
+        scrollbar-color: var(--theme-border) transparent;
+    }
 }
 
 *::-webkit-scrollbar,
 .scrollbar-subtle::-webkit-scrollbar {
     width: 6px;
     height: 6px;
+}
+
+*::-webkit-scrollbar-button,
+.scrollbar-subtle::-webkit-scrollbar-button {
+    display: none;
+    width: 0;
+    height: 0;
 }
 
 *::-webkit-scrollbar-track,
