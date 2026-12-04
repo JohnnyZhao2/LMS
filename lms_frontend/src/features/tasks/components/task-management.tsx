@@ -313,7 +313,7 @@ export const TaskManagement: React.FC = () => {
                                     variant="ghost"
                                     size="icon"
                                     className={LIST_ACTION_ICON_ANALYTICS_CLASS}
-                                    onClick={() => navigate(`/tasks/${row.original.id}/preview?tab=progress&entry=task-management`)}
+                                    onClick={() => navigate(`/tasks/${row.original.id}/preview?tab=progress`)}
                                 >
                                     <BarChart3 className="h-4 w-4" />
                                 </Button>
@@ -325,7 +325,7 @@ export const TaskManagement: React.FC = () => {
                                     variant="ghost"
                                     size="icon"
                                     className={LIST_ACTION_ICON_VIEW_CLASS}
-                                    onClick={() => navigate(`/tasks/${row.original.id}/preview?tab=grading&entry=task-management`)}
+                                    onClick={() => navigate(`/tasks/${row.original.id}/preview?tab=grading`)}
                                 >
                                     <FileCheck className="h-4 w-4" />
                                 </Button>

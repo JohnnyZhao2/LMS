@@ -1,8 +1,8 @@
 import { LoginForm } from '@/features/auth/components/login-form';
 import { AuthLayout } from '@/components/layouts/auth-layout';
 import { Spinner } from '@/components/ui/spinner';
+import { resolveSafeRedirect } from '@/app/guards/route-guard';
 import { useAuth } from '@/lib/auth';
-import { ROUTES } from '@/config/routes';
 import { Navigate, useSearchParams } from 'react-router-dom';
 
 /**
@@ -13,6 +13,7 @@ export const LoginPage: React.FC = () => {
   const { isAuthenticated, isLoading } = useAuth();
   const [searchParams] = useSearchParams();
   const callbackCode = searchParams.get('code');
+  const redirectTarget = resolveSafeRedirect(searchParams.get('redirect'));
 
   if (!callbackCode && isLoading) {
     return (
@@ -23,7 +24,7 @@ export const LoginPage: React.FC = () => {
   }
 
   if (!callbackCode && isAuthenticated) {
-    return <Navigate to={ROUTES.DASHBOARD} replace />;
+    return <Navigate to={redirectTarget} replace />;
   }
 
   return (

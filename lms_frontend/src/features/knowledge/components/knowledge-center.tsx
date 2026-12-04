@@ -132,10 +132,22 @@ export const KnowledgeCenter: React.FC<{ learning?: KnowledgeLearning }> = ({ le
   const taskId = Number(searchParams.get('task') || 0);
   const taskKnowledgeId = Number(searchParams.get('taskKnowledgeId') || 0);
   const fromDashboard = searchParams.get('from') === 'dashboard';
-  const isCreateRoute = location.pathname.endsWith('/knowledge/create');
+  const shouldOpenCreateFromQuery = searchParams.get('create') === '1';
 
-  const activeDetailId = isCreateRoute || createDraft ? null : (overrideDetailId ?? routeKnowledgeIdNumber ?? hashKnowledgeId);
-  const activeCreateDraft: CreateModalDraft | null = createDraft ?? (isCreateRoute ? { initialSpaceTagId: selectedSpaceTagId } : null);
+  React.useEffect(() => {
+    if (!shouldOpenCreateFromQuery || !canCreateKnowledge) return;
+    setCreateDraft({ initialSpaceTagId: selectedSpaceTagId });
+    const nextParams = new URLSearchParams(location.search);
+    nextParams.delete('create');
+    const nextSearch = nextParams.toString();
+    navigate(
+      { pathname: location.pathname, search: nextSearch ? `?${nextSearch}` : '', hash: location.hash },
+      { replace: true },
+    );
+  }, [canCreateKnowledge, location.hash, location.pathname, location.search, navigate, selectedSpaceTagId, shouldOpenCreateFromQuery]);
+
+  const activeDetailId = createDraft ? null : (overrideDetailId ?? routeKnowledgeIdNumber ?? hashKnowledgeId);
+  const activeCreateDraft: CreateModalDraft | null = createDraft;
 
   React.useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -709,10 +721,9 @@ export const KnowledgeCenter: React.FC<{ learning?: KnowledgeLearning }> = ({ le
       {activeCreateDraft && (
         <KnowledgeDetailModal
           {...activeCreateDraft}
-          onClose={() => { setCreateDraft(null); if (isCreateRoute) navigate(ROUTES.KNOWLEDGE); }}
+          onClose={() => { setCreateDraft(null); }}
           onCreated={(id) => {
             setCreateDraft(null);
-            if (isCreateRoute) { navigate(`${ROUTES.KNOWLEDGE}#${id}`); return; }
             syncDetailHash(id);
           }}
         />

@@ -3,16 +3,18 @@ import { format } from 'date-fns';
 import {
   Activity,
   ShieldAlert,
+  SlidersHorizontal,
   X,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Checkbox } from '@/components/ui/checkbox';
 import { DateRangePicker } from '@/components/ui/date-picker';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Pagination } from '@/components/ui/pagination';
 import { ScrollContainer } from '@/components/ui/scroll-container';
 import { DESKTOP_SEARCH_INPUT_CLASSNAME, SearchInput } from '@/components/ui/search-input';
-import { PageWorkbench } from '@/components/ui/page-shell';
+import { PageShell, PageWorkbench } from '@/components/ui/page-shell';
 import { useAuth } from '@/lib/auth';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { showApiError } from '@/utils/error-handler';
@@ -23,6 +25,7 @@ import {
 } from '../api/use-activity-logs';
 import { ActivityLogFeed } from './activity-log-feed';
 import { ActivityLogMemberList } from './activity-log-member-list';
+import { ActivityLogPolicyPanel } from './activity-log-policy-panel';
 import type { ActivityLogItem, ActivityLogMember, ActivityLogType } from '../types';
 import type { DateRange } from 'react-day-picker';
 
@@ -38,6 +41,7 @@ export const ActivityLogsPanel: React.FC = () => {
   const { hasCapability } = useAuth();
   const canViewActivityLogs = hasCapability('activity_logs.view_activitylog');
   const canDeleteActivityLogs = hasCapability('activity_logs.delete_activitylog');
+  const canUpdatePolicies = hasCapability('activity_logs.change_activitylogpolicy');
 
   const [activeType, setActiveType] = useState<ActivityLogType>('user');
   const [page, setPage] = useState(1);
@@ -47,6 +51,7 @@ export const ActivityLogsPanel: React.FC = () => {
   const [selectedMemberIds, setSelectedMemberIds] = useState<number[]>([]);
   const [selectedLogIds, setSelectedLogIds] = useState<string[]>([]);
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
+  const [policyDialogOpen, setPolicyDialogOpen] = useState(false);
 
   const deferredSearch = useDeferredValue(search.trim());
   const dateFrom = dateRange?.from ? format(dateRange.from, 'yyyy-MM-dd') : undefined;
@@ -161,6 +166,13 @@ export const ActivityLogsPanel: React.FC = () => {
   };
 
   if (!canViewActivityLogs) {
+    if (canUpdatePolicies) {
+      return (
+        <PageShell>
+          <ActivityLogPolicyPanel />
+        </PageShell>
+      );
+    }
     return (
       <div className="overflow-hidden rounded-xl border border-border/60 bg-background">
         <div className="border-b border-border/40 px-5 py-4">
@@ -223,6 +235,16 @@ export const ActivityLogsPanel: React.FC = () => {
               className="h-11 shrink-0 rounded-xl border border-border/60 bg-background px-3.5 text-[13px] text-text-muted transition-colors hover:border-primary-200 hover:bg-primary-50/40 hover:text-foreground"
             >
               清空
+            </button>
+          )}
+          {canUpdatePolicies && (
+            <button
+              type="button"
+              onClick={() => setPolicyDialogOpen(true)}
+              className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-xl border border-border/60 bg-background px-3.5 text-[13px] font-medium text-foreground transition-colors hover:border-primary-200 hover:bg-primary-50/40"
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5 text-text-muted" />
+              日志策略
             </button>
           )}
         </div>
@@ -357,6 +379,19 @@ export const ActivityLogsPanel: React.FC = () => {
         isConfirming={bulkDeleteActivityLogs.isPending}
         onConfirm={handleConfirmBulkDelete}
       />
+
+      {canUpdatePolicies && (
+        <Dialog open={policyDialogOpen} onOpenChange={setPolicyDialogOpen}>
+          <DialogContent className="flex max-h-[85vh] w-[95vw] max-w-3xl flex-col gap-0 overflow-hidden bg-[#F6F8FC] p-0">
+            <DialogHeader className="shrink-0 border-b border-border/60 bg-white px-6 py-4">
+              <DialogTitle className="text-base font-semibold text-foreground">日志策略</DialogTitle>
+            </DialogHeader>
+            <ScrollContainer className="min-h-0 flex-1 overflow-y-auto p-5">
+              <ActivityLogPolicyPanel />
+            </ScrollContainer>
+          </DialogContent>
+        </Dialog>
+      )}
     </PageWorkbench>
   );
 };

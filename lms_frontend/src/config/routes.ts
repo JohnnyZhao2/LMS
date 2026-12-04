@@ -7,7 +7,6 @@ export const ROUTES = {
   FORBIDDEN: '/403',
   AUTHORIZATION: '/authorization',
   AUDIT_LOGS: '/audit-logs',
-  AUDIT_LOG_POLICY: '/audit-logs/policy',
   KNOWLEDGE: '/knowledge',
   TAGS: '/tags',
   TASKS: '/tasks',

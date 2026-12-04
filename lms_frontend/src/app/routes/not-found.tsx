@@ -1,11 +1,12 @@
 import { useNavigate } from 'react-router-dom';
 import { Ghost } from 'lucide-react';
 
+import { useHomePath } from '@/app/navigation/use-role-menu';
 import { Button } from '@/components/ui/button';
-import { ROUTES } from '@/config/routes';
 
 export const NotFoundPage: React.FC = () => {
   const navigate = useNavigate();
+  const homePath = useHomePath();
 
   return (
     <div className="flex min-h-[50vh] items-center justify-center">
@@ -15,8 +16,8 @@ export const NotFoundPage: React.FC = () => {
         </div>
         <h1 className="mb-2 text-xl font-bold tracking-tight text-foreground">页面不存在</h1>
         <p className="mb-8 text-sm leading-relaxed text-text-muted">链接无效或页面已被移除。</p>
-        <Button variant="outline" className="w-full" onClick={() => navigate(ROUTES.DASHBOARD)}>
-          返回概览
+        <Button variant="outline" className="w-full" onClick={() => navigate(homePath)}>
+          返回首页
         </Button>
       </div>
     </div>

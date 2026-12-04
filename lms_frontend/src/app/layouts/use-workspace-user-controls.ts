@@ -2,8 +2,9 @@ import * as React from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 
-import { getFirstAccessibleRoutePath, getMenuItemsBySection } from '@/app/menu-builder';
-import { BUSINESS_ROUTE_META, canAccessBusinessRoute } from '@/app/route-registry';
+import { getFirstAccessibleRoutePath, getMenuItems } from '@/app/menu-builder';
+import { canAccessBusinessRoute, matchBusinessRoute } from '@/app/route-registry';
+import { ROUTES } from '@/config/routes';
 import {
   LEARNING_WORKSPACE_LABEL,
   MANAGE_WORKSPACE_LABEL,
@@ -23,16 +24,12 @@ const isPathnameAllowedInWorkbench = (
   if (pathname === '/dashboard' || pathname === '/') {
     return targetWorkbench === 'learn' || hasManageDashboard;
   }
-  const normalized = pathname.replace(/^\//, '');
-  const matched = BUSINESS_ROUTE_META.find((route) => {
-    const pattern = new RegExp(`^${route.path.replace(/:[^/]+/g, '[^/]+')}$`);
-    return pattern.test(normalized);
-  });
+  const matched = matchBusinessRoute(pathname);
   return matched ? canAccessBusinessRoute(matched, targetWorkbench, hasCapability) : false;
 };
 
 export const useWorkspaceUserControls = () => {
-  const { user, roles, canAccessManage, managementRole, hasCapability, refreshUser } = useAuth();
+  const { user, roles, canAccessManage, managementRole, hasCapability, refreshUser, logout } = useAuth();
   const workbench = useWorkbench();
   const setWorkbench = useSetWorkbench();
   const updateMyAvatar = useUpdateMyAvatar();
@@ -53,7 +50,7 @@ export const useWorkspaceUserControls = () => {
       if (nextWorkbench === 'learn' || hasManageDashboard) {
         navigate('/dashboard', { replace: true });
       } else {
-        const nextMenu = getMenuItemsBySection('manage', hasCapability, hasManageDashboard);
+        const nextMenu = getMenuItems('manage', hasCapability, hasManageDashboard);
         const fallback = getFirstAccessibleRoutePath(nextMenu) ?? '/dashboard';
         navigate(fallback, { replace: true });
       }
@@ -69,6 +66,11 @@ export const useWorkspaceUserControls = () => {
       showApiError(error, '头像更新失败');
     }
   }, [refreshUser, updateMyAvatar]);
+
+  const handleLogout = React.useCallback(async () => {
+    await logout();
+    navigate(ROUTES.LOGIN);
+  }, [logout, navigate]);
 
   const manageWorkbenchLabel = user?.is_superuser
     ? '超管'
@@ -89,14 +91,17 @@ export const useWorkspaceUserControls = () => {
     { label: LEARNING_WORKSPACE_LABEL, value: 'learn' },
     ...(canAccessManage ? [{ label: manageWorkbenchLabel, value: 'manage' as const }] : []),
   ];
+  const otherWorkbenchOptions = workbenchOptions.filter((option) => option.value !== workbench);
 
   return {
     workbench,
     handleMyAvatarSelect,
     handleWorkbenchChange,
+    handleLogout,
     isUpdatingAvatar: updateMyAvatar.isPending,
     workbenchLabel,
     workbenchOptions,
+    otherWorkbenchOptions,
     managementRole,
     user,
     userInitials,

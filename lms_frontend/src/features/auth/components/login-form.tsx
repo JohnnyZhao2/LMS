@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { resolveSafeRedirect } from '@/app/guards/route-guard';
 import { ROUTES } from '@/config/routes';
 import { useAuth } from '@/lib/auth';
 import { showApiError } from '@/utils/error-handler';
@@ -21,6 +22,7 @@ export const LoginForm: React.FC = () => {
   const navigate = useNavigate();
   const isPending = pendingAction !== null;
   const callbackCode = searchParams.get('code');
+  const redirectTarget = resolveSafeRedirect(searchParams.get('redirect'));
 
   useEffect(() => {
     if (!callbackCode) {
@@ -32,7 +34,7 @@ export const LoginForm: React.FC = () => {
       try {
         await loginByOneAccountCode(callbackCode);
         toast.success('登录成功');
-        navigate(ROUTES.DASHBOARD, { replace: true });
+        navigate(redirectTarget, { replace: true });
       } catch (error) {
         if (error instanceof ApiError) {
           showApiError(error, '扫码登录失败');
@@ -44,7 +46,7 @@ export const LoginForm: React.FC = () => {
         setPendingAction(null);
       }
     })();
-  }, [callbackCode, loginByOneAccountCode, navigate]);
+  }, [callbackCode, loginByOneAccountCode, navigate, redirectTarget]);
 
   const handleOneAccountLogin = async () => {
     setPendingAction('one-account');
@@ -70,7 +72,7 @@ export const LoginForm: React.FC = () => {
         password: String(formData.get('password') ?? ''),
       });
       toast.success('登录成功');
-      navigate(ROUTES.DASHBOARD, { replace: true });
+      navigate(redirectTarget, { replace: true });
     } catch (error) {
       if (error instanceof ApiError) {
         if (error.status !== 401 && error.status !== 403) {

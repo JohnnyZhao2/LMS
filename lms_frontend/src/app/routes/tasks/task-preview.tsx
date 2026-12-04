@@ -29,7 +29,6 @@ export const TaskPreviewPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const tasksPath = ROUTES.TASKS;
   const taskId = Number(id);
-  const isTaskManagementEntry = searchParams.get('entry') === 'task-management';
 
   const { data: task, isLoading } = useTaskDetail(taskId);
   const canViewProgress = Boolean(task?.actions.analytics);
@@ -138,7 +137,7 @@ export const TaskPreviewPage: React.FC = () => {
   }
 
   const showOverviewInHeader = activeTab === 'progress' && canViewProgress;
-  const showTabSwitcher = !isTaskManagementEntry && availableTabs.length > 1;
+  const showTabSwitcher = availableTabs.length > 1;
 
   return (
     <PageFillShell className="gap-4">

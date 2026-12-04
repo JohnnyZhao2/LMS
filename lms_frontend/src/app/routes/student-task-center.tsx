@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 
 import { PageShell } from '@/components/ui/page-shell';
 import { SegmentedControl } from '@/components/ui/segmented-control';
@@ -12,7 +12,18 @@ const centerTabOptions = [
 
 /** 学员任务中心：app 层组合 tasks / spot-checks，避免跨 feature 依赖。 */
 export const StudentTaskCenter: React.FC = () => {
-  const [centerTab, setCenterTab] = useState('tasks');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const centerTab = searchParams.get('tab') === 'spot-checks' ? 'spot-checks' : 'tasks';
+
+  const handleTabChange = (nextTab: string) => {
+    const nextSearchParams = new URLSearchParams(searchParams);
+    if (nextTab === 'spot-checks') {
+      nextSearchParams.set('tab', 'spot-checks');
+    } else {
+      nextSearchParams.delete('tab');
+    }
+    setSearchParams(nextSearchParams, { replace: true });
+  };
 
   return (
     <PageShell className="gap-0 pb-4">
@@ -20,7 +31,7 @@ export const StudentTaskCenter: React.FC = () => {
         <div className="mb-5">
           <SegmentedControl
             value={centerTab}
-            onChange={setCenterTab}
+            onChange={handleTabChange}
             options={centerTabOptions}
             className="w-full sm:w-auto"
           />

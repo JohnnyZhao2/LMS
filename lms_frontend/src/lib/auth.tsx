@@ -140,7 +140,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const completeLogin = useCallback((response: LoginResponse) => {
     tokenStorage.clearImpersonationTokens();
     clearImpersonationWorkbench();
-    setWorkbench('learn');
+    const hasManageAccess = Boolean(response.user?.is_superuser || (response.roles?.length ?? 0) > 0);
+    setWorkbench(hasManageAccess ? 'manage' : 'learn');
     queryClient.clear();
     tokenStorage.setTokenPair(response);
     applyAuthSession(response);

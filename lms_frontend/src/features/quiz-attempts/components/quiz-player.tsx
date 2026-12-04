@@ -21,7 +21,9 @@ export const QuizPlayer: React.FC = () => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const assignmentId = Number(searchParams.get('assignment') ?? NaN);
+  const taskId = Number(searchParams.get('task') ?? NaN);
   const quizId = Number(quizIdStr ?? NaN);
+  const returnPath = Number.isInteger(taskId) && taskId > 0 ? `${ROUTES.TASKS}/${taskId}` : ROUTES.TASKS;
 
   const [submission, setSubmission] = useState<SubmissionDetail | null>(null);
   const [answers, setAnswers] = useState<Record<number, string | string[]>>({});
@@ -72,7 +74,7 @@ export const QuizPlayer: React.FC = () => {
 
     if (!Number.isInteger(assignmentId) || assignmentId <= 0 || !Number.isInteger(quizId) || quizId <= 0) {
       toast.error('缺少必要的任务参数');
-      navigate(-1);
+      navigate(returnPath, { replace: true });
       return;
     }
 
@@ -128,7 +130,7 @@ export const QuizPlayer: React.FC = () => {
         }
         console.error('开始答题失败:', error);
         showApiError(error, '开始答题失败');
-        navigate(-1);
+        navigate(returnPath, { replace: true });
       }
     };
 
@@ -139,7 +141,7 @@ export const QuizPlayer: React.FC = () => {
         startAttemptKeyRef.current = null;
       }
     };
-  }, [assignmentId, navigate, quizId, restoreDraft, setActiveQuestionIndex, startQuizMutation]);
+  }, [assignmentId, navigate, quizId, restoreDraft, returnPath, setActiveQuestionIndex, startQuizMutation]);
 
   const handleAnswerChange = (questionId: number, value: string | string[]) => {
     if (!submission || isSubmitBusy) {
@@ -184,7 +186,7 @@ export const QuizPlayer: React.FC = () => {
       finishSubmit(submission.id);
       toast.success('提交成功');
       setShowSubmitDialog(false);
-      navigate(ROUTES.TASKS);
+      navigate(returnPath, { replace: true });
     } catch (error) {
       cancelSubmit();
       setIsSubmitting(false);
@@ -200,7 +202,7 @@ export const QuizPlayer: React.FC = () => {
       const saved = await flushPending({ skipUnmountFlush: true });
       if (saved) {
         setShowAbandonDialog(false);
-        navigate(ROUTES.TASKS);
+        navigate(returnPath, { replace: true });
       }
     } finally {
       setIsAbandonPending(false);
