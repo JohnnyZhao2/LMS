@@ -28,14 +28,19 @@ import { apiClient } from '@/lib/api-client';
 import { cn } from '@/lib/utils';
 import type { QuestionType } from '@/types/common';
 import type { Question } from '@/types/question';
-import type { QuizCreateRequest } from '@/types/quiz';
-import { showApiError } from '@/utils/error-handler';
+import type { QuizCreateRequest } from '@/features/quizzes/types';
+import { showApiError } from '@/lib/error-handler';
 
-import { useCreateQuiz, useUpdateQuiz } from '../api/create-quiz';
+import { useCreateQuiz, useUpdateQuiz } from '@/features/quizzes/api/create-quiz';
 import { useQuizDetail } from '@/features/quizzes/api/get-quizzes';
 import type { QuizDraftState } from '@/features/quizzes/types';
 
-import { buildQuizEditableItem, buildQuizQuestionChanges, buildQuizSubmitPayload, validateQuizDraft } from './quiz-form.helpers';
+import {
+  buildQuizEditableItem,
+  buildQuizQuestionChanges,
+  buildQuizSubmitPayload,
+  validateQuizDraft,
+} from './quiz-form.helpers';
 import { QuizOutlinePanel } from '@/components/quizzes/quiz-outline-panel';
 import { QuizPreviewWorkbench } from '@/features/quizzes/components/quiz-preview-workbench';
 
@@ -53,9 +58,10 @@ export const QuizForm: React.FC = () => {
   const isEdit = !!id;
   const isPreviewRoute = location.pathname.endsWith('/preview');
   const routeState = location.state as { quizDraft?: QuizDraftState } | null;
-  const quizDraft = routeState?.quizDraft && (!id || routeState.quizDraft.quizId === Number(id))
-    ? routeState.quizDraft
-    : undefined;
+  const quizDraft =
+    routeState?.quizDraft && (!id || routeState.quizDraft.quizId === Number(id))
+      ? routeState.quizDraft
+      : undefined;
 
   const [title, setTitle] = useState('');
   const [items, setItems] = useState<EditableQuestionItem[]>([]);
@@ -68,8 +74,8 @@ export const QuizForm: React.FC = () => {
   const [successModalOpen, setSuccessModalOpen] = useState(false);
   const [pendingQuizData, setPendingQuizData] = useState<QuizCreateRequest | null>(null);
   const [showAddMenu, setShowAddMenu] = useState(false);
-  const [questionBankCollapsed, setQuestionBankCollapsed] = useState(
-    () => (typeof window !== 'undefined' ? window.innerWidth < 1500 : false),
+  const [questionBankCollapsed, setQuestionBankCollapsed] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 1500 : false,
   );
   const initializedRef = useRef(false);
 
@@ -85,7 +91,7 @@ export const QuizForm: React.FC = () => {
     pageSize: QUESTION_BANK_PAGE_SIZE,
     search: resourceSearch || undefined,
     spaceTagId: filterSpaceTagId === 'all' ? undefined : Number(filterSpaceTagId),
-    questionType: filterQuestionType === 'all' ? undefined : filterQuestionType as QuestionType,
+    questionType: filterQuestionType === 'all' ? undefined : (filterQuestionType as QuestionType),
     enabled: !isPreviewRoute,
   });
 
@@ -149,7 +155,12 @@ export const QuizForm: React.FC = () => {
   }, [isEdit, quizData, quizDraft, searchParams]);
 
   const selectedSourceQuestionIds = useMemo(
-    () => new Set(items.map((item) => item.sourceQuestionId ?? item.questionId).filter((value): value is number => Boolean(value))),
+    () =>
+      new Set(
+        items
+          .map((item) => item.sourceQuestionId ?? item.questionId)
+          .filter((value): value is number => Boolean(value)),
+      ),
     [items],
   );
 
@@ -157,34 +168,38 @@ export const QuizForm: React.FC = () => {
     ? COLLAPSED_QUESTION_BANK_WORKBENCH_CLASSNAME
     : THREE_PANEL_EDITOR_WORKBENCH_CLASSNAME;
 
-  const handleAddQuestion = useCallback(async (question: Question) => {
-    if (selectedSourceQuestionIds.has(question.id)) {
-      toast.warning('该题目已在试卷中');
-      return;
-    }
+  const handleAddQuestion = useCallback(
+    async (question: Question) => {
+      if (selectedSourceQuestionIds.has(question.id)) {
+        toast.warning('该题目已在试卷中');
+        return;
+      }
 
-    try {
-      const full = await apiClient.get<Question>(`/questions/${question.id}/`);
-      appendItemPreservingFocus(questionToEditableItem(full));
-      toast.success('已添加到试卷');
-    } catch (error) {
-      showApiError(error);
-    }
-  }, [appendItemPreservingFocus, selectedSourceQuestionIds]);
+      try {
+        const full = await apiClient.get<Question>(`/questions/${question.id}/`);
+        appendItemPreservingFocus(questionToEditableItem(full));
+        toast.success('已添加到试卷');
+      } catch (error) {
+        showApiError(error);
+      }
+    },
+    [appendItemPreservingFocus, selectedSourceQuestionIds],
+  );
 
-  const handleAddBlank = useCallback((questionType: QuestionType = 'SINGLE_CHOICE') => {
-    appendItemPreservingFocus(
-      createBlankEditableQuestion(
-        questionType,
-        filterSpaceTagId !== 'all' ? Number(filterSpaceTagId) : null,
-      ),
-    );
-  }, [appendItemPreservingFocus, filterSpaceTagId]);
+  const handleAddBlank = useCallback(
+    (questionType: QuestionType = 'SINGLE_CHOICE') => {
+      appendItemPreservingFocus(
+        createBlankEditableQuestion(
+          questionType,
+          filterSpaceTagId !== 'all' ? Number(filterSpaceTagId) : null,
+        ),
+      );
+    },
+    [appendItemPreservingFocus, filterSpaceTagId],
+  );
 
   const handleUpdateItem = useCallback((key: string, patch: Partial<EditableQuestionItem>) => {
-    setItems((prev) => prev.map((item) => (
-      item.key === key ? { ...item, ...patch } : item
-    )));
+    setItems((prev) => prev.map((item) => (item.key === key ? { ...item, ...patch } : item)));
   }, []);
 
   const handleRemoveItem = useCallback((key: string) => {
@@ -259,9 +274,10 @@ export const QuizForm: React.FC = () => {
             quizDraft={quizDraft}
             onEdit={
               hasCapability('quizzes.change_quiz')
-                ? (targetQuizId) => navigate(`${ROUTES.QUIZZES}/${targetQuizId}/edit`, {
-                  state: quizDraft ? { quizDraft } : undefined,
-                })
+                ? (targetQuizId) =>
+                    navigate(`${ROUTES.QUIZZES}/${targetQuizId}/edit`, {
+                      state: quizDraft ? { quizDraft } : undefined,
+                    })
                 : undefined
             }
             className="min-h-0 flex-1"
@@ -304,15 +320,17 @@ export const QuizForm: React.FC = () => {
                   <Button
                     type="button"
                     variant="outline"
-                    onClick={() => navigate(`${ROUTES.QUIZZES}/${id}/preview`, {
-                      state: {
-                        quizDraft: {
-                          quizId: Number(id),
-                          title,
-                          items,
+                    onClick={() =>
+                      navigate(`${ROUTES.QUIZZES}/${id}/preview`, {
+                        state: {
+                          quizDraft: {
+                            quizId: Number(id),
+                            title,
+                            items,
+                          },
                         },
-                      },
-                    })}
+                      })
+                    }
                     className="h-9 rounded-lg px-3 text-[12px] font-semibold"
                   >
                     <Eye className="mr-1.5 h-4 w-4" />
@@ -324,7 +342,11 @@ export const QuizForm: React.FC = () => {
                   disabled={isSubmitting}
                   className="h-9 rounded-lg bg-foreground px-3 text-[12px] font-semibold text-background hover:bg-foreground/90"
                 >
-                  {isSubmitting ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Save className="mr-1.5 h-4 w-4" />}
+                  {isSubmitting ? (
+                    <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
+                  ) : (
+                    <Save className="mr-1.5 h-4 w-4" />
+                  )}
                   保存
                 </Button>
               </div>
@@ -350,7 +372,8 @@ export const QuizForm: React.FC = () => {
           <div
             className={cn(
               'min-h-0 overflow-hidden rounded-xl border border-border bg-background',
-              questionBankCollapsed && 'min-h-fit self-start justify-self-end overflow-visible rounded-none border-0 bg-transparent',
+              questionBankCollapsed &&
+                'min-h-fit self-start justify-self-end overflow-visible rounded-none border-0 bg-transparent',
             )}
           >
             <QuestionBankPanel
@@ -385,7 +408,12 @@ export const QuizForm: React.FC = () => {
         </div>
       </PageWorkbench>
 
-      <Dialog open={successModalOpen} onOpenChange={(open) => { if (!open) navigate(ROUTES.QUIZZES); }}>
+      <Dialog
+        open={successModalOpen}
+        onOpenChange={(open) => {
+          if (!open) navigate(ROUTES.QUIZZES);
+        }}
+      >
         <DialogContent className="max-w-[400px]">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 font-bold">
@@ -395,9 +423,12 @@ export const QuizForm: React.FC = () => {
           </DialogHeader>
           <div className="space-y-4 py-6">
             <p className="text-sm leading-relaxed text-text-muted">
-              恭喜！试卷 <span className="font-bold text-foreground">「{title}」</span> 已成功保存至系统库。
+              恭喜！试卷 <span className="font-bold text-foreground">「{title}」</span>{' '}
+              已成功保存至系统库。
             </p>
-            <Button variant="outline" onClick={() => navigate(ROUTES.QUIZZES)}>返回列表</Button>
+            <Button variant="outline" onClick={() => navigate(ROUTES.QUIZZES)}>
+              返回列表
+            </Button>
           </div>
         </DialogContent>
       </Dialog>
@@ -421,11 +452,15 @@ export const QuizForm: React.FC = () => {
       />
       <ConfirmDialog
         open={pendingQuizData !== null}
-        onOpenChange={(open) => { if (!open) setPendingQuizData(null); }}
+        onOpenChange={(open) => {
+          if (!open) setPendingQuizData(null);
+        }}
         title="更新题库题目？"
         description="修改将同步到所有引用这些题目的当前试卷；已创建任务和历史答卷不会变化。"
         confirmText="确认更新并保存"
-        onConfirm={() => { if (pendingQuizData) return saveQuiz(pendingQuizData); }}
+        onConfirm={() => {
+          if (pendingQuizData) return saveQuiz(pendingQuizData);
+        }}
         isConfirming={isSubmitting}
       />
     </EditorPageShell>

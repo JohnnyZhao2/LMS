@@ -5,9 +5,8 @@ export const WORKBENCH_STORAGE_KEY = 'lms.workbench';
 export const IMPERSONATION_WORKBENCH_KEY = 'lms.impersonation.workbench';
 export const DEFAULT_WORKBENCH: Workbench = 'learn';
 
-const isWorkbench = (value: string | null): value is Workbench => (
-  value === 'learn' || value === 'manage'
-);
+const isWorkbench = (value: string | null): value is Workbench =>
+  value === 'learn' || value === 'manage';
 
 const readStoredWorkbench = (): Workbench => {
   try {

@@ -42,37 +42,31 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
   };
 
   return (
-    <div className={cn(
-      'flex flex-col items-center justify-center py-12 text-center',
-      className
-    )}>
+    <div className={cn('flex flex-col items-center justify-center py-12 text-center', className)}>
       {Icon && (
-        <div className={cn(
-          'mb-4 transform hover:scale-110 transition-transform duration-300 ease-[cubic-bezier(0.2,0,0,1)]',
-          'text-text-muted'
-        )}>
-          {React.isValidElement(Icon) ? (
-            React.cloneElement(Icon as React.ReactElement<{ className?: string }>, {
-              className: cn(iconSizes[iconSize], (Icon as React.ReactElement<{ className?: string }>).props?.className),
-            })
-          ) : (() => {
-            const IconComponent = Icon as React.ElementType;
-            return <IconComponent className={iconSizes[iconSize]} />;
-          })()}
+        <div
+          className={cn(
+            'mb-4 transform hover:scale-110 transition-transform duration-300 ease-[cubic-bezier(0.2,0,0,1)]',
+            'text-text-muted',
+          )}
+        >
+          {React.isValidElement(Icon)
+            ? React.cloneElement(Icon as React.ReactElement<{ className?: string }>, {
+                className: cn(
+                  iconSizes[iconSize],
+                  (Icon as React.ReactElement<{ className?: string }>).props?.className,
+                ),
+              })
+            : (() => {
+                const IconComponent = Icon as React.ElementType;
+                return <IconComponent className={iconSizes[iconSize]} />;
+              })()}
         </div>
       )}
-      {title && (
-        <h3 className="text-2xl font-medium text-foreground mb-2">
-          {title}
-        </h3>
-      )}
-      <p className="text-text-muted font-normal">
-        {description}
-      </p>
+      {title && <h3 className="text-2xl font-medium text-foreground mb-2">{title}</h3>}
+      <p className="text-text-muted font-normal">{description}</p>
       {subDescription && (
-        <p className="text-sm text-text-muted opacity-60 mt-1 font-normal">
-          {subDescription}
-        </p>
+        <p className="text-sm text-text-muted opacity-60 mt-1 font-normal">{subDescription}</p>
       )}
       {children}
     </div>

@@ -1,5 +1,9 @@
 import * as React from 'react';
-import { formatStepsDisplayHtml, sanitizeStepsHtml } from '@/lib/knowledge-content';
+import {
+  formatStepsDisplayHtml,
+  KNOWLEDGE_STEPS_CONTENT_CLASSNAME,
+  sanitizeStepsHtml,
+} from '@/lib/knowledge-content';
 import { cn } from '@/lib/utils';
 
 interface StepsEditorProps {
@@ -58,9 +62,9 @@ export function StepsEditor({
         }}
         data-placeholder={placeholder}
         className={cn(
-          'card-rich w-full text-[13px] leading-[1.65] text-[#333] break-words whitespace-pre-wrap outline-none',
-          'empty:before:pointer-events-none empty:before:text-[#b0b6c0] empty:before:content-[attr(data-placeholder)]',
-          '[&_b]:font-bold [&_b]:text-[#111] [&_strong]:font-bold [&_strong]:text-[#111]',
+          KNOWLEDGE_STEPS_CONTENT_CLASSNAME,
+          'w-full text-[14px] leading-[1.68] text-foreground/90 break-words whitespace-pre-wrap outline-none',
+          'empty:before:pointer-events-none empty:before:text-text-muted/60 empty:before:content-[attr(data-placeholder)]',
           editorClassName,
         )}
         style={{ minHeight }}

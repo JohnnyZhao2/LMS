@@ -4,7 +4,7 @@ import { ROUTES } from '@/config/routes';
 
 import { ErrorBoundary } from '@/components/ui/error-boundary';
 
-import type { StudentTaskCenterItem } from '@/types/task';
+import type { StudentTaskCenterItem } from '@/features/tasks/types';
 import dayjs from '@/lib/dayjs';
 import { cn } from '@/lib/utils';
 import { ListTag } from '@/components/ui/list-tag';
@@ -25,13 +25,7 @@ const TaskStatusDot: React.FC<{
   color: string;
   animate?: boolean;
 }> = ({ color, animate = false }) => (
-  <div
-    className={cn(
-      'h-1.5 w-1.5 rounded-full',
-      color,
-      animate && 'animate-pulse'
-    )}
-  />
+  <div className={cn('h-1.5 w-1.5 rounded-full', color, animate && 'animate-pulse')} />
 );
 
 const TaskCategoryBadge: React.FC<{
@@ -39,13 +33,7 @@ const TaskCategoryBadge: React.FC<{
   label: string;
   variant: keyof typeof taskCategoryBadgeClassMap;
 }> = ({ count, label, variant }) => (
-  <ListTag
-    size="xs"
-    className={cn(
-      'transition-colors',
-      taskCategoryBadgeClassMap[variant]
-    )}
-  >
+  <ListTag size="xs" className={cn('transition-colors', taskCategoryBadgeClassMap[variant])}>
     {count} {label}
   </ListTag>
 );
@@ -60,11 +48,8 @@ const TaskCardContent: React.FC<TaskCardProps> = ({ task }) => {
   const navigate = useNavigate();
   const hasQuiz = task.has_quiz;
   const hasKnowledge = task.has_knowledge;
-  const progressBarClass = hasQuiz && hasKnowledge
-    ? 'bg-primary'
-    : hasQuiz
-      ? 'bg-primary-500'
-      : 'bg-secondary';
+  const progressBarClass =
+    hasQuiz && hasKnowledge ? 'bg-primary' : hasQuiz ? 'bg-primary-500' : 'bg-secondary';
 
   const targetTaskId = task.task_id;
   const progress = task.progress;
@@ -92,25 +77,23 @@ const TaskCardContent: React.FC<TaskCardProps> = ({ task }) => {
     <div
       className={cn(
         'group relative flex h-[188px] cursor-pointer flex-col rounded-2xl border border-border/50 bg-background px-5 pb-5 pt-4 transition-all duration-200 hover:-translate-y-0.5',
-        task.status === 'COMPLETED' && 'border-transparent bg-muted'
+        task.status === 'COMPLETED' && 'border-transparent bg-muted',
       )}
       onClick={() => navigate(`${ROUTES.TASKS}/${targetTaskId}`)}
     >
       <div className="mb-5 flex min-w-0 items-center justify-between gap-3">
-        <span className={cn(
-          'inline-flex shrink-0 items-center gap-1.5 text-[10.5px] font-semibold tracking-[0.01em]',
-          TASK_EXECUTION_STATUS_META[task.status].textClassName
-        )}>
+        <span
+          className={cn(
+            'inline-flex shrink-0 items-center gap-1.5 text-[10.5px] font-semibold tracking-[0.01em]',
+            TASK_EXECUTION_STATUS_META[task.status].textClassName,
+          )}
+        >
           <TaskStatusDot color={TASK_EXECUTION_STATUS_META[task.status].dotClassName} />
           {task.status_display}
         </span>
         <div className="flex min-w-0 items-center justify-end gap-2.5 text-[10.5px] font-semibold tracking-[0.01em] text-text-muted">
-          <span className="max-w-[7rem] truncate">
-            {task.created_by_name || '发布人'}
-          </span>
-          <span className="shrink-0">
-            {dayjs(task.deadline).format('YYYY-MM-DD')}
-          </span>
+          <span className="max-w-[7rem] truncate">{task.created_by_name || '发布人'}</span>
+          <span className="shrink-0">{dayjs(task.deadline).format('YYYY-MM-DD')}</span>
           {isUrgent ? (
             <span className="inline-flex shrink-0 items-center gap-1 text-[10px] font-semibold text-destructive-600">
               <TaskStatusDot color="bg-destructive-500" animate />
@@ -153,7 +136,7 @@ const TaskCardContent: React.FC<TaskCardProps> = ({ task }) => {
           <div
             className={cn(
               'h-full rounded-full transition-all duration-700 ease-out',
-              progressBarClass
+              progressBarClass,
             )}
             style={{ width: `${progress.percentage ?? 0}%` }}
           />

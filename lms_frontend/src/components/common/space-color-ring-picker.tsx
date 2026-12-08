@@ -34,18 +34,36 @@ export const SpaceColorRingPicker: React.FC<SpaceColorRingPickerProps> = ({
   className,
   size = 'md',
 }) => {
-  const orbit = size === 'sm'
-    ? { container: 204, radius: 75, button: 36, ring: 26, outerBorder: 3, center: 82, centerBorder: 9 }
-    : { container: 276, radius: 104, button: 42, ring: 32, outerBorder: 4, center: 110, centerBorder: 10 };
+  const orbit =
+    size === 'sm'
+      ? {
+          container: 204,
+          radius: 75,
+          button: 36,
+          ring: 26,
+          outerBorder: 3,
+          center: 82,
+          centerBorder: 9,
+        }
+      : {
+          container: 276,
+          radius: 104,
+          button: 42,
+          ring: 32,
+          outerBorder: 4,
+          center: 110,
+          centerBorder: 10,
+        };
   const positions = React.useMemo(
-    () => SPACE_THEME_COLORS.map((color, index) => {
-      const angle = ((index / SPACE_THEME_COLORS.length) * 360 - 120) * (Math.PI / 180);
-      return {
-        color,
-        x: Math.cos(angle) * orbit.radius,
-        y: Math.sin(angle) * orbit.radius,
-      };
-    }),
+    () =>
+      SPACE_THEME_COLORS.map((color, index) => {
+        const angle = ((index / SPACE_THEME_COLORS.length) * 360 - 120) * (Math.PI / 180);
+        return {
+          color,
+          x: Math.cos(angle) * orbit.radius,
+          y: Math.sin(angle) * orbit.radius,
+        };
+      }),
     [orbit.radius],
   );
   const positionMap = React.useMemo(
@@ -74,40 +92,43 @@ export const SpaceColorRingPicker: React.FC<SpaceColorRingPickerProps> = ({
     };
   }, []);
 
-  const handleSelect = React.useCallback((color: string) => {
-    if (color === value) return;
+  const handleSelect = React.useCallback(
+    (color: string) => {
+      if (color === value) return;
 
-    const selectedPosition = positionMap.get(color);
-    if (!selectedPosition) {
+      const selectedPosition = positionMap.get(color);
+      if (!selectedPosition) {
+        onChange(color);
+        return;
+      }
+
+      if (frameRef.current !== null) {
+        cancelAnimationFrame(frameRef.current);
+      }
+      if (timeoutRef.current !== null) {
+        window.clearTimeout(timeoutRef.current);
+      }
+
+      setFloatingState({
+        color,
+        x: selectedPosition.x,
+        y: selectedPosition.y,
+        scale: floatingStartScale,
+        visible: true,
+      });
+
       onChange(color);
-      return;
-    }
 
-    if (frameRef.current !== null) {
-      cancelAnimationFrame(frameRef.current);
-    }
-    if (timeoutRef.current !== null) {
-      window.clearTimeout(timeoutRef.current);
-    }
+      frameRef.current = requestAnimationFrame(() => {
+        setFloatingState((current) => (current ? { ...current, x: 0, y: 0, scale: 1 } : current));
+      });
 
-    setFloatingState({
-      color,
-      x: selectedPosition.x,
-      y: selectedPosition.y,
-      scale: floatingStartScale,
-      visible: true,
-    });
-
-    onChange(color);
-
-    frameRef.current = requestAnimationFrame(() => {
-      setFloatingState((current) => current ? { ...current, x: 0, y: 0, scale: 1 } : current);
-    });
-
-    timeoutRef.current = window.setTimeout(() => {
-      setFloatingState(null);
-    }, 260);
-  }, [floatingStartScale, onChange, positionMap, value]);
+      timeoutRef.current = window.setTimeout(() => {
+        setFloatingState(null);
+      }, 260);
+    },
+    [floatingStartScale, onChange, positionMap, value],
+  );
 
   return (
     <div

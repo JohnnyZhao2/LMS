@@ -18,7 +18,9 @@ export const AppContent: React.FC = () => {
       <div className="flex justify-center items-center min-h-screen bg-muted">
         <div className="flex flex-col items-center gap-4">
           <div className="animate-spin rounded-full h-10 w-10 border-4 border-primary-600 border-t-transparent" />
-          <span className="text-sm font-bold text-text-muted tracking-wider">SECURE_CONNECTING...</span>
+          <span className="text-sm font-bold text-text-muted tracking-wider">
+            SECURE_CONNECTING...
+          </span>
         </div>
       </div>
     );

@@ -5,14 +5,11 @@ import { toast } from 'sonner';
 import { getFirstAccessibleRoutePath, getMenuItems } from '@/app/menu-builder';
 import { canAccessBusinessRoute, matchBusinessRoute } from '@/app/route-registry';
 import { ROUTES } from '@/config/routes';
-import {
-  LEARNING_WORKSPACE_LABEL,
-  MANAGE_WORKSPACE_LABEL,
-} from '@/lib/role-config';
+import { LEARNING_WORKSPACE_LABEL, MANAGE_WORKSPACE_LABEL } from '@/lib/role-config';
 import { useUpdateMyAvatar } from '@/api/users/manage-users';
 import { useAuth } from '@/lib/auth';
 import { useSetWorkbench, useWorkbench } from '@/hooks/use-workbench';
-import { showApiError } from '@/utils/error-handler';
+import { showApiError } from '@/lib/error-handler';
 import type { Workbench } from '@/types/common';
 
 const isPathnameAllowedInWorkbench = (
@@ -29,7 +26,8 @@ const isPathnameAllowedInWorkbench = (
 };
 
 export const useWorkspaceUserControls = () => {
-  const { user, roles, canAccessManage, managementRole, hasCapability, refreshUser, logout } = useAuth();
+  const { user, roles, canAccessManage, managementRole, hasCapability, refreshUser, logout } =
+    useAuth();
   const workbench = useWorkbench();
   const setWorkbench = useSetWorkbench();
   const updateMyAvatar = useUpdateMyAvatar();
@@ -37,35 +35,56 @@ export const useWorkspaceUserControls = () => {
   const location = useLocation();
   const hasManageDashboard = hasCapability('tasks.view_task_analytics');
 
-  const handleWorkbenchChange = React.useCallback((nextWorkbench: Workbench) => {
-    if (nextWorkbench === workbench) {
-      return;
-    }
-    if (nextWorkbench === 'manage' && !canAccessManage) {
-      return;
-    }
-    setWorkbench(nextWorkbench);
-
-    if (!isPathnameAllowedInWorkbench(location.pathname, nextWorkbench, hasCapability, hasManageDashboard)) {
-      if (nextWorkbench === 'learn' || hasManageDashboard) {
-        navigate('/dashboard', { replace: true });
-      } else {
-        const nextMenu = getMenuItems('manage', hasCapability, hasManageDashboard);
-        const fallback = getFirstAccessibleRoutePath(nextMenu) ?? '/dashboard';
-        navigate(fallback, { replace: true });
+  const handleWorkbenchChange = React.useCallback(
+    (nextWorkbench: Workbench) => {
+      if (nextWorkbench === workbench) {
+        return;
       }
-    }
-  }, [canAccessManage, hasCapability, hasManageDashboard, location.pathname, navigate, setWorkbench, workbench]);
+      if (nextWorkbench === 'manage' && !canAccessManage) {
+        return;
+      }
+      setWorkbench(nextWorkbench);
 
-  const handleMyAvatarSelect = React.useCallback(async (avatarKey: string) => {
-    try {
-      await updateMyAvatar.mutateAsync({ avatar_key: avatarKey });
-      await refreshUser();
-      toast.success('头像已更新');
-    } catch (error) {
-      showApiError(error, '头像更新失败');
-    }
-  }, [refreshUser, updateMyAvatar]);
+      if (
+        !isPathnameAllowedInWorkbench(
+          location.pathname,
+          nextWorkbench,
+          hasCapability,
+          hasManageDashboard,
+        )
+      ) {
+        if (nextWorkbench === 'learn' || hasManageDashboard) {
+          navigate('/dashboard', { replace: true });
+        } else {
+          const nextMenu = getMenuItems('manage', hasCapability, hasManageDashboard);
+          const fallback = getFirstAccessibleRoutePath(nextMenu) ?? '/dashboard';
+          navigate(fallback, { replace: true });
+        }
+      }
+    },
+    [
+      canAccessManage,
+      hasCapability,
+      hasManageDashboard,
+      location.pathname,
+      navigate,
+      setWorkbench,
+      workbench,
+    ],
+  );
+
+  const handleMyAvatarSelect = React.useCallback(
+    async (avatarKey: string) => {
+      try {
+        await updateMyAvatar.mutateAsync({ avatar_key: avatarKey });
+        await refreshUser();
+        toast.success('头像已更新');
+      } catch (error) {
+        showApiError(error, '头像更新失败');
+      }
+    },
+    [refreshUser, updateMyAvatar],
+  );
 
   const handleLogout = React.useCallback(async () => {
     await logout();
@@ -78,9 +97,7 @@ export const useWorkspaceUserControls = () => {
       ? roles[0].name
       : MANAGE_WORKSPACE_LABEL;
 
-  const workbenchLabel = workbench === 'manage'
-    ? manageWorkbenchLabel
-    : LEARNING_WORKSPACE_LABEL;
+  const workbenchLabel = workbench === 'manage' ? manageWorkbenchLabel : LEARNING_WORKSPACE_LABEL;
   const userLabel = user?.username || '';
   const userInitials = React.useMemo(() => {
     const source = (user?.username || workbenchLabel || 'L').trim();

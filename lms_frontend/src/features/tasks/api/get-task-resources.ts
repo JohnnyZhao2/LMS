@@ -4,7 +4,7 @@ import { buildQueryString } from '@/lib/api-utils';
 import { apiClient } from '@/lib/api-client';
 import { queryKeys } from '@/lib/query-keys';
 import type { PaginatedResponse } from '@/types/common';
-import type { TaskResourceOption } from '@/types/task';
+import type { TaskResourceOption } from '@/features/tasks/types';
 
 interface UseTaskResourceOptions {
   search?: string;
@@ -47,7 +47,9 @@ export const useTaskResourceOptions = (options: UseTaskResourceOptions = {}) => 
         ...(excludeDocumentIds && { exclude_document_ids: excludeDocumentIds }),
         ...(excludeQuizIds && { exclude_quiz_ids: excludeQuizIds }),
       });
-      return apiClient.get<PaginatedResponse<TaskResourceOption>>(`/tasks/resource-options/${queryString}`);
+      return apiClient.get<PaginatedResponse<TaskResourceOption>>(
+        `/tasks/resource-options/${queryString}`,
+      );
     },
     enabled: enabled,
     staleTime: 60_000,

@@ -39,12 +39,11 @@ const MODULE_PRESENTATION: Record<string, ModulePresentationMeta> = {
   },
 };
 
-export const getModulePresentation = (moduleCode: string): ModulePresentationMeta => (
+export const getModulePresentation = (moduleCode: string): ModulePresentationMeta =>
   MODULE_PRESENTATION[moduleCode] ?? {
     label: moduleCode,
     order: 999,
-  }
-);
+  };
 
 const ACTION_LABELS: Record<string, string> = {
   view: '查看',

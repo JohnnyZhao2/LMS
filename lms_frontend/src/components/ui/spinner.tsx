@@ -23,11 +23,7 @@ export const Spinner = React.forwardRef<HTMLDivElement, SpinnerProps>(
       return <>{children}</>;
     }
 
-    const spinner = (
-      <Loader2
-        className={cn('animate-spin text-primary-500', sizeClasses[size])}
-      />
-    );
+    const spinner = <Loader2 className={cn('animate-spin text-primary-500', sizeClasses[size])} />;
 
     if (children) {
       return (
@@ -37,23 +33,17 @@ export const Spinner = React.forwardRef<HTMLDivElement, SpinnerProps>(
               {spinner}
             </div>
           )}
-          <div className={cn(spinning && 'opacity-50 pointer-events-none')}>
-            {children}
-          </div>
+          <div className={cn(spinning && 'opacity-50 pointer-events-none')}>{children}</div>
         </div>
       );
     }
 
     return (
-      <div
-        ref={ref}
-        className={cn('flex items-center justify-center', className)}
-        {...props}
-      >
+      <div ref={ref} className={cn('flex items-center justify-center', className)} {...props}>
         {spinner}
       </div>
     );
-  }
+  },
 );
 
 Spinner.displayName = 'Spinner';

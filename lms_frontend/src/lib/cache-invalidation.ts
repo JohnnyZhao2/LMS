@@ -2,20 +2,14 @@ import type { QueryClient, QueryKey } from '@tanstack/react-query';
 
 import { queryKeys } from '@/lib/query-keys';
 
-const invalidateMany = (
-  queryClient: QueryClient,
-  keys: readonly QueryKey[],
-) => Promise.all(keys.map((queryKey) => queryClient.invalidateQueries({ queryKey })));
+const invalidateMany = (queryClient: QueryClient, keys: readonly QueryKey[]) =>
+  Promise.all(keys.map((queryKey) => queryClient.invalidateQueries({ queryKey })));
 
 export const invalidateAfterActivityLogDeletion = (queryClient: QueryClient) =>
-  invalidateMany(queryClient, [
-    queryKeys.activityLogs.all(),
-  ]);
+  invalidateMany(queryClient, [queryKeys.activityLogs.all()]);
 
 export const invalidateAfterActivityLogPolicyMutation = (queryClient: QueryClient) =>
-  invalidateMany(queryClient, [
-    queryKeys.activityLogs.policies(),
-  ]);
+  invalidateMany(queryClient, [queryKeys.activityLogs.policies()]);
 
 export const invalidateAfterRoleMutation = (queryClient: QueryClient) =>
   invalidateMany(queryClient, [
@@ -46,10 +40,7 @@ export const invalidateAfterKnowledgeUpdate = (queryClient: QueryClient) =>
   invalidateMany(queryClient, knowledgeCollectionKeys);
 
 export const invalidateAfterKnowledgeMutation = (queryClient: QueryClient) =>
-  invalidateMany(queryClient, [
-    ...knowledgeCollectionKeys,
-    queryKeys.knowledge.detailRoot(),
-  ]);
+  invalidateMany(queryClient, [...knowledgeCollectionKeys, queryKeys.knowledge.detailRoot()]);
 
 export const invalidateAfterKnowledgeBulkImport = (queryClient: QueryClient) =>
   invalidateMany(queryClient, [
@@ -59,9 +50,7 @@ export const invalidateAfterKnowledgeBulkImport = (queryClient: QueryClient) =>
   ]);
 
 export const invalidateAfterKnowledgeViewMutation = (queryClient: QueryClient) =>
-  invalidateMany(queryClient, [
-    queryKeys.knowledge.listRoot(),
-  ]);
+  invalidateMany(queryClient, [queryKeys.knowledge.listRoot()]);
 
 export const invalidateAfterQuestionMutation = (queryClient: QueryClient) =>
   invalidateMany(queryClient, [

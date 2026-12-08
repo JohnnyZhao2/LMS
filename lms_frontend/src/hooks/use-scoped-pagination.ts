@@ -20,22 +20,28 @@ export const useScopedPagination = ({
   const page = pagination.scopeKey === scopeKey ? pagination.page : initialPage;
   const pageSize = pagination.pageSize;
 
-  const onPageChange = React.useCallback((pageIndex: number) => {
-    setPagination((prev) => ({
-      ...prev,
-      page: pageIndex + 1,
-      scopeKey,
-    }));
-  }, [scopeKey]);
+  const onPageChange = React.useCallback(
+    (pageIndex: number) => {
+      setPagination((prev) => ({
+        ...prev,
+        page: pageIndex + 1,
+        scopeKey,
+      }));
+    },
+    [scopeKey],
+  );
 
-  const onPageSizeChange = React.useCallback((nextPageSize: number) => {
-    setPagination((prev) => ({
-      ...prev,
-      page: initialPage,
-      pageSize: nextPageSize,
-      scopeKey,
-    }));
-  }, [initialPage, scopeKey]);
+  const onPageSizeChange = React.useCallback(
+    (nextPageSize: number) => {
+      setPagination((prev) => ({
+        ...prev,
+        page: initialPage,
+        pageSize: nextPageSize,
+        scopeKey,
+      }));
+    },
+    [initialPage, scopeKey],
+  );
 
   return {
     page,

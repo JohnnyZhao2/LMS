@@ -1,11 +1,13 @@
 import React from 'react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { ArrowLeftRight, BookOpen, ClipboardList, GripVertical, Trash2, Trophy } from 'lucide-react';
+import { ArrowLeftRight, GripVertical, Trash2 } from 'lucide-react';
 
+import { EntityBadge } from '@/components/common/icon-box';
 import { Button } from '@/components/ui/button';
 import { CompactNumberInput } from '@/components/ui/compact-number-input';
 import { Tooltip } from '@/components/ui/tooltip';
+import { ENTITY_VISUALS } from '@/config/entity-visuals';
 import { cn } from '@/lib/utils';
 import { getTaskResourceGroup } from './use-task-form.helpers';
 import type { SelectedResource } from './task-form.types';
@@ -39,45 +41,21 @@ export const SortableResourceItem: React.FC<SortableResourceItemProps> = ({
   };
 
   const group = getTaskResourceGroup(item);
-  const config = {
-    DOCUMENT: {
-      icon: BookOpen,
-      label: '资料',
-      iconClassName: 'bg-secondary-50 text-secondary',
-      labelClassName: 'text-secondary',
-    },
-    PRACTICE: {
-      icon: ClipboardList,
-      label: '测验',
-      iconClassName: 'bg-primary-50 text-primary',
-      labelClassName: 'text-primary',
-    },
-    EXAM: {
-      icon: Trophy,
-      label: '考试',
-      iconClassName: 'bg-destructive-50 text-destructive',
-      labelClassName: 'text-destructive',
-    },
-  }[group];
-  const Icon = config.icon;
-  const targetConfig = group === 'EXAM'
-    ? {
-      icon: ClipboardList,
-      iconClassName: 'bg-primary-50 text-primary',
-    }
-    : {
-      icon: Trophy,
-      iconClassName: 'bg-destructive-50 text-destructive',
-    };
+  const config = (
+    {
+      DOCUMENT: { entity: 'knowledge', label: '资料' },
+      PRACTICE: { entity: 'practice', label: '测验' },
+      EXAM: { entity: 'exam', label: '考试' },
+    } as const
+  )[group];
+  const targetEntity = group === 'EXAM' ? 'practice' : 'exam';
   const [flipStep, setFlipStep] = React.useState(0);
   const [isHoveringIcon, setIsHoveringIcon] = React.useState(false);
   const [justClickedIcon, setJustClickedIcon] = React.useState(false);
 
   const isOddFlip = flipStep % 2 === 1;
-  const frontConfig = isOddFlip ? targetConfig : config;
-  const backConfig = isOddFlip ? config : targetConfig;
-  const FrontIcon = frontConfig.icon;
-  const BackIcon = backConfig.icon;
+  const frontEntity = isOddFlip ? targetEntity : config.entity;
+  const backEntity = isOddFlip ? config.entity : targetEntity;
   const flipDeg = flipStep * 180 + (isHoveringIcon && !justClickedIcon ? 18 : 0);
 
   const canFlipQuiz = item.resourceType === 'QUIZ' && !isEdit && !isOverlay;
@@ -132,51 +110,58 @@ export const SortableResourceItem: React.FC<SortableResourceItemProps> = ({
                       setFlipStep((prev) => prev + 1);
                       onToggleQuizType?.(item.uid, group === 'EXAM' ? 'PRACTICE' : 'EXAM');
                     }}
-                    className="group/flip-icon relative h-12 w-12 shrink-0 cursor-pointer [perspective:500px] focus-visible:outline-none"
+                    className="group/flip-icon relative h-9 w-9 shrink-0 cursor-pointer [perspective:500px] focus-visible:outline-none"
                   >
                     <span
                       style={{ transform: `rotateY(${flipDeg}deg)` }}
                       className="relative block h-full w-full [transform-style:preserve-3d] transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
                     >
-                      <span
-                        className={cn(
-                          'absolute inset-0 flex items-center justify-center rounded-xl [backface-visibility:hidden]',
-                          frontConfig.iconClassName,
-                        )}
-                      >
-                        <FrontIcon className="h-5 w-5" />
-                      </span>
-                      <span
-                        className={cn(
-                          'absolute inset-0 flex items-center justify-center rounded-xl [backface-visibility:hidden] [transform:rotateY(180deg)]',
-                          backConfig.iconClassName,
-                        )}
-                      >
-                        <BackIcon className="h-5 w-5" />
-                      </span>
+                      <EntityBadge
+                        entity={frontEntity}
+                        size="lg"
+                        className="absolute inset-0 [backface-visibility:hidden]"
+                      />
+                      <EntityBadge
+                        entity={backEntity}
+                        size="lg"
+                        className="absolute inset-0 [backface-visibility:hidden] [transform:rotateY(180deg)]"
+                      />
                     </span>
-                    <span className="pointer-events-none absolute -bottom-1 -right-1 flex h-[18px] w-[18px] items-center justify-center rounded-full border border-border bg-background text-text-muted shadow-2xs transition-[scale,border-color,color] duration-200 ease-out group-hover/flip-icon:scale-105 group-hover/flip-icon:border-primary/40 group-hover/flip-icon:text-primary group-active/flip-icon:scale-90">
+                    <span className="pointer-events-none absolute -bottom-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full border border-border bg-background text-text-muted shadow-2xs transition-[scale,border-color,color] duration-200 ease-out group-hover/flip-icon:scale-105 group-hover/flip-icon:border-primary/40 group-hover/flip-icon:text-primary group-active/flip-icon:scale-90">
                       <ArrowLeftRight className="h-2.5 w-2.5" />
                     </span>
                   </button>
                 </Tooltip>
               ) : (
-                <div className={cn('flex h-12 w-12 shrink-0 items-center justify-center rounded-xl', config.iconClassName)}>
-                  <Icon className="h-5 w-5" />
-                </div>
+                <EntityBadge entity={config.entity} size="lg" />
               )}
 
-              <div className="flex min-h-[48px] min-w-0 flex-1 flex-col justify-center">
-                <div className="truncate text-[15px] font-semibold leading-tight text-foreground">{item.title}</div>
+              <div className="flex min-h-[40px] min-w-0 flex-1 flex-col justify-center">
+                <div className="truncate text-[15px] font-semibold leading-tight text-foreground">
+                  {item.title}
+                </div>
                 <div className="mt-1.5 flex items-center gap-1.5 truncate text-[12px] font-medium leading-tight text-text-muted">
-                  <span className={cn('shrink-0 font-semibold', config.labelClassName)}>{config.label}</span>
-                  <span className="h-0.5 w-0.5 shrink-0 rounded-full bg-border" />
-                  <span className="truncate">{item.category || '-'}</span>
+                  <span
+                    className={cn(
+                      'shrink-0 font-semibold',
+                      ENTITY_VISUALS[config.entity].textClassName,
+                    )}
+                  >
+                    {config.label}
+                  </span>
+                  {item.category && item.category !== '未分类' ? (
+                    <>
+                      <span className="h-0.5 w-0.5 shrink-0 rounded-full bg-border" />
+                      <span className="truncate">{item.category}</span>
+                    </>
+                  ) : null}
                 </div>
               </div>
 
               {item.isMissingSource ? (
-                <span className="shrink-0 text-[11px] font-medium text-warning-700">资源已删除</span>
+                <span className="shrink-0 text-[11px] font-medium text-warning-700">
+                  资源已删除
+                </span>
               ) : null}
             </div>
 

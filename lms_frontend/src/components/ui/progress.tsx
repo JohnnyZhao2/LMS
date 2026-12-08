@@ -33,7 +33,7 @@ export const Progress = React.forwardRef<HTMLDivElement, ProgressProps>(
       size = 'default',
       ...props
     },
-    ref
+    ref,
   ) => {
     const progressValue = percent ?? value ?? 0;
     const percentage = Math.min(Math.max(progressValue, 0), max);
@@ -57,7 +57,7 @@ export const Progress = React.forwardRef<HTMLDivElement, ProgressProps>(
         )}
       </div>
     );
-  }
+  },
 );
 
 Progress.displayName = 'Progress';

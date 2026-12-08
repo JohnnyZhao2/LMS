@@ -31,13 +31,15 @@ export const OverviewRing: React.FC<{
   const arcs = (() => {
     if (!segments) {
       return clamped > 0
-        ? [{
-          key: 'single',
-          color: strokeColor,
-          dashArray: `${circumference}`,
-          dashOffset: circumference * (1 - clamped / 100),
-          round: true,
-        }]
+        ? [
+            {
+              key: 'single',
+              color: strokeColor,
+              dashArray: `${circumference}`,
+              dashOffset: circumference * (1 - clamped / 100),
+              round: true,
+            },
+          ]
         : [];
     }
     const active = segments.filter((s) => s.ratio > 0);
@@ -63,7 +65,14 @@ export const OverviewRing: React.FC<{
       className={cn('-rotate-90 shrink-0', reverse && '-scale-y-100')}
       aria-hidden="true"
     >
-      <circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke="rgba(15, 23, 42, 0.1)" strokeWidth={strokeWidth} />
+      <circle
+        cx={size / 2}
+        cy={size / 2}
+        r={radius}
+        fill="none"
+        stroke="rgba(15, 23, 42, 0.1)"
+        strokeWidth={strokeWidth}
+      />
       {arcs.map((arc) => (
         <circle
           key={arc.key}
@@ -76,7 +85,11 @@ export const OverviewRing: React.FC<{
           strokeLinecap={arc.round ? 'round' : 'butt'}
           strokeDasharray={arc.dashArray}
           strokeDashoffset={arc.dashOffset}
-          className={segments ? 'transition-all duration-300 ease-out' : 'transition-[stroke-dashoffset] duration-300 ease-out'}
+          className={
+            segments
+              ? 'transition-all duration-300 ease-out'
+              : 'transition-[stroke-dashoffset] duration-300 ease-out'
+          }
         />
       ))}
     </svg>
@@ -92,15 +105,11 @@ const OverviewSubStat: React.FC<{
     <p className="text-xl font-bold leading-none tracking-tight text-foreground tabular-nums">
       {value}
     </p>
-    <p className="mt-1.5 text-xs font-medium leading-none text-text-muted">
-      {label}
-    </p>
+    <p className="mt-1.5 text-xs font-medium leading-none text-text-muted">{label}</p>
   </div>
 );
 
-const StripDivider: React.FC = () => (
-  <div className="hidden h-8 w-px bg-border/70 sm:block" />
-);
+const StripDivider: React.FC = () => <div className="hidden h-8 w-px bg-border/70 sm:block" />;
 
 export const TaskOverviewStrip: React.FC<{ analytics: TaskAnalytics }> = ({ analytics }) => {
   const completionPercent = Math.round(analytics.completion.percentage);
@@ -136,7 +145,11 @@ export const TaskOverviewStrip: React.FC<{ analytics: TaskAnalytics }> = ({ anal
       <OverviewSubStat
         label="平均用时"
         value={formatDurationClock(analytics.average_time)}
-        title={analytics.average_time > 0 ? `${Math.round(analytics.average_time * 10) / 10} 分钟` : undefined}
+        title={
+          analytics.average_time > 0
+            ? `${Math.round(analytics.average_time * 10) / 10} 分钟`
+            : undefined
+        }
       />
     </div>
   );

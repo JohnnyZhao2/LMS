@@ -7,11 +7,7 @@ interface PageContainerProps extends React.HTMLAttributes<HTMLDivElement> {
 
 export const PageShell = React.forwardRef<HTMLDivElement, PageContainerProps>(
   ({ children, className, ...props }, ref) => (
-    <div
-      ref={ref}
-      className={cn('flex w-full min-h-0 flex-col gap-8', className)}
-      {...props}
-    >
+    <div ref={ref} className={cn('flex w-full min-h-0 flex-col gap-8', className)} {...props}>
       {children}
     </div>
   ),
@@ -122,26 +118,29 @@ const useViewportConstraint = ({
     };
   }, [updateHeight]);
 
-  const style = height === null
-    ? undefined
-    : fixedHeight
-      ? { height: `${height}px` }
-      : { maxHeight: `${height}px` };
+  const style =
+    height === null
+      ? undefined
+      : fixedHeight
+        ? { height: `${height}px` }
+        : { maxHeight: `${height}px` };
 
   return { elementRef, style };
 };
 
-interface PageViewportProps extends React.HTMLAttributes<HTMLDivElement>, ViewportConstraintOptions {}
+interface PageViewportProps
+  extends React.HTMLAttributes<HTMLDivElement>, ViewportConstraintOptions {}
 
-export const EditorPageShell = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
-  ({ className, ...props }, ref) => (
-    <div
-      ref={ref}
-      className={cn('flex min-h-0 flex-1 flex-col gap-2 overflow-hidden bg-muted/20 py-2', className)}
-      {...props}
-    />
-  ),
-);
+export const EditorPageShell = React.forwardRef<
+  HTMLDivElement,
+  React.HTMLAttributes<HTMLDivElement>
+>(({ className, ...props }, ref) => (
+  <div
+    ref={ref}
+    className={cn('flex min-h-0 flex-1 flex-col gap-2 overflow-hidden bg-muted/20 py-2', className)}
+    {...props}
+  />
+));
 
 EditorPageShell.displayName = 'EditorPageShell';
 
@@ -151,7 +150,19 @@ interface PageConstrainedSurfaceProps extends PageViewportProps {
 }
 
 const PageConstrainedSurface = React.forwardRef<HTMLDivElement, PageConstrainedSurfaceProps>(
-  ({ className, style, bottomGap, minHeight, desktopBreakpoint, fixedHeight, baseClassName, ...props }, ref) => {
+  (
+    {
+      className,
+      style,
+      bottomGap,
+      minHeight,
+      desktopBreakpoint,
+      fixedHeight,
+      baseClassName,
+      ...props
+    },
+    ref,
+  ) => {
     const { elementRef, style: constrainedStyle } = useViewportConstraint({
       bottomGap,
       minHeight,
@@ -202,11 +213,7 @@ PageWorkbench.displayName = 'PageWorkbench';
 
 export const PageSplit = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
   ({ className, ...props }, ref) => (
-    <div
-      ref={ref}
-      className={cn('grid min-h-0 items-stretch gap-6', className)}
-      {...props}
-    />
+    <div ref={ref} className={cn('grid min-h-0 items-stretch gap-6', className)} {...props} />
   ),
 );
 

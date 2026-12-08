@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { X } from 'lucide-react';
 
+import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import type { RelatedLink } from '@/types/knowledge';
 
@@ -40,8 +41,12 @@ export const RelatedLinksEditor: React.FC<RelatedLinksEditorProps> = ({
   return (
     <div className="flex flex-col gap-2">
       <div className={cn(GRID_ROW_CLASS, 'items-end')}>
-        <span className="text-[10px] leading-none tracking-[0.08em] text-[#99a3af] uppercase">名称</span>
-        <span className="text-[10px] leading-none tracking-[0.08em] text-[#99a3af] uppercase">链接</span>
+        <span className="text-[10px] leading-none tracking-[0.08em] text-[#99a3af] uppercase">
+          名称
+        </span>
+        <span className="text-[10px] leading-none tracking-[0.08em] text-[#99a3af] uppercase">
+          链接
+        </span>
         <span />
       </div>
 
@@ -74,14 +79,16 @@ export const RelatedLinksEditor: React.FC<RelatedLinksEditorProps> = ({
             aria-label="链接地址"
             className={UNDERLINE_INPUT_CLASS}
           />
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="icon-sm"
             onClick={() => onRemove(index)}
             className={cn(GHOST_ICON_BTN_CLASS, 'h-7 w-7')}
             aria-label="删除相关链接"
           >
             <X size={12} />
-          </button>
+          </Button>
         </div>
       ))}
     </div>

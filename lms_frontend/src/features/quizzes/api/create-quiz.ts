@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/lib/api-client';
 import { invalidateAfterQuizMutation } from '@/lib/cache-invalidation';
-import type { QuizCreateRequest, QuizDetail } from '@/types/quiz';
+import type { QuizCreateRequest, QuizDetail } from '@/features/quizzes/types';
 
 /**
  * 创建试卷

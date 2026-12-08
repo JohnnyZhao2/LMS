@@ -7,15 +7,17 @@
  * @param params - 查询参数对象
  * @returns 查询参数字符串（包含?前缀，如果为空则返回空字符串）
  */
-export function buildQueryString(params: Record<string, string | number | boolean | undefined | null>): string {
+export function buildQueryString(
+  params: Record<string, string | number | boolean | undefined | null>,
+): string {
   const searchParams = new URLSearchParams();
-  
+
   Object.entries(params).forEach(([key, value]) => {
     if (value !== undefined && value !== null && value !== '') {
       searchParams.set(key, String(value));
     }
   });
-  
+
   const queryString = searchParams.toString();
   return queryString ? `?${queryString}` : '';
 }

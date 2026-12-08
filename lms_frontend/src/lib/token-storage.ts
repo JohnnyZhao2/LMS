@@ -19,8 +19,8 @@ export const tokenStorage = {
       return false;
     }
     return Boolean(
-      sessionStorage.getItem(IMPERSONATION_ACCESS_KEY)
-      || sessionStorage.getItem(IMPERSONATION_REFRESH_KEY),
+      sessionStorage.getItem(IMPERSONATION_ACCESS_KEY) ||
+      sessionStorage.getItem(IMPERSONATION_REFRESH_KEY),
     );
   },
 

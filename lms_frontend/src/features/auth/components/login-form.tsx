@@ -4,32 +4,33 @@ import { toast } from 'sonner';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { resolveSafeRedirect } from '@/app/guards/route-guard';
-import { ROUTES } from '@/config/routes';
+import { resolveSafeRedirect, ROUTES } from '@/config/routes';
 import { useAuth } from '@/lib/auth';
-import { showApiError } from '@/utils/error-handler';
+import { showApiError } from '@/lib/error-handler';
 import { ApiError } from '@/lib/api-client';
-import { beginOneAccountLogin } from '../utils/one-account';
+import { beginOneAccountLogin } from '@/features/auth/utils/one-account';
 
 type PendingAction = 'password' | 'one-account' | null;
 
-const FIELD_CLASS = 'h-12 !bg-transparent !border-0 !border-b !border-foreground/10 !rounded-none !shadow-none focus-visible:ring-0 focus-visible:border-foreground/20 transition-all duration-300 placeholder:text-sm placeholder:font-normal placeholder:text-foreground/30 text-foreground font-bold text-lg px-0 peer';
+const FIELD_CLASS =
+  'h-12 !bg-transparent !border-0 !border-b !border-foreground/10 !rounded-none !shadow-none focus-visible:ring-0 focus-visible:border-foreground/20 transition-all duration-300 placeholder:text-sm placeholder:font-normal placeholder:text-foreground/30 text-foreground font-bold text-lg px-0 peer';
 
 export const LoginForm: React.FC = () => {
   const [pendingAction, setPendingAction] = useState<PendingAction>(null);
   const [searchParams] = useSearchParams();
   const { login, loginByOneAccountCode } = useAuth();
   const navigate = useNavigate();
-  const isPending = pendingAction !== null;
   const callbackCode = searchParams.get('code');
   const redirectTarget = resolveSafeRedirect(searchParams.get('redirect'));
+  const effectivePendingAction: PendingAction =
+    pendingAction ?? (callbackCode ? 'one-account' : null);
+  const isPending = effectivePendingAction !== null;
 
   useEffect(() => {
     if (!callbackCode) {
       return;
     }
 
-    setPendingAction('one-account');
     void (async () => {
       try {
         await loginByOneAccountCode(callbackCode);
@@ -90,8 +91,9 @@ export const LoginForm: React.FC = () => {
 
   return (
     <div className="w-full">
-      <style dangerouslySetInnerHTML={{
-        __html: `
+      <style
+        dangerouslySetInnerHTML={{
+          __html: `
         input:-webkit-autofill,
         input:-webkit-autofill:hover, 
         input:-webkit-autofill:focus {
@@ -99,74 +101,73 @@ export const LoginForm: React.FC = () => {
           -webkit-box-shadow: 0 0 0px 1000px transparent inset;
           transition: background-color 5000s ease-in-out 0s;
         }
-      ` }} />
-        <form
-          onSubmit={handleSubmit}
-          className="space-y-14"
-        >
-          <div className="space-y-12">
-            <label className="block space-y-4">
-              <span className="flex items-center gap-3 text-[11px] font-black text-foreground/40 tracking-[0.3em]">
-                <span className="w-1 h-1 bg-primary/30" />
-                工号
-              </span>
-              <div className="relative">
-                <Input
-                  name="employee_id"
-                  required
-                  placeholder="请输入工号"
-                  interactionStyle="minimal"
-                  className={FIELD_CLASS}
-                />
-                <div className="absolute bottom-0 left-0 right-0 h-px bg-foreground/10" />
-                <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary origin-left transition-transform duration-500 ease-out shadow-[0_0_8px_rgba(196,18,48,0.4)] scale-x-0 peer-focus:scale-x-100" />
-              </div>
-            </label>
-
-            <label className="block space-y-4">
-              <span className="flex items-center gap-3 text-[11px] font-black text-foreground/40 tracking-[0.3em]">
-                <span className="w-1 h-1 bg-primary/30" />
-                密码
-              </span>
-              <div className="relative">
-                <Input
-                  name="password"
-                  type="password"
-                  required
-                  placeholder="请输入密码"
-                  interactionStyle="minimal"
-                  className={FIELD_CLASS}
-                />
-                <div className="absolute bottom-0 left-0 right-0 h-px bg-foreground/10" />
-                <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary origin-left transition-transform duration-500 ease-out shadow-[0_0_8px_rgba(196,18,48,0.4)] scale-x-0 peer-focus:scale-x-100" />
-              </div>
-            </label>
-          </div>
-
-          <div className="space-y-4">
-            <Button
-              type="submit"
-              disabled={isPending}
-              className="w-full h-12 !rounded-full border-none bg-[#C41230] text-white font-black text-sm tracking-[0.6em] soft-press shadow-[0_6px_16px_rgba(196,18,48,0.22)] hover:bg-[#A30F28] hover:shadow-[0_8px_20px_rgba(196,18,48,0.28)] focus-visible:ring-[#C41230]/20 focus-visible:ring-offset-0"
-            >
-              {pendingAction === 'password' ? '正在验证身份...' : '登录'}
-            </Button>
-            <div className="flex items-center gap-4 py-3">
-              <div className="h-px flex-1 bg-gradient-to-r from-transparent via-foreground/10 to-foreground/5" />
-              <span className="text-[10px] font-bold tracking-[0.35em] text-foreground/24">或</span>
-              <div className="h-px flex-1 bg-gradient-to-l from-transparent via-foreground/10 to-foreground/5" />
+      `,
+        }}
+      />
+      <form onSubmit={handleSubmit} className="space-y-14">
+        <div className="space-y-12">
+          <label className="block space-y-4">
+            <span className="flex items-center gap-3 text-[11px] font-black text-foreground/40 tracking-[0.3em]">
+              <span className="w-1 h-1 bg-primary/30" />
+              工号
+            </span>
+            <div className="relative">
+              <Input
+                name="employee_id"
+                required
+                placeholder="请输入工号"
+                interactionStyle="minimal"
+                className={FIELD_CLASS}
+              />
+              <div className="absolute bottom-0 left-0 right-0 h-px bg-foreground/10" />
+              <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary origin-left transition-transform duration-500 ease-out shadow-[0_0_8px_rgba(196,18,48,0.4)] scale-x-0 peer-focus:scale-x-100" />
             </div>
-            <Button
-              type="button"
-              variant="ghost"
-              disabled={isPending}
-              onClick={handleOneAccountLogin}
-              className="w-full h-12 !rounded-full border-none bg-[#F7E8EA] text-[#C41230] shadow-none hover:bg-[#F2DADD] hover:text-[#A30F28] focus-visible:ring-[#C41230]/16 focus-visible:ring-offset-0"
-            >
-              {pendingAction === 'one-account' ? '正在处理扫码登录...' : '扫码登录'}
-            </Button>
+          </label>
+
+          <label className="block space-y-4">
+            <span className="flex items-center gap-3 text-[11px] font-black text-foreground/40 tracking-[0.3em]">
+              <span className="w-1 h-1 bg-primary/30" />
+              密码
+            </span>
+            <div className="relative">
+              <Input
+                name="password"
+                type="password"
+                required
+                placeholder="请输入密码"
+                interactionStyle="minimal"
+                className={FIELD_CLASS}
+              />
+              <div className="absolute bottom-0 left-0 right-0 h-px bg-foreground/10" />
+              <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary origin-left transition-transform duration-500 ease-out shadow-[0_0_8px_rgba(196,18,48,0.4)] scale-x-0 peer-focus:scale-x-100" />
+            </div>
+          </label>
+        </div>
+
+        <div className="space-y-4">
+          <Button
+            type="submit"
+            disabled={isPending}
+            className="w-full h-12 !rounded-full border-none bg-[#C41230] text-white font-black text-sm tracking-[0.6em] soft-press shadow-[0_6px_16px_rgba(196,18,48,0.22)] hover:bg-[#A30F28] hover:shadow-[0_8px_20px_rgba(196,18,48,0.28)] focus-visible:ring-[#C41230]/20 focus-visible:ring-offset-0"
+          >
+            {effectivePendingAction === 'password' ? '正在验证身份...' : '登录'}
+          </Button>
+          <div className="flex items-center gap-4 py-3">
+            <div className="h-px flex-1 bg-gradient-to-r from-transparent via-foreground/10 to-foreground/5" />
+            <span className="text-[10px] font-bold tracking-[0.35em] text-foreground/24">或</span>
+            <div className="h-px flex-1 bg-gradient-to-l from-transparent via-foreground/10 to-foreground/5" />
           </div>
-        </form>
+          <Button
+            type="button"
+            variant="ghost"
+            disabled={isPending}
+            onClick={handleOneAccountLogin}
+            className="w-full h-12 !rounded-full border-none bg-[#F7E8EA] text-[#C41230] shadow-none hover:bg-[#F2DADD] hover:text-[#A30F28] focus-visible:ring-[#C41230]/16 focus-visible:ring-offset-0"
+          >
+            {effectivePendingAction === 'one-account' ? '正在处理扫码登录...' : '扫码登录'}
+          </Button>
+        </div>
+      </form>
     </div>
   );
 };

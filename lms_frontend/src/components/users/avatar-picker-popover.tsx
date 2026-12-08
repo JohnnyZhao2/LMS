@@ -1,21 +1,21 @@
-import * as React from 'react'
-import { Check } from 'lucide-react'
+import * as React from 'react';
+import { Check } from 'lucide-react';
 
-import { UserAvatar } from '@/components/users/user-avatar'
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { AVATAR_CATEGORIES } from '@/config/default-avatars'
-import { cn } from '@/lib/utils'
+import { UserAvatar } from '@/components/users/user-avatar';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { AVATAR_CATEGORIES } from '@/config/default-avatars';
+import { cn } from '@/lib/utils';
 
 interface AvatarPickerPopoverProps {
-  avatarKey?: string | null
-  name: string
-  size?: 'sm' | 'md' | 'lg' | 'xl'
-  canEdit?: boolean
-  isUpdating?: boolean
-  align?: 'start' | 'center' | 'end'
-  className?: string
-  onSelectAvatar?: (avatarKey: string) => Promise<void> | void
+  avatarKey?: string | null;
+  name: string;
+  size?: 'sm' | 'md' | 'lg' | 'xl';
+  canEdit?: boolean;
+  isUpdating?: boolean;
+  align?: 'start' | 'center' | 'end';
+  className?: string;
+  onSelectAvatar?: (avatarKey: string) => Promise<void> | void;
 }
 
 export const AvatarPickerPopover: React.FC<AvatarPickerPopoverProps> = ({
@@ -28,31 +28,31 @@ export const AvatarPickerPopover: React.FC<AvatarPickerPopoverProps> = ({
   className,
   onSelectAvatar,
 }) => {
-  const [open, setOpen] = React.useState(false)
+  const [open, setOpen] = React.useState(false);
 
   const handleOpenChange = (nextOpen: boolean) => {
     if (!canEdit || isUpdating) {
-      return
+      return;
     }
-    setOpen(nextOpen)
-  }
+    setOpen(nextOpen);
+  };
 
   const handleSelectAvatar = async (nextAvatarKey: string) => {
     if (!onSelectAvatar || isUpdating) {
-      return
+      return;
     }
 
     if (nextAvatarKey === avatarKey) {
-      setOpen(false)
-      return
+      setOpen(false);
+      return;
     }
 
     try {
-      await onSelectAvatar(nextAvatarKey)
+      await onSelectAvatar(nextAvatarKey);
     } finally {
-      setOpen(false)
+      setOpen(false);
     }
-  }
+  };
 
   const avatarNode = (
     <UserAvatar
@@ -63,10 +63,10 @@ export const AvatarPickerPopover: React.FC<AvatarPickerPopoverProps> = ({
       isPending={isUpdating}
       className={className}
     />
-  )
+  );
 
   if (!canEdit) {
-    return avatarNode
+    return avatarNode;
   }
 
   return (
@@ -93,11 +93,7 @@ export const AvatarPickerPopover: React.FC<AvatarPickerPopoverProps> = ({
           <Tabs defaultValue={AVATAR_CATEGORIES[0].id} className="w-full">
             <TabsList className="grid w-full grid-cols-5 h-9">
               {AVATAR_CATEGORIES.map((category) => (
-                <TabsTrigger
-                  key={category.id}
-                  value={category.id}
-                  className="text-xs px-2"
-                >
+                <TabsTrigger key={category.id} value={category.id} className="text-xs px-2">
                   {category.name}
                 </TabsTrigger>
               ))}
@@ -106,7 +102,7 @@ export const AvatarPickerPopover: React.FC<AvatarPickerPopoverProps> = ({
               <TabsContent key={category.id} value={category.id} className="mt-3">
                 <div className="grid max-h-[280px] grid-cols-4 justify-items-center gap-2 overflow-x-hidden overflow-y-auto py-1">
                   {category.avatars.map((option) => {
-                    const isActive = option.key === avatarKey
+                    const isActive = option.key === avatarKey;
 
                     return (
                       <button
@@ -114,8 +110,8 @@ export const AvatarPickerPopover: React.FC<AvatarPickerPopoverProps> = ({
                         type="button"
                         disabled={isUpdating}
                         onClick={(event) => {
-                          event.stopPropagation()
-                          void handleSelectAvatar(option.key)
+                          event.stopPropagation();
+                          void handleSelectAvatar(option.key);
                         }}
                         className="relative flex h-12 w-12 items-center justify-center rounded-full p-0.5 outline-none"
                         aria-label={`选择${option.label}`}
@@ -140,7 +136,7 @@ export const AvatarPickerPopover: React.FC<AvatarPickerPopoverProps> = ({
                           </span>
                         ) : null}
                       </button>
-                    )
+                    );
                   })}
                 </div>
               </TabsContent>
@@ -149,5 +145,5 @@ export const AvatarPickerPopover: React.FC<AvatarPickerPopoverProps> = ({
         </div>
       </PopoverContent>
     </Popover>
-  )
-}
+  );
+};

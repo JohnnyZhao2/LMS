@@ -1,19 +1,33 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowUpRight, Check, CheckCircle, Eye, Link2, PanelRightClose, PanelRightOpen, PencilLine } from 'lucide-react';
+import {
+  ArrowUpRight,
+  Check,
+  CheckCircle,
+  Eye,
+  Link2,
+  PanelRightClose,
+  PanelRightOpen,
+  PencilLine,
+} from 'lucide-react';
 
 import { useTags } from '@/api/tags';
+import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tooltip } from '@/components/ui/tooltip';
 import { useWorkbench } from '@/hooks/use-workbench';
 import { useAuth } from '@/lib/auth';
-import { buildDocUrl, formatStepsDisplayHtml } from '@/lib/knowledge-content';
+import {
+  buildDocUrl,
+  formatStepsDisplayHtml,
+  KNOWLEDGE_STEPS_CONTENT_CLASSNAME,
+} from '@/lib/knowledge-content';
 import { cn } from '@/lib/utils';
-import { showApiError } from '@/utils/error-handler';
-import { useKnowledgeDetailEditor } from '../../hooks/use-knowledge-detail-editor';
-import { useKnowledgeModalInteractions } from '../../hooks/use-knowledge-modal-interactions';
-import { FocusOrbIcon } from '../shared/focus-icon';
-import { StepsEditor } from '../shared/steps-editor';
+import { showApiError } from '@/lib/error-handler';
+import { useKnowledgeDetailEditor } from '@/features/knowledge/hooks/use-knowledge-detail-editor';
+import { useKnowledgeModalInteractions } from '@/features/knowledge/hooks/use-knowledge-modal-interactions';
+import { FocusOrbIcon } from '@/features/knowledge/components/shared/focus-icon';
+import { StepsEditor } from '@/features/knowledge/components/shared/steps-editor';
 import {
   KnowledgeDetailSidePanel,
   SIDE_PANEL_HEADER_BG_CLASS,
@@ -79,12 +93,17 @@ export const KnowledgeDetailModal: React.FC<KnowledgeDetailModalProps> = ({
   });
 
   const isStudent = workbench === 'learn';
-  const canUpdateKnowledge = !previewOnly && workbench === 'manage' && (
-    editor.isCreateMode
+  const canUpdateKnowledge =
+    !previewOnly &&
+    workbench === 'manage' &&
+    (editor.isCreateMode
       ? hasCapability('knowledge.add_knowledge')
-      : hasCapability('knowledge.change_knowledge')
-  );
-  const canDeleteKnowledge = !previewOnly && workbench === 'manage' && !editor.isCreateMode && hasCapability('knowledge.delete_knowledge');
+      : hasCapability('knowledge.change_knowledge'));
+  const canDeleteKnowledge =
+    !previewOnly &&
+    workbench === 'manage' &&
+    !editor.isCreateMode &&
+    hasCapability('knowledge.delete_knowledge');
   const shouldShowSystemTagsSection = !isStudent || editor.activeTags.length > 0;
 
   const [isFocusMode, setIsFocusMode] = useState(startInFocus);
@@ -92,11 +111,13 @@ export const KnowledgeDetailModal: React.FC<KnowledgeDetailModalProps> = ({
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [docUrlOpen, setDocUrlOpen] = useState(false);
   const [docUrlDraft, setDocUrlDraft] = useState('');
+  const [prevKnowledgeId, setPrevKnowledgeId] = useState(knowledgeId);
 
-  useEffect(() => {
+  if (knowledgeId !== prevKnowledgeId) {
+    setPrevKnowledgeId(knowledgeId);
     setDocUrlOpen(false);
     setIframeEditMode(false);
-  }, [knowledgeId]);
+  }
 
   const isDocUrlDirty = docUrlDraft.trim() !== editor.activeExternalDocUrl.trim();
 
@@ -147,21 +168,22 @@ export const KnowledgeDetailModal: React.FC<KnowledgeDetailModalProps> = ({
       );
     }
     return (
-      <button
+      <Button
         type="button"
-        onClick={() => { void handleComplete(); }}
+        variant="default"
+        size="none"
+        onClick={() => {
+          void handleComplete();
+        }}
         disabled={learning.isMarking}
-        className="inline-flex w-[min(100%,156px)] cursor-pointer items-center justify-center gap-2 rounded-[6px] border-0 bg-[#e8793a] px-3 py-[10px] font-inherit text-[13px] font-semibold text-white transition-[background-color,opacity] duration-180 ease-in-out hover:not-disabled:bg-[#d66b2e] disabled:cursor-not-allowed disabled:opacity-50"
+        className="inline-flex w-[min(100%,156px)] cursor-pointer items-center justify-center gap-2 rounded-[6px] border-0 bg-[#e8793a] px-3 py-[10px] font-inherit text-[13px] font-semibold text-white shadow-none transition-[background-color,opacity] duration-180 ease-in-out hover:shadow-none hover:not-disabled:bg-[#d66b2e] disabled:cursor-not-allowed disabled:opacity-50"
       >
         {learning.isMarking ? '处理中…' : '标记已学习'}
-      </button>
+      </Button>
     );
   })();
 
-  const iframeSrc = buildDocUrl(
-    editor.activeExternalDocUrl,
-    iframeEditMode ? 'edit' : 'view',
-  );
+  const iframeSrc = buildDocUrl(editor.activeExternalDocUrl, iframeEditMode ? 'edit' : 'view');
   // 同文档兄弟知识切换时保持 iframe 实例存活不重刷
   const iframeKey = `${editor.knowledge?.external_doc_url || iframeSrc}:${iframeEditMode ? 'edit' : 'view'}`;
 
@@ -196,10 +218,12 @@ export const KnowledgeDetailModal: React.FC<KnowledgeDetailModalProps> = ({
         )}
         onClick={(e) => e.stopPropagation()}
       >
-        <button
+        <Button
           type="button"
+          variant="ghost"
+          size="none"
           className={cn(
-            'absolute top-[14px] left-4 z-20 flex h-[30px] w-[30px] cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0 text-[#7c8794] transition-transform duration-180 ease-in-out hover:-translate-y-px',
+            'absolute top-[14px] left-4 z-20 flex h-[30px] w-[30px] cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0 text-[#7c8794] transition-transform duration-180 ease-in-out hover:-translate-y-px hover:bg-transparent hover:text-[#7c8794]',
             'after:pointer-events-none after:absolute after:top-1/2 after:left-[calc(100%+12px)] after:-translate-x-[2px] after:-translate-y-1/2 after:rounded-full after:bg-[rgba(243,245,248,0.96)] after:px-6 after:py-[10px] after:text-[17px] after:leading-none after:font-medium after:whitespace-nowrap after:text-[#22252b] after:opacity-0 after:shadow-[0_10px_28px_rgba(15,23,42,0.1)] after:transition-[opacity,transform] after:duration-160 after:ease-in-out after:content-[attr(data-tip)] hover:after:translate-x-0 hover:after:opacity-100',
           )}
           data-tip={isFocusMode ? '退出专注' : '专注'}
@@ -207,7 +231,7 @@ export const KnowledgeDetailModal: React.FC<KnowledgeDetailModalProps> = ({
           onClick={() => setIsFocusMode((v) => !v)}
         >
           <FocusOrbIcon size={20} interactive />
-        </button>
+        </Button>
 
         {!editor.isCreateMode && editor.isLoading ? (
           <>
@@ -216,10 +240,7 @@ export const KnowledgeDetailModal: React.FC<KnowledgeDetailModalProps> = ({
               <Skeleton className="mb-4 h-5 w-full" />
             </div>
             <div
-              className={cn(
-                SIDE_PANEL_SHELL_CLASS,
-                isFocusMode ? 'rounded-none' : 'rounded-[6px]',
-              )}
+              className={cn(SIDE_PANEL_SHELL_CLASS, isFocusMode ? 'rounded-none' : 'rounded-[6px]')}
             >
               <div className={cn(SIDE_PANEL_HEADER_BG_CLASS, 'px-5 pt-[22px] pb-4')}>
                 <Skeleton className="mb-3 h-6 w-full" />
@@ -256,11 +277,18 @@ export const KnowledgeDetailModal: React.FC<KnowledgeDetailModalProps> = ({
                     </div>
                   ) : editor.activeContent ? (
                     <div
-                      className="card-rich mx-auto w-full max-w-[820px] flex-1 text-[18px] leading-[1.75] text-[#333] break-words whitespace-pre-wrap"
-                      dangerouslySetInnerHTML={{ __html: formatStepsDisplayHtml(editor.activeContent) }}
+                      className={cn(
+                        KNOWLEDGE_STEPS_CONTENT_CLASSNAME,
+                        'mx-auto w-full max-w-[820px] flex-1 text-[17px] leading-[1.75] text-foreground/90 break-words whitespace-pre-wrap',
+                      )}
+                      dangerouslySetInnerHTML={{
+                        __html: formatStepsDisplayHtml(editor.activeContent),
+                      }}
                     />
                   ) : (
-                    <div className="flex flex-1 items-center justify-center text-[14px] text-[#9aa0aa]">暂无内容</div>
+                    <div className="flex flex-1 items-center justify-center text-[14px] text-[#9aa0aa]">
+                      暂无内容
+                    </div>
                   )}
                 </div>
               )}
@@ -276,8 +304,14 @@ export const KnowledgeDetailModal: React.FC<KnowledgeDetailModalProps> = ({
                         onFocus={(e) => e.currentTarget.select()}
                         onBlur={commitDocUrl}
                         onKeyDown={(e) => {
-                          if (e.key === 'Enter') { e.preventDefault(); commitDocUrl(); }
-                          if (e.key === 'Escape') { e.preventDefault(); setDocUrlOpen(false); }
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            commitDocUrl();
+                          }
+                          if (e.key === 'Escape') {
+                            e.preventDefault();
+                            setDocUrlOpen(false);
+                          }
                         }}
                         placeholder="粘贴在线文档链接…"
                         className="min-w-0 flex-1 border-0 bg-transparent p-0 font-inherit text-[12px] text-[#475569] outline-none placeholder:text-[#94a3b8]"
@@ -287,15 +321,17 @@ export const KnowledgeDetailModal: React.FC<KnowledgeDetailModalProps> = ({
                         <div className="flex shrink-0 items-center gap-0.5 border-l border-[#cbd5e1]/70 pl-1.5">
                           {isDocUrlDirty ? (
                             <Tooltip title="保存" side="top">
-                              <button
+                              <Button
                                 type="button"
+                                variant="ghost"
+                                size="icon-xs"
                                 onMouseDown={(e) => e.preventDefault()}
                                 onClick={commitDocUrl}
-                                className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent text-[#2563eb] transition-colors hover:bg-black/[0.06]"
+                                className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent text-[#2563eb] transition-colors hover:bg-black/[0.06] hover:text-[#2563eb]"
                                 aria-label="保存文档链接"
                               >
                                 <Check className="h-3.5 w-3.5" strokeWidth={2} />
-                              </button>
+                              </Button>
                             </Tooltip>
                           ) : (
                             <Tooltip title="新窗口打开" side="top">
@@ -315,15 +351,23 @@ export const KnowledgeDetailModal: React.FC<KnowledgeDetailModalProps> = ({
                       )}
                     </div>
                   ) : (
-                    <Tooltip title={editor.activeExternalDocUrl ? '文档链接' : '关联在线文档'} side="left">
-                      <button
+                    <Tooltip
+                      title={editor.activeExternalDocUrl ? '文档链接' : '关联在线文档'}
+                      side="left"
+                    >
+                      <Button
                         type="button"
+                        variant="ghost"
+                        size="none"
                         aria-label={editor.activeExternalDocUrl ? '文档链接' : '关联在线文档'}
                         className={IFRAME_MODE_BTN_CLASS}
-                        onClick={() => { setDocUrlDraft(editor.activeExternalDocUrl); setDocUrlOpen(true); }}
+                        onClick={() => {
+                          setDocUrlDraft(editor.activeExternalDocUrl);
+                          setDocUrlOpen(true);
+                        }}
                       >
                         <Link2 className="h-4 w-4" strokeWidth={1.8} />
-                      </button>
+                      </Button>
                     </Tooltip>
                   )
                 ) : editor.activeExternalDocUrl ? (
@@ -342,12 +386,15 @@ export const KnowledgeDetailModal: React.FC<KnowledgeDetailModalProps> = ({
 
                 {editor.activeExternalDocUrl && canUpdateKnowledge && (
                   <Tooltip title={iframeEditMode ? '查看模式' : '编辑文档'} side="left">
-                    <button
+                    <Button
                       type="button"
+                      variant="ghost"
+                      size="none"
                       aria-label={iframeEditMode ? '查看模式' : '编辑文档'}
                       className={cn(
                         IFRAME_MODE_BTN_CLASS,
-                        iframeEditMode && 'bg-[#e8f0fe] text-[var(--theme-primary,#2563eb)] hover:bg-[#dce8fd]',
+                        iframeEditMode &&
+                          'bg-[#e8f0fe] text-[var(--theme-primary,#2563eb)] hover:bg-[#dce8fd]',
                       )}
                       onClick={() => setIframeEditMode((v) => !v)}
                     >
@@ -356,13 +403,15 @@ export const KnowledgeDetailModal: React.FC<KnowledgeDetailModalProps> = ({
                       ) : (
                         <PencilLine className="h-4 w-4" strokeWidth={1.8} />
                       )}
-                    </button>
+                    </Button>
                   </Tooltip>
                 )}
 
                 <Tooltip title={sidebarCollapsed ? '展开信息栏' : '收起信息栏'} side="left">
-                  <button
+                  <Button
                     type="button"
+                    variant="ghost"
+                    size="none"
                     aria-label={sidebarCollapsed ? '展开信息栏' : '收起信息栏'}
                     className={IFRAME_MODE_BTN_CLASS}
                     onClick={() => setSidebarCollapsed((v) => !v)}
@@ -372,7 +421,7 @@ export const KnowledgeDetailModal: React.FC<KnowledgeDetailModalProps> = ({
                     ) : (
                       <PanelRightClose className="h-4 w-4" strokeWidth={1.8} />
                     )}
-                  </button>
+                  </Button>
                 </Tooltip>
               </div>
             </div>

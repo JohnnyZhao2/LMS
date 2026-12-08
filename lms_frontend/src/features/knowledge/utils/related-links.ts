@@ -15,11 +15,12 @@ export function hasSameRelatedLinks(left: RelatedLink[], right: RelatedLink[]): 
   const normalizedLeft = sanitizeRelatedLinks(left);
   const normalizedRight = sanitizeRelatedLinks(right);
   return (
-    normalizedLeft.length === normalizedRight.length
-    && normalizedLeft.every((link, index) => (
-      link.url === normalizedRight[index]?.url
-      && (link.title ?? '') === (normalizedRight[index]?.title ?? '')
-    ))
+    normalizedLeft.length === normalizedRight.length &&
+    normalizedLeft.every(
+      (link, index) =>
+        link.url === normalizedRight[index]?.url &&
+        (link.title ?? '') === (normalizedRight[index]?.title ?? ''),
+    )
   );
 }
 
@@ -41,8 +42,7 @@ export function getRelatedLinksDraftError(relatedLinks: RelatedLink[]): string |
 
 /** 侧栏展示用短文本 */
 export function getRelatedLinkDisplayText(link: RelatedLink): string {
-  const text = link.title?.trim()
-    || link.url.replace(/^https?:\/\//i, '').replace(/\/$/, '')
-    || '相关链接';
+  const text =
+    link.title?.trim() || link.url.replace(/^https?:\/\//i, '').replace(/\/$/, '') || '相关链接';
   return text.length <= 42 ? text : `${text.slice(0, 42).trimEnd()}...`;
 }

@@ -33,7 +33,9 @@ export const SortableOptionItem: React.FC<SortableOptionItemProps> = ({
   onChange,
   onRemove,
 }) => {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id });
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id,
+  });
   const isSingleChoice = questionType === 'SINGLE_CHOICE';
   const style = {
     transform: CSS.Transform.toString(transform),
@@ -77,9 +79,7 @@ export const SortableOptionItem: React.FC<SortableOptionItemProps> = ({
       <div
         className={cn(
           'flex min-h-[42px] flex-1 items-start gap-1.5 rounded-xl border px-3.5 py-2.5',
-          selected
-            ? 'border-primary-300 bg-primary-50/70'
-            : 'border-border bg-background',
+          selected ? 'border-primary-300 bg-primary-50/70' : 'border-border bg-background',
         )}
       >
         <Textarea

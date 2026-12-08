@@ -137,37 +137,55 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, [applyAuthSession, resetAuthState]);
 
-  const completeLogin = useCallback((response: LoginResponse) => {
-    tokenStorage.clearImpersonationTokens();
-    clearImpersonationWorkbench();
-    const hasManageAccess = Boolean(response.user?.is_superuser || (response.roles?.length ?? 0) > 0);
-    setWorkbench(hasManageAccess ? 'manage' : 'learn');
-    queryClient.clear();
-    tokenStorage.setTokenPair(response);
-    applyAuthSession(response);
-  }, [applyAuthSession]);
+  const completeLogin = useCallback(
+    (response: LoginResponse) => {
+      tokenStorage.clearImpersonationTokens();
+      clearImpersonationWorkbench();
+      const hasManageAccess = Boolean(
+        response.user?.is_superuser || (response.roles?.length ?? 0) > 0,
+      );
+      setWorkbench(hasManageAccess ? 'manage' : 'learn');
+      queryClient.clear();
+      tokenStorage.setTokenPair(response);
+      applyAuthSession(response);
+    },
+    [applyAuthSession],
+  );
 
-  const login = useCallback(async (data: LoginRequest) => {
-    const response = await apiClient.post<LoginResponse>('/auth/login/', data, { skipAuth: true });
-    completeLogin(response);
-  }, [completeLogin]);
+  const login = useCallback(
+    async (data: LoginRequest) => {
+      const response = await apiClient.post<LoginResponse>('/auth/login/', data, {
+        skipAuth: true,
+      });
+      completeLogin(response);
+    },
+    [completeLogin],
+  );
 
-  const loginByOneAccountCode = useCallback(async (code: string) => {
-    const response = await apiClient.post<LoginResponse>(
-      '/auth/one-account/code-login/',
-      { code },
-      { skipAuth: true },
-    );
-    completeLogin(response);
-  }, [completeLogin]);
+  const loginByOneAccountCode = useCallback(
+    async (code: string) => {
+      const response = await apiClient.post<LoginResponse>(
+        '/auth/one-account/code-login/',
+        { code },
+        { skipAuth: true },
+      );
+      completeLogin(response);
+    },
+    [completeLogin],
+  );
 
-  const startImpersonation = useCallback(async (userId: number) => {
-    const response = await apiClient.post<LoginResponse>('/auth/impersonate/', { user_id: userId });
-    tokenStorage.setImpersonationTokenPair(response);
-    setWorkbench('learn');
-    queryClient.clear();
-    applyAuthSession(response);
-  }, [applyAuthSession]);
+  const startImpersonation = useCallback(
+    async (userId: number) => {
+      const response = await apiClient.post<LoginResponse>('/auth/impersonate/', {
+        user_id: userId,
+      });
+      tokenStorage.setImpersonationTokenPair(response);
+      setWorkbench('learn');
+      queryClient.clear();
+      applyAuthSession(response);
+    },
+    [applyAuthSession],
+  );
 
   const stopImpersonation = useCallback(async () => {
     const refreshToken = tokenStorage.getRefreshToken();
@@ -206,37 +224,60 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     resetAuthState();
   }, [resetAuthState]);
 
-  const changeOwnPassword = useCallback(async (data: ChangeOwnPasswordRequest) => {
-    const response = await apiClient.post<ChangeOwnPasswordResponse>('/auth/me/password/', data);
-    tokenStorage.setTokenPair(response);
-    applyAuthSession(response);
-  }, [applyAuthSession]);
+  const changeOwnPassword = useCallback(
+    async (data: ChangeOwnPasswordRequest) => {
+      const response = await apiClient.post<ChangeOwnPasswordResponse>('/auth/me/password/', data);
+      tokenStorage.setTokenPair(response);
+      applyAuthSession(response);
+    },
+    [applyAuthSession],
+  );
 
-  const hasCapability = useCallback((permissionCode: string) => {
-    if (!permissionCode) {
-      return false;
-    }
-    return state.capabilities.includes(permissionCode);
-  }, [state.capabilities]);
+  const hasCapability = useCallback(
+    (permissionCode: string) => {
+      if (!permissionCode) {
+        return false;
+      }
+      return state.capabilities.includes(permissionCode);
+    },
+    [state.capabilities],
+  );
 
-  const hasFullScopeCapability = useCallback((permissionCode: string) => {
-    if (!permissionCode) {
-      return false;
-    }
-    if (state.user?.is_superuser) {
-      return true;
-    }
-    if (!state.capabilities.includes(permissionCode)) {
-      return false;
-    }
-    return state.roles.some((role) => (
-      role.data_scope === 'ALL'
-      && (role.permission_codes ? role.permission_codes.includes(permissionCode) : role.code === 'ADMIN')
-    ));
-  }, [state.capabilities, state.roles, state.user?.is_superuser]);
+  const hasFullScopeCapability = useCallback(
+    (permissionCode: string) => {
+      if (!permissionCode) {
+        return false;
+      }
+      if (state.user?.is_superuser) {
+        return true;
+      }
+      if (!state.capabilities.includes(permissionCode)) {
+        return false;
+      }
+      return state.roles.some(
+        (role) =>
+          role.data_scope === 'ALL' &&
+          (role.permission_codes
+            ? role.permission_codes.includes(permissionCode)
+            : role.code === 'ADMIN'),
+      );
+    },
+    [state.capabilities, state.roles, state.user?.is_superuser],
+  );
 
   useEffect(() => {
-    void refreshUser();
+    if (!tokenStorage.getAccessToken() && !tokenStorage.getRefreshToken()) {
+      return;
+    }
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (!cancelled) {
+        return refreshUser();
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [refreshUser]);
 
   useEffect(() => {
@@ -256,9 +297,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
   }, [refreshUser, state.isAuthenticated]);
 
-  const managementRole = state.roles.find((role) => (
-    isBuiltinPrimaryRole(role.code)
-  ))?.code ?? null;
+  const managementRole = state.roles.find((role) => isBuiltinPrimaryRole(role.code))?.code ?? null;
   const canAccessManage = Boolean(state.user?.is_superuser || state.roles.length > 0);
 
   const isImpersonating = Boolean(state.impersonator || tokenStorage.isImpersonating());

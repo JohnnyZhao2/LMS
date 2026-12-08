@@ -25,7 +25,7 @@ export class ApiError extends Error {
     // 尝试从响应数据中提取错误信息
     let message = `API Error: ${status} ${statusText}`;
     let code: string | undefined;
-    
+
     if (data && typeof data === 'object') {
       const errorData = data as { code?: string; message?: string };
       if (errorData.message) {
@@ -33,7 +33,7 @@ export class ApiError extends Error {
       }
       code = errorData.code;
     }
-    
+
     super(message);
     this.name = 'ApiError';
     this.status = status;
@@ -124,15 +124,11 @@ class ApiClient {
   /**
    * 发送请求
    */
-  async request<T>(
-    endpoint: string,
-    options: ApiRequestOptions = {},
-  ): Promise<T> {
+  async request<T>(endpoint: string, options: ApiRequestOptions = {}): Promise<T> {
     const { skipAuth = false, ...fetchOptions } = options;
     const url = `${this.baseURL}${endpoint}`;
 
-    const isFormData =
-      typeof FormData !== 'undefined' && fetchOptions.body instanceof FormData;
+    const isFormData = typeof FormData !== 'undefined' && fetchOptions.body instanceof FormData;
 
     // FormData 不能手动设置 Content-Type，浏览器需要自动写入 boundary。
     const headers: Record<string, string> = {};
@@ -218,13 +214,7 @@ class ApiClient {
 
     const json = await response.json();
 
-    if (
-      json &&
-      typeof json === 'object' &&
-      'code' in json &&
-      'message' in json &&
-      'data' in json
-    ) {
+    if (json && typeof json === 'object' && 'code' in json && 'message' in json && 'data' in json) {
       return (json as ApiResponse<T>).data;
     }
 

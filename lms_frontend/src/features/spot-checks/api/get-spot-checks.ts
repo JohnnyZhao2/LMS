@@ -61,7 +61,9 @@ export const useSpotCheckBatchPeers = (batchId: string | null | undefined) => {
           ...buildPaginationParams(page, pageSize),
           batch_id: batchId,
         });
-        const res = await apiClient.get<PaginatedResponse<SpotCheck>>(`/spot-checks/${queryString}`);
+        const res = await apiClient.get<PaginatedResponse<SpotCheck>>(
+          `/spot-checks/${queryString}`,
+        );
         all.push(...(res.results ?? []));
         const totalPages = res.total_pages ?? 1;
         if (page >= totalPages || (res.results?.length ?? 0) === 0) break;

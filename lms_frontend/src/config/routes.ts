@@ -17,3 +17,14 @@ export const ROUTES = {
   QUIZ: '/quiz',
   GRADING_CENTER: '/grading-center',
 } as const;
+
+export const resolveSafeRedirect = (redirectParam: string | null): string => {
+  if (!redirectParam) {
+    return ROUTES.DASHBOARD;
+  }
+  const trimmed = redirectParam.trim();
+  if (!trimmed.startsWith('/') || trimmed.startsWith('//') || trimmed.startsWith(ROUTES.LOGIN)) {
+    return ROUTES.DASHBOARD;
+  }
+  return trimmed;
+};

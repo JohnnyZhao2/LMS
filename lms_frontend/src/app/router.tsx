@@ -22,11 +22,13 @@ const DefaultRedirect = () => {
 
 export const appRouter = createBrowserRouter(
   createRoutesFromElements(
-    <Route element={(
-      <Suspense fallback={<RouteSkeleton />}>
-        <AppContent />
-      </Suspense>
-    )}>
+    <Route
+      element={
+        <Suspense fallback={<RouteSkeleton />}>
+          <AppContent />
+        </Suspense>
+      }
+    >
       <Route path={ROUTES.LOGIN} element={<LoginPage />} />
       <Route element={<RequireAuth />}>
         <Route path="dashboard" element={<DashboardPage />} />
@@ -34,7 +36,7 @@ export const appRouter = createBrowserRouter(
           <Route
             key={route.path}
             path={route.path}
-            element={(
+            element={
               <ProtectedRoute
                 requiredPermissions={route.requiredPermissions}
                 permissionMode={route.permissionMode}
@@ -42,7 +44,7 @@ export const appRouter = createBrowserRouter(
               >
                 {route.element}
               </ProtectedRoute>
-            )}
+            }
           />
         ))}
         <Route path={ROUTES.FORBIDDEN} element={<ForbiddenPage />} />

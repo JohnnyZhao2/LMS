@@ -158,9 +158,7 @@ export function UserSelectList({
       ) : (
         <div
           className={cn(
-            layout === 'grid'
-              ? 'grid grid-cols-2 gap-2'
-              : 'space-y-0.5',
+            layout === 'grid' ? 'grid grid-cols-2 gap-2' : 'space-y-0.5',
             itemsClassName,
             listClassName,
           )}
@@ -183,12 +181,12 @@ export function UserSelectList({
                 ? 'flex-col rounded-xl border border-border/70 px-3.5 py-3'
                 : 'items-center gap-3 rounded-lg px-3 py-2.5',
               layout === 'grid'
-                ? (
-                  active
-                    ? 'border-primary/25 bg-primary-50/35'
-                    : 'bg-background hover:-translate-y-0.5 hover:border-primary/20 hover:bg-muted/20'
-                )
-                : (active ? 'bg-primary-50/70' : 'hover:bg-muted'),
+                ? active
+                  ? 'border-primary/25 bg-primary-50/35'
+                  : 'bg-background hover:-translate-y-0.5 hover:border-primary/20 hover:bg-muted/20'
+                : active
+                  ? 'bg-primary-50/70'
+                  : 'hover:bg-muted',
               disabled ? 'cursor-not-allowed opacity-45 hover:bg-transparent' : '',
             );
 
@@ -212,12 +210,13 @@ export function UserSelectList({
               </>
             );
 
-            const trailing = layout !== 'grid'
-              ? renderTrailing(item, checked, {
-                dualSelect,
-                onToggleCheck,
-              })
-              : null;
+            const trailing =
+              layout !== 'grid'
+                ? renderTrailing(item, checked, {
+                    dualSelect,
+                    onToggleCheck,
+                  })
+                : null;
 
             if (dualSelect && layout !== 'grid') {
               return (

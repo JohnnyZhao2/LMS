@@ -1,10 +1,6 @@
 import React from 'react';
-import {
-  Users,
-  Cloud,
-  ClipboardCheck,
-} from 'lucide-react';
-import { useAdminDashboard } from '../api/admin-dashboard';
+import { Users, Cloud, ClipboardCheck } from 'lucide-react';
+import { useAdminDashboard } from '@/features/dashboard/api/admin-dashboard';
 
 import { StatCard } from '@/components/ui/stat-card';
 import { PageWorkbench } from '@/components/ui/page-shell';

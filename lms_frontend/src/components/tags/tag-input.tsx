@@ -2,7 +2,7 @@ import * as React from 'react';
 import { Plus, X } from 'lucide-react';
 import { toast } from 'sonner';
 
-import { showApiError } from '@/utils/error-handler';
+import { showApiError } from '@/lib/error-handler';
 import { useTags } from '@/api/tags';
 import { useCreateTag } from '@/api/tags';
 
@@ -39,18 +39,18 @@ export const TagInput: React.FC<TagInputProps> = ({
 
   // 输入时匹配的已有标签（排除已选）
   const matchedTags = trimmedInput
-    ? scopedTags.filter(
-        (t) =>
-          !selectedTags.some((s) => s.id === t.id) &&
-          t.name.toLowerCase().includes(trimmedInput.toLowerCase())
-      ).slice(0, 6)
+    ? scopedTags
+        .filter(
+          (t) =>
+            !selectedTags.some((s) => s.id === t.id) &&
+            t.name.toLowerCase().includes(trimmedInput.toLowerCase()),
+        )
+        .slice(0, 6)
     : [];
 
   // 没有输入时显示最近标签
   const recentTags = !trimmedInput
-    ? scopedTags
-        .filter((t) => !selectedTags.some((s) => s.id === t.id))
-        .slice(0, 5)
+    ? scopedTags.filter((t) => !selectedTags.some((s) => s.id === t.id)).slice(0, 5)
     : [];
 
   const handleAdd = async () => {
@@ -58,9 +58,7 @@ export const TagInput: React.FC<TagInputProps> = ({
     if (!name) return;
 
     // 精确匹配已有标签
-    const exact = scopedTags.find(
-      (t) => t.name.toLowerCase() === name.toLowerCase()
-    );
+    const exact = scopedTags.find((t) => t.name.toLowerCase() === name.toLowerCase());
     if (exact) {
       if (selectedTags.some((s) => s.id === exact.id)) {
         toast.info('标签已添加');

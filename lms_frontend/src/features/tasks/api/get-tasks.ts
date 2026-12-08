@@ -3,7 +3,7 @@ import { apiClient } from '@/lib/api-client';
 import { buildQueryString, buildPaginationParams } from '@/lib/api-utils';
 import { queryKeys } from '@/lib/query-keys';
 import type { PaginatedResponse, TaskStatus } from '@/types/common';
-import type { StudentTaskCenterResponse, TaskListItem } from '@/types/task';
+import type { StudentTaskCenterResponse, TaskListItem } from '@/features/tasks/types';
 
 interface GetTasksParams {
   page?: number;
@@ -21,10 +21,7 @@ interface UseTasksOptions {
 /**
  * 获取任务列表（学员视角）
  */
-export const useStudentTasks = (
-  params: GetTasksParams = {},
-  options: UseTasksOptions = {}
-) => {
+export const useStudentTasks = (params: GetTasksParams = {}, options: UseTasksOptions = {}) => {
   const { page = 1, pageSize = 20, status, search = '' } = params;
   const { enabled = true } = options;
 
@@ -42,9 +39,7 @@ export const useStudentTasks = (
         ...(search && { search }),
       };
       const queryString = buildQueryString(queryParams);
-      return apiClient.get<StudentTaskCenterResponse>(
-        `/tasks/my-assignments/${queryString}`
-      );
+      return apiClient.get<StudentTaskCenterResponse>(`/tasks/my-assignments/${queryString}`);
     },
     enabled: enabled,
     placeholderData: keepPreviousData,
@@ -54,10 +49,7 @@ export const useStudentTasks = (
 /**
  * 获取任务列表（管理视角）
  */
-export const useTaskList = (
-  params: GetTasksParams = {},
-  options: UseTasksOptions = {}
-) => {
+export const useTaskList = (params: GetTasksParams = {}, options: UseTasksOptions = {}) => {
   const { page = 1, pageSize = 20, search = '', taskStatus = 'all', creatorSide = 'all' } = params;
   const { enabled = true } = options;
 
@@ -77,9 +69,7 @@ export const useTaskList = (
         ...(creatorSide !== 'all' && { creator_side: creatorSide }),
       };
       const queryString = buildQueryString(queryParams);
-      return apiClient.get<PaginatedResponse<TaskListItem>>(
-        `/tasks/${queryString}`
-      );
+      return apiClient.get<PaginatedResponse<TaskListItem>>(`/tasks/${queryString}`);
     },
     enabled: enabled,
   });

@@ -5,11 +5,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { ScrollContainer } from '@/components/ui/scroll-container';
 import { useAuthorizationRoles, useUpdateRole } from '@/features/authorization/api/authorization';
 import { RolePermissionSection } from '@/features/authorization/components/role-permission-section';
-import {
-  isAllowedDepartmentCode,
-  useDepartments,
-  useUsers,
-} from '@/api/users/get-users';
+import { isAllowedDepartmentCode, useDepartments, useUsers } from '@/api/users/get-users';
 import { useAssignRoles } from '@/api/users/manage-users';
 import { USER_ROLE_ASSIGN_PERMISSION } from '@/config/authorization';
 import { useAuth } from '@/lib/auth';
@@ -19,7 +15,7 @@ import {
   getSpecialtyRoleCodes,
   isBuiltinPrimaryRole,
 } from '@/lib/user-role-assignment';
-import { showApiError } from '@/utils/error-handler';
+import { showApiError } from '@/lib/error-handler';
 import type { PermissionCatalogItem, UpdateRolePayload } from '@/features/authorization/types';
 import type { RoleCode, UserList } from '@/types/common';
 import { CreateRoleDialog } from './create-role-dialog';
@@ -48,7 +44,8 @@ export const AuthorizationCenterPanel: React.FC<AuthorizationCenterPanelProps> =
 
   const assignRoles = useAssignRoles();
   const updateRole = useUpdateRole();
-  const { data: roles = [], isLoading: isLoadingRoles } = useAuthorizationRoles(canManageRoleMembers);
+  const { data: roles = [], isLoading: isLoadingRoles } =
+    useAuthorizationRoles(canManageRoleMembers);
   const { data: departments = [] } = useDepartments();
   const { data: allVisibleUsers = [], isLoading: isLoadingMembers } = useUsers(
     {},
@@ -86,19 +83,17 @@ export const AuthorizationCenterPanel: React.FC<AuthorizationCenterPanelProps> =
   const candidateUsers = useMemo(() => {
     if (!activeRoleItem || !activeRoleItem.is_active) return [];
     const occupiedDeptManagerIds = new Set(
-      departments
-        .filter((d) => Boolean(d.manager_id))
-        .map((d) => d.id),
+      departments.filter((d) => Boolean(d.manager_id)).map((d) => d.id),
     );
     const isBuiltinTarget = isBuiltinPrimaryRole(activeRoleItem.code);
 
     return allVisibleUsers
       .filter((u) => {
         if (
-          u.is_superuser
-          || !u.is_active
-          || (!isSuperAdmin && u.id === user?.id)
-          || !isAllowedDepartmentCode(u.department?.code)
+          u.is_superuser ||
+          !u.is_active ||
+          (!isSuperAdmin && u.id === user?.id) ||
+          !isAllowedDepartmentCode(u.department?.code)
         ) {
           return false;
         }
@@ -106,8 +101,10 @@ export const AuthorizationCenterPanel: React.FC<AuthorizationCenterPanelProps> =
         if (codes.includes(activeRoleItem.code)) return false;
         if (isBuiltinTarget) {
           if (codes.some(isBuiltinPrimaryRole)) return false;
-          return activeRoleItem.code !== 'DEPT_MANAGER'
-            || (Boolean(u.department?.id) && !occupiedDeptManagerIds.has(u.department.id));
+          return (
+            activeRoleItem.code !== 'DEPT_MANAGER' ||
+            (Boolean(u.department?.id) && !occupiedDeptManagerIds.has(u.department.id))
+          );
         }
         // 自定义专项角色可赋给普通学员，也可叠加到导师/室经理，但不叠到管理员
         return !codes.includes('ADMIN');
@@ -139,7 +136,10 @@ export const AuthorizationCenterPanel: React.FC<AuthorizationCenterPanelProps> =
     const existing = targetUser.roles.map((r) => r.code);
     const nextRoles = isBuiltinPrimaryRole(activeRoleItem.code)
       ? composeRoleCodes(activeRoleItem.code, getSpecialtyRoleCodes(existing))
-      : composeRoleCodes(getPrimaryIdentity(existing), [...getSpecialtyRoleCodes(existing), activeRoleItem.code]);
+      : composeRoleCodes(getPrimaryIdentity(existing), [
+          ...getSpecialtyRoleCodes(existing),
+          activeRoleItem.code,
+        ]);
     void mutateRoles(targetUser, nextRoles);
   };
 
@@ -187,9 +187,11 @@ export const AuthorizationCenterPanel: React.FC<AuthorizationCenterPanelProps> =
             members={activeRoleMembers}
             candidateUsers={candidateUsers}
             isLoading={isLoadingMembers}
-            canManageMembers={canManageRoleMembers && (isSuperAdmin || activeRoleItem.code !== 'ADMIN')}
+            canManageMembers={
+              canManageRoleMembers && (isSuperAdmin || activeRoleItem.code !== 'ADMIN')
+            }
             isMutating={assignRoles.isPending}
-            mutatingUserId={assignRoles.isPending ? assignRoles.variables?.id ?? null : null}
+            mutatingUserId={assignRoles.isPending ? (assignRoles.variables?.id ?? null) : null}
             onAddMember={handleAddMember}
             onRemoveMember={(targetUser) => {
               void mutateRoles(
@@ -208,9 +210,7 @@ export const AuthorizationCenterPanel: React.FC<AuthorizationCenterPanelProps> =
               onUpdateRole={handleUpdateRole}
             />
           ) : (
-            <p className="text-xs text-text-muted">
-              角色基础权限与数据范围仅超管可配置。
-            </p>
+            <p className="text-xs text-text-muted">角色基础权限与数据范围仅超管可配置。</p>
           )}
         </div>
       </div>

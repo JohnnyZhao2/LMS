@@ -1,12 +1,6 @@
 import * as React from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
-import {
-  ArrowLeft,
-  BarChart3,
-  FileCheck,
-  User,
-  Calendar
-} from 'lucide-react';
+import { ArrowLeft, BarChart3, FileCheck, User, Calendar } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -34,18 +28,19 @@ export const TaskPreviewPage: React.FC = () => {
   const canViewProgress = Boolean(task?.actions.analytics);
   const canViewGrading = Boolean(task?.actions.grading);
   const availableTabs = React.useMemo(
-    () => [
-      canViewProgress ? 'progress' : null,
-      canViewGrading ? 'grading' : null,
-    ].filter(Boolean) as string[],
+    () =>
+      [canViewProgress ? 'progress' : null, canViewGrading ? 'grading' : null].filter(
+        Boolean,
+      ) as string[],
     [canViewGrading, canViewProgress],
   );
   const requestedTab = searchParams.get('tab') === 'grading' ? 'grading' : 'progress';
-  const activeTab = !task || availableTabs.length === 0
-    ? requestedTab
-    : availableTabs.includes(requestedTab)
+  const activeTab =
+    !task || availableTabs.length === 0
       ? requestedTab
-      : availableTabs[0];
+      : availableTabs.includes(requestedTab)
+        ? requestedTab
+        : availableTabs[0];
   const {
     data: analytics,
     isLoading: analyticsLoading,
@@ -56,15 +51,17 @@ export const TaskPreviewPage: React.FC = () => {
   const [selectedQuizId, setSelectedQuizId] = React.useState<number | null>(null);
 
   const quizzes = React.useMemo<GradingSelectorQuizOption[]>(
-    () => (task?.quizzes ?? []).map((quiz) => ({
-      quiz_id: quiz.id,
-      quiz_title: quiz.quiz_title,
-    })),
+    () =>
+      (task?.quizzes ?? []).map((quiz) => ({
+        quiz_id: quiz.id,
+        quiz_title: quiz.quiz_title,
+      })),
     [task?.quizzes],
   );
-  const activeQuizId = (selectedQuizId && quizzes.some((quiz) => quiz.quiz_id === selectedQuizId))
-    ? selectedQuizId
-    : (quizzes[0]?.quiz_id ?? null);
+  const activeQuizId =
+    selectedQuizId && quizzes.some((quiz) => quiz.quiz_id === selectedQuizId)
+      ? selectedQuizId
+      : (quizzes[0]?.quiz_id ?? null);
 
   const gradingSelectorConfig = React.useMemo<GradingCenterSelectorConfig | undefined>(() => {
     if (!task) {
@@ -176,13 +173,12 @@ export const TaskPreviewPage: React.FC = () => {
 
         {(showOverviewInHeader || showTabSwitcher) && (
           <div className="flex w-full flex-wrap items-center gap-6 lg:w-auto lg:justify-end">
-            {showOverviewInHeader && (
-              analyticsLoading ? (
+            {showOverviewInHeader &&
+              (analyticsLoading ? (
                 <Skeleton className="h-11 w-[460px] max-w-full rounded-lg" />
               ) : analytics ? (
                 <TaskOverviewStrip analytics={analytics} />
-              ) : null
-            )}
+              ) : null)}
 
             {showTabSwitcher && (
               <Tabs value={activeTab} onValueChange={handleTabChange}>

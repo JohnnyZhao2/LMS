@@ -26,6 +26,8 @@
 package-lock.json
 /.agents/
 /plugins/
+/scripts/
+/AGENTS.md
 /*.png
 /*.jpg
 /*.jpeg

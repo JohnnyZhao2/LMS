@@ -9,10 +9,10 @@ import { lazy, type ReactElement } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import {
   BookOpen,
-  ClipboardList,
+  CircleHelp,
+  ClipboardCheck,
   FileCheck,
   FileSearch,
-  HelpCircle,
   ListTodo,
   ShieldCheck,
   SquareTerminal,
@@ -41,8 +41,7 @@ export type MenuMeta = {
 };
 
 export type BreadcrumbTitleResolver =
-  | string
-  | ((ctx: { workbench: Workbench; searchParams: URLSearchParams }) => string);
+  string | ((ctx: { workbench: Workbench; searchParams: URLSearchParams }) => string);
 
 export type BusinessRouteMeta = {
   path: string;
@@ -57,9 +56,8 @@ export type BusinessRouteMeta = {
   element: ReactElement;
 };
 
-export const resolveMenuLabel = (label: MenuLabelResolver, workbench: Workbench): string => (
-  typeof label === 'function' ? label(workbench) : label
-);
+export const resolveMenuLabel = (label: MenuLabelResolver, workbench: Workbench): string =>
+  typeof label === 'function' ? label(workbench) : label;
 
 export const canAccessBusinessRoute = (
   route: Pick<BusinessRouteMeta, 'workbenches' | 'requiredPermissions' | 'permissionMode'>,
@@ -81,29 +79,87 @@ export const canAccessBusinessRoute = (
     : route.requiredPermissions.every(hasCapability);
 };
 
-const StudentTaskCenter = lazy(() => import('@/app/routes/student-task-center').then(m => ({ default: m.StudentTaskCenter })));
-const TaskManagement = lazy(() => import('@/features/tasks/components/task-management').then(m => ({ default: m.TaskManagement })));
-const TaskDetail = lazy(() => import('@/features/tasks/components/task-detail').then(m => ({ default: m.TaskDetail })));
-const TaskForm = lazy(() => import('@/app/routes/tasks/task-form').then(m => ({ default: m.TaskForm })));
-const TaskPreviewPage = lazy(() => import('@/app/routes/tasks/task-preview').then(m => ({ default: m.TaskPreviewPage })));
+const StudentTaskCenter = lazy(() =>
+  import('@/app/routes/student-task-center').then((m) => ({ default: m.StudentTaskCenter })),
+);
+const TaskManagement = lazy(() =>
+  import('@/features/tasks/components/task-management').then((m) => ({
+    default: m.TaskManagement,
+  })),
+);
+const TaskDetail = lazy(() =>
+  import('@/features/tasks/components/task-detail').then((m) => ({ default: m.TaskDetail })),
+);
+const TaskForm = lazy(() =>
+  import('@/features/tasks/components/task-form/task-form').then((m) => ({ default: m.TaskForm })),
+);
+const TaskPreviewPage = lazy(() =>
+  import('@/app/routes/tasks/task-preview').then((m) => ({ default: m.TaskPreviewPage })),
+);
 
-const KnowledgeCenter = lazy(() => import('@/app/routes/knowledge/knowledge-page').then(m => ({ default: m.KnowledgeCenterPage })));
-const TagManagementPage = lazy(() => import('@/features/tags/components/tag-management-page').then(m => ({ default: m.TagManagementPage })));
+const KnowledgeCenter = lazy(() =>
+  import('@/app/routes/knowledge/knowledge-page').then((m) => ({ default: m.KnowledgeCenterPage })),
+);
+const TagManagementPage = lazy(() =>
+  import('@/features/tags/components/tag-management-page').then((m) => ({
+    default: m.TagManagementPage,
+  })),
+);
 
-const QuizManagementPage = lazy(() => import('@/features/quizzes/components/quiz-management-page').then(m => ({ default: m.QuizManagementPage })));
-const QuizForm = lazy(() => import('@/features/quizzes/components/quiz-form').then(m => ({ default: m.QuizForm })));
-const QuestionManagementPage = lazy(() => import('@/features/questions/components/question-management-page').then(m => ({ default: m.QuestionManagementPage })));
-const QuestionFormPage = lazy(() => import('@/features/questions/components/question-form-page').then(m => ({ default: m.QuestionFormPage })));
+const QuizManagementPage = lazy(() =>
+  import('@/features/quizzes/components/quiz-management-page').then((m) => ({
+    default: m.QuizManagementPage,
+  })),
+);
+const QuizForm = lazy(() =>
+  import('@/features/quizzes/components/quiz-form').then((m) => ({ default: m.QuizForm })),
+);
+const QuestionManagementPage = lazy(() =>
+  import('@/features/questions/components/question-management-page').then((m) => ({
+    default: m.QuestionManagementPage,
+  })),
+);
+const QuestionFormPage = lazy(() =>
+  import('@/features/questions/components/question-form-page').then((m) => ({
+    default: m.QuestionFormPage,
+  })),
+);
 
-const SpotCheckList = lazy(() => import('@/features/spot-checks/components/spot-check-list').then(m => ({ default: m.SpotCheckList })));
-const SpotCheckForm = lazy(() => import('@/features/spot-checks/components/spot-check-form').then(m => ({ default: m.SpotCheckForm })));
+const SpotCheckList = lazy(() =>
+  import('@/features/spot-checks/components/spot-check-list').then((m) => ({
+    default: m.SpotCheckList,
+  })),
+);
+const SpotCheckForm = lazy(() =>
+  import('@/features/spot-checks/components/spot-check-form').then((m) => ({
+    default: m.SpotCheckForm,
+  })),
+);
 
-const UserList = lazy(() => import('@/features/users/components/user-list').then(m => ({ default: m.UserList })));
-const AuthorizationCenterPage = lazy(() => import('@/app/routes/authorization/authorization-center-page').then(m => ({ default: m.AuthorizationCenterPage })));
-const ActivityLogsPanel = lazy(() => import('@/features/activity-logs/components/activity-logs-panel').then(m => ({ default: m.ActivityLogsPanel })));
+const UserList = lazy(() =>
+  import('@/features/users/components/user-list').then((m) => ({ default: m.UserList })),
+);
+const AuthorizationCenterPage = lazy(() =>
+  import('@/features/authorization/components/authorization-center-page').then((m) => ({
+    default: m.AuthorizationCenterPage,
+  })),
+);
+const ActivityLogsPanel = lazy(() =>
+  import('@/features/activity-logs/components/activity-logs-panel').then((m) => ({
+    default: m.ActivityLogsPanel,
+  })),
+);
 
-const QuizPlayer = lazy(() => import('@/features/quiz-attempts/components/quiz-player').then(m => ({ default: m.QuizPlayer })));
-const GradingCenterPage = lazy(() => import('@/features/grading/components/grading-center-page').then(m => ({ default: m.GradingCenterPage })));
+const QuizPlayer = lazy(() =>
+  import('@/features/quiz-attempts/components/quiz-player').then((m) => ({
+    default: m.QuizPlayer,
+  })),
+);
+const GradingCenterPage = lazy(() =>
+  import('@/features/grading/components/grading-center-page').then((m) => ({
+    default: m.GradingCenterPage,
+  })),
+);
 
 const EXECUTION_SECTION: MenuSectionMeta = { key: 'execution', label: '教学执行', order: 10 };
 const CONTENT_SECTION: MenuSectionMeta = { key: 'content', label: '内容资产', order: 20 };
@@ -163,7 +219,8 @@ export const BUSINESS_ROUTE_META: BusinessRouteMeta[] = [
     requiredPermissions: ['tasks.view_task_analytics', 'tasks.view_grading'],
     permissionMode: 'any',
     activeMenu: '/tasks',
-    breadcrumbTitle: ({ searchParams }) => (searchParams.get('tab') === 'grading' ? '阅卷中心' : '进度监控'),
+    breadcrumbTitle: ({ searchParams }) =>
+      searchParams.get('tab') === 'grading' ? '阅卷中心' : '进度监控',
     element: <KeyedTaskPreviewPage />,
   },
   {
@@ -225,11 +282,16 @@ export const BUSINESS_ROUTE_META: BusinessRouteMeta[] = [
   },
   {
     path: 'quizzes',
-    requiredPermissions: ['quizzes.view_quiz', 'quizzes.add_quiz', 'quizzes.change_quiz', 'quizzes.delete_quiz'],
+    requiredPermissions: [
+      'quizzes.view_quiz',
+      'quizzes.add_quiz',
+      'quizzes.change_quiz',
+      'quizzes.delete_quiz',
+    ],
     permissionMode: 'any',
     menu: {
       label: '试卷管理',
-      icon: ClipboardList,
+      icon: ClipboardCheck,
       section: CONTENT_SECTION,
       order: 20,
     },
@@ -258,11 +320,16 @@ export const BUSINESS_ROUTE_META: BusinessRouteMeta[] = [
   },
   {
     path: 'questions',
-    requiredPermissions: ['questions.view_question', 'questions.add_question', 'questions.change_question', 'questions.delete_question'],
+    requiredPermissions: [
+      'questions.view_question',
+      'questions.add_question',
+      'questions.change_question',
+      'questions.delete_question',
+    ],
     permissionMode: 'any',
     menu: {
       label: '题目管理',
-      icon: HelpCircle,
+      icon: CircleHelp,
       section: CONTENT_SECTION,
       order: 30,
     },
@@ -317,7 +384,10 @@ export const BUSINESS_ROUTE_META: BusinessRouteMeta[] = [
   },
   {
     path: 'audit-logs',
-    requiredPermissions: ['activity_logs.view_activitylog', 'activity_logs.change_activitylogpolicy'],
+    requiredPermissions: [
+      'activity_logs.view_activitylog',
+      'activity_logs.change_activitylogpolicy',
+    ],
     permissionMode: 'any',
     menu: {
       label: '日志审计',
@@ -336,9 +406,10 @@ export const BUSINESS_ROUTE_META: BusinessRouteMeta[] = [
   },
 ];
 
-export const matchBusinessRoute = (pathname: string): BusinessRouteMeta | undefined => (
-  BUSINESS_ROUTE_META.find((route) => Boolean(matchPath({ path: `/${route.path}`, end: true }, pathname)))
-);
+export const matchBusinessRoute = (pathname: string): BusinessRouteMeta | undefined =>
+  BUSINESS_ROUTE_META.find((route) =>
+    Boolean(matchPath({ path: `/${route.path}`, end: true }, pathname)),
+  );
 
 export const resolveActiveMenuKey = (pathname: string): string => {
   if (pathname === '/dashboard') {

@@ -12,23 +12,19 @@ import { cn } from '@/lib/utils';
  * <MicroLabel icon={<FileText className="w-3 h-3" />}>任务描述</MicroLabel>
  */
 
-const microLabelVariants = cva(
-  'text-[11px] font-semibold uppercase tracking-[0.12em]',
-  {
-    variants: {
-      variant: {
-        default: 'text-muted-foreground',
-      },
+const microLabelVariants = cva('text-[11px] font-semibold uppercase tracking-[0.12em]', {
+  variants: {
+    variant: {
+      default: 'text-muted-foreground',
     },
-    defaultVariants: {
-      variant: 'default',
-    },
-  }
-);
+  },
+  defaultVariants: {
+    variant: 'default',
+  },
+});
 
 export interface MicroLabelProps
-  extends React.HTMLAttributes<HTMLElement>,
-    VariantProps<typeof microLabelVariants> {
+  extends React.HTMLAttributes<HTMLElement>, VariantProps<typeof microLabelVariants> {
   /** 图标（可选） */
   icon?: React.ReactNode;
 
@@ -58,11 +54,7 @@ export const MicroLabel: React.FC<MicroLabelProps> = ({
   if (icon) {
     return (
       <Component
-        className={cn(
-          microLabelVariants({ variant }),
-          'flex items-center gap-2',
-          className
-        )}
+        className={cn(microLabelVariants({ variant }), 'flex items-center gap-2', className)}
         {...props}
       >
         {content}
@@ -71,10 +63,7 @@ export const MicroLabel: React.FC<MicroLabelProps> = ({
   }
 
   return (
-    <Component
-      className={cn(microLabelVariants({ variant }), className)}
-      {...props}
-    >
+    <Component className={cn(microLabelVariants({ variant }), className)} {...props}>
       {content}
     </Component>
   );

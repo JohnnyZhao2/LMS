@@ -1,9 +1,5 @@
 import * as React from 'react';
-import {
-  DndContext,
-  DragOverlay,
-  closestCenter,
-} from '@dnd-kit/core';
+import { DndContext, DragOverlay, closestCenter } from '@dnd-kit/core';
 import { SortableContext, arrayMove, rectSortingStrategy } from '@dnd-kit/sortable';
 import { GitMerge, Hash, Pencil, Shapes, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -29,7 +25,7 @@ import { useAuth } from '@/lib/auth';
 import { useSortableListDnd } from '@/hooks/use-sortable-list-dnd';
 import { cn } from '@/lib/utils';
 import type { Tag, TagType } from '@/types/common';
-import { showApiError } from '@/utils/error-handler';
+import { showApiError } from '@/lib/error-handler';
 
 import {
   useCreateTag,
@@ -43,6 +39,7 @@ import { SortableSpaceTagItem } from './sortable-space-tag-item';
 import { SpaceTagQuickCreateDialog } from '@/components/tags/space-tag-quick-create-dialog';
 import { TagFormDialog } from './tag-form-dialog';
 
+const EMPTY_TAGS: Tag[] = [];
 
 const typeLabel: Record<TagType, string> = {
   SPACE: '空间',
@@ -94,15 +91,19 @@ export const TagManagementPage: React.FC = () => {
   const [selectedTagIds, setSelectedTagIds] = React.useState<number[]>([]);
   const [isMergeDialogOpen, setIsMergeDialogOpen] = React.useState(false);
   const [mergedName, setMergedName] = React.useState('');
-  const [spaceTags, setSpaceTags] = React.useState<Tag[]>([]);
+  const [reorderedSpaceTags, setReorderedSpaceTags] = React.useState<{
+    base: Tag[];
+    items: Tag[];
+  } | null>(null);
 
-  React.useEffect(() => {
-    if (activeTab === 'SPACE') {
+  const handleActiveTabChange = (nextTab: TagType) => {
+    setActiveTab(nextTab);
+    if (nextTab === 'SPACE') {
       setApplicableScope('all');
     }
-  }, [activeTab]);
+  };
 
-  const { data: tags = [], isLoading } = useTags({
+  const { data: tags = EMPTY_TAGS, isLoading } = useTags({
     tag_type: activeTab,
     search: search || undefined,
     applicable_to: activeTab === 'TAG' && applicableScope !== 'all' ? applicableScope : undefined,
@@ -113,15 +114,16 @@ export const TagManagementPage: React.FC = () => {
   const deleteTag = useDeleteTag();
   const reorderSpaceTags = useReorderSpaceTags();
 
-  React.useEffect(() => {
-    if (activeTab === 'SPACE') {
-      setSpaceTags(tags);
-    }
-  }, [activeTab, tags]);
-
-  React.useEffect(() => {
-    setSelectedTagIds((current) => current.filter((id) => tags.some((tag) => tag.id === id)));
-  }, [tags]);
+  const spaceTags =
+    reorderedSpaceTags && reorderedSpaceTags.base === tags
+      ? reorderedSpaceTags.items
+      : activeTab === 'SPACE'
+        ? tags
+        : EMPTY_TAGS;
+  const validSelectedTagIds = React.useMemo(
+    () => selectedTagIds.filter((id) => tags.some((tag) => tag.id === id)),
+    [selectedTagIds, tags],
+  );
 
   const handleSubmit = async (payload: {
     name: string;
@@ -143,7 +145,7 @@ export const TagManagementPage: React.FC = () => {
         });
         toast.success('标签已更新');
       }
-      setActiveTab(payload.tag_type);
+      handleActiveTabChange(payload.tag_type);
       setIsDialogOpen(false);
     } catch (error) {
       showApiError(error, '保存失败');
@@ -151,18 +153,16 @@ export const TagManagementPage: React.FC = () => {
   };
 
   const handleToggleTagSelection = (tagId: number) => {
-    setSelectedTagIds((current) => (
-      current.includes(tagId)
-        ? current.filter((id) => id !== tagId)
-        : [...current, tagId]
-    ));
+    setSelectedTagIds((current) =>
+      current.includes(tagId) ? current.filter((id) => id !== tagId) : [...current, tagId],
+    );
   };
 
   const handleMerge = async () => {
-    if (selectedTagIds.length < 2 || !mergedName.trim()) return;
+    if (validSelectedTagIds.length < 2 || !mergedName.trim()) return;
     try {
       await mergeTag.mutateAsync({
-        source_tag_ids: selectedTagIds,
+        source_tag_ids: validSelectedTagIds,
         merged_name: mergedName.trim(),
       });
       toast.success('标签已合并');
@@ -210,9 +210,8 @@ export const TagManagementPage: React.FC = () => {
       return;
     }
 
-    const previousSpaceTags = spaceTags;
     const nextSpaceTags = arrayMove(spaceTags, oldIndex, newIndex);
-    setSpaceTags(nextSpaceTags);
+    setReorderedSpaceTags({ base: tags, items: nextSpaceTags });
 
     try {
       await reorderSpaceTags.mutateAsync({
@@ -220,7 +219,7 @@ export const TagManagementPage: React.FC = () => {
       });
       toast.success('空间顺序已更新');
     } catch (error) {
-      setSpaceTags(previousSpaceTags);
+      setReorderedSpaceTags(null);
       showApiError(error, '排序更新失败');
     }
   };
@@ -256,7 +255,7 @@ export const TagManagementPage: React.FC = () => {
             className="w-full max-w-sm shrink-0 sm:w-auto"
             options={TAG_TYPE_SEGMENT_OPTIONS}
             value={activeTab}
-            onChange={(v) => setActiveTab(v as TagType)}
+            onChange={(v) => handleActiveTabChange(v as TagType)}
           />
           {activeTab === 'TAG' && (
             <SegmentedControl
@@ -279,7 +278,7 @@ export const TagManagementPage: React.FC = () => {
             placeholder="搜索标签名称"
             className="w-full sm:w-[20rem] sm:max-w-full sm:shrink-0"
           />
-          {canUpdate && selectedTagIds.length >= 2 && (
+          {canUpdate && validSelectedTagIds.length >= 2 && (
             <Button
               variant="outline"
               size="sm"
@@ -292,12 +291,12 @@ export const TagManagementPage: React.FC = () => {
               <GitMerge className="h-3.5 w-3.5" />
               合并标签
               <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-foreground px-1.5 py-0.5 text-[10px] font-bold leading-none text-white">
-                {selectedTagIds.length}
+                {validSelectedTagIds.length}
               </span>
             </Button>
           )}
-          {canCreate && (
-            activeTab === 'SPACE' ? (
+          {canCreate &&
+            (activeTab === 'SPACE' ? (
               <CircleButton
                 onClick={() => {
                   setIsSpaceDialogOpen(true);
@@ -315,8 +314,7 @@ export const TagManagementPage: React.FC = () => {
                 label={`新建${typeLabel[activeTab]}`}
                 className="shrink-0"
               />
-            )
-          )}
+            ))}
         </div>
       </div>
 
@@ -332,9 +330,17 @@ export const TagManagementPage: React.FC = () => {
           </div>
         ) : visibleTags.length === 0 ? (
           <EmptyState
-            icon={activeTab === 'SPACE' ? <Shapes className="h-12 w-12" /> : <Hash className="h-12 w-12" />}
+            icon={
+              activeTab === 'SPACE' ? (
+                <Shapes className="h-12 w-12" />
+              ) : (
+                <Hash className="h-12 w-12" />
+              )
+            }
             title={`暂无${typeLabel[activeTab]}`}
-            description={search ? '没有匹配的标签，换个关键词试试。' : '创建后会以胶囊形式集中展示在这里。'}
+            description={
+              search ? '没有匹配的标签，换个关键词试试。' : '创建后会以胶囊形式集中展示在这里。'
+            }
             className="rounded-xl border border-dashed border-border/70 bg-muted/20"
           />
         ) : (
@@ -356,7 +362,7 @@ export const TagManagementPage: React.FC = () => {
                   <div className="flex flex-wrap content-start gap-3">
                     {visibleTags.map((tag) => {
                       const accentColor = getTagRingColor(tag);
-                      const isSelected = selectedTagIds.includes(tag.id);
+                      const isSelected = validSelectedTagIds.includes(tag.id);
 
                       return (
                         <SortableSpaceTagItem
@@ -387,7 +393,7 @@ export const TagManagementPage: React.FC = () => {
                       <SortableSpaceTagItem
                         tag={draggingItem.tag}
                         accentColor={getTagRingColor(draggingItem.tag)}
-                        isSelected={selectedTagIds.includes(draggingItem.tag.id)}
+                        isSelected={validSelectedTagIds.includes(draggingItem.tag.id)}
                         canUpdate={canUpdate}
                         canDelete={canDelete}
                         dragDisabled
@@ -404,7 +410,7 @@ export const TagManagementPage: React.FC = () => {
               <div className="flex flex-wrap content-start gap-3">
                 {visibleTags.map((tag) => {
                   const accentColor = getTagRingColor(tag);
-                  const isSelected = selectedTagIds.includes(tag.id);
+                  const isSelected = validSelectedTagIds.includes(tag.id);
 
                   return (
                     <article
@@ -415,7 +421,13 @@ export const TagManagementPage: React.FC = () => {
                         isSelected && 'ring-2 ring-primary/35',
                         'border-border/70 bg-[linear-gradient(135deg,rgba(255,255,255,0.98),rgba(248,250,252,0.98))] shadow-[0_10px_24px_rgba(15,23,42,0.06)]',
                       )}
-                      style={accentColor ? { boxShadow: `0 12px 30px color-mix(in srgb, ${accentColor} 20%, transparent)` } : undefined}
+                      style={
+                        accentColor
+                          ? {
+                              boxShadow: `0 12px 30px color-mix(in srgb, ${accentColor} 20%, transparent)`,
+                            }
+                          : undefined
+                      }
                     >
                       <SelectionIndicator
                         color={accentColor}
@@ -497,73 +509,63 @@ export const TagManagementPage: React.FC = () => {
           }
         }}
       >
-        <DialogContent className="max-w-[680px] overflow-hidden border-0 bg-[linear-gradient(145deg,rgba(255,252,247,0.98),rgba(250,246,255,0.96)_48%,rgba(246,249,255,0.98))] p-0 shadow-[0_36px_90px_rgba(15,23,42,0.18)]">
-          <div className="relative overflow-hidden px-7 py-7 sm:px-9 sm:py-8">
-            <div className="pointer-events-none absolute -left-16 top-0 h-36 w-36 rounded-full bg-[rgba(255,153,102,0.12)] blur-3xl" />
-            <div className="pointer-events-none absolute right-0 top-10 h-32 w-32 rounded-full bg-[rgba(37,99,235,0.1)] blur-3xl" />
+        <DialogContent className="max-w-[540px]">
+          <DialogHeader>
+            <DialogTitle>{activeTab === 'SPACE' ? '合并这组空间' : '合并这组标签'}</DialogTitle>
+            <DialogDescription>
+              已选 {validSelectedTagIds.length} 个{activeTab === 'SPACE' ? '空间' : '普通标签'}
+              ，输入一个统一名称后，系统会把引用关系收束到同一个标签上。
+            </DialogDescription>
+          </DialogHeader>
 
-            <DialogHeader className="relative space-y-3">
-              <DialogTitle className="text-[28px] font-semibold tracking-[-0.04em] text-foreground sm:text-[32px]">
-                {activeTab === 'SPACE' ? '合并这组空间' : '合并这组标签'}
-              </DialogTitle>
-              <DialogDescription className="max-w-[34rem] text-[14px] leading-7 text-text-muted sm:text-[15px]">
-                已选 {selectedTagIds.length} 个{activeTab === 'SPACE' ? '空间' : '普通标签'}，输入一个统一名称后，系统会把引用关系收束到同一个标签上。
-              </DialogDescription>
-            </DialogHeader>
-
-            <div className="relative mt-7 space-y-6">
-              <div className="space-y-3">
-                <p className="text-[11px] font-semibold tracking-[0.16em] text-text-muted">
-                  已选标签
-                </p>
-                <div className="flex flex-wrap gap-2.5">
-                  {tags.filter((tag) => selectedTagIds.includes(tag.id)).map((tag) => (
+          <div className="space-y-5 pt-1">
+            <div className="space-y-2">
+              <p className="text-xs font-medium text-text-muted">已选标签</p>
+              <div className="flex flex-wrap gap-2">
+                {tags
+                  .filter((tag) => validSelectedTagIds.includes(tag.id))
+                  .map((tag) => (
                     <span
                       key={tag.id}
-                      className="inline-flex items-center rounded-full border border-white/80 bg-white/76 px-3.5 py-2 text-[12px] font-medium text-foreground shadow-[0_10px_24px_rgba(15,23,42,0.06)] backdrop-blur-sm"
+                      className="inline-flex items-center rounded-md border border-border bg-muted/60 px-2.5 py-1 text-xs font-medium text-foreground"
                     >
                       {tag.name}
                     </span>
                   ))}
-                </div>
-              </div>
-
-              <div className="space-y-3">
-                <p className="text-[11px] font-semibold tracking-[0.16em] text-text-muted">
-                  合并后名称
-                </p>
-                <Input
-                  value={mergedName}
-                  onChange={(event) => setMergedName(event.target.value)}
-                  placeholder="输入合并后的标签名"
-                  className="h-14 rounded-lg border-white/80 bg-white/84 px-5 text-[16px] font-semibold shadow-[0_16px_34px_rgba(15,23,42,0.08)] placeholder:text-text-muted/80"
-                />
-                <p className="text-xs leading-6 text-text-muted">
-                  合并后只保留一个标签实体，其他已选标签会被移除，知识和题目的引用关系会自动迁移。
-                </p>
               </div>
             </div>
 
-            <DialogFooter className="relative mt-8 gap-3 sm:space-x-0">
-              <Button
-                variant="outline"
-                className="rounded-full border-white/80 bg-white/72 px-5"
-                onClick={() => {
-                  setIsMergeDialogOpen(false);
-                  setMergedName('');
-                }}
-              >
-                取消
-              </Button>
-              <Button
-                className="rounded-full px-6 shadow-[0_16px_34px_rgba(15,23,42,0.18)]"
-                onClick={() => void handleMerge()}
-                disabled={selectedTagIds.length < 2 || !mergedName.trim() || mergeTag.isPending}
-              >
-                {mergeTag.isPending ? '合并中...' : '确认合并'}
-              </Button>
-            </DialogFooter>
+            <div className="space-y-2">
+              <p className="text-xs font-medium text-text-muted">合并后名称</p>
+              <Input
+                value={mergedName}
+                onChange={(event) => setMergedName(event.target.value)}
+                placeholder="输入合并后的标签名"
+                className="h-11 bg-card px-3.5 text-sm font-medium"
+              />
+              <p className="text-xs leading-5 text-text-muted">
+                合并后只保留一个标签实体，其他已选标签会被移除，知识和题目的引用关系会自动迁移。
+              </p>
+            </div>
           </div>
+
+          <DialogFooter className="mt-2 gap-2 border-t border-border/70 pt-4 sm:space-x-0">
+            <Button
+              variant="outline"
+              onClick={() => {
+                setIsMergeDialogOpen(false);
+                setMergedName('');
+              }}
+            >
+              取消
+            </Button>
+            <Button
+              onClick={() => void handleMerge()}
+              disabled={validSelectedTagIds.length < 2 || !mergedName.trim() || mergeTag.isPending}
+            >
+              {mergeTag.isPending ? '合并中...' : '确认合并'}
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
 
@@ -571,7 +573,9 @@ export const TagManagementPage: React.FC = () => {
         open={!!deleteTarget}
         onOpenChange={(open) => !open && setDeleteTarget(null)}
         title="删除标签"
-        description={deleteTarget ? `确认删除「${deleteTarget.name}」吗？相关知识或题目引用会被同步清理。` : ''}
+        description={
+          deleteTarget ? `确认删除「${deleteTarget.name}」吗？相关知识或题目引用会被同步清理。` : ''
+        }
         confirmText="删除"
         confirmVariant="destructive"
         onConfirm={handleDelete}

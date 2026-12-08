@@ -2,7 +2,7 @@
  * 任务相关类型定义
  */
 
-import type { PaginatedResponse, TaskStatus } from './common';
+import type { PaginatedResponse, TaskStatus } from '@/types/common';
 
 interface TaskActions {
   view: boolean;

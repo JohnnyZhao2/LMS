@@ -1,5 +1,12 @@
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { Spinner } from '@/components/ui/spinner';
 
 interface QuizSubmitDialogProps {
@@ -26,24 +33,23 @@ export const QuizSubmitDialog: React.FC<QuizSubmitDialogProps> = ({
   onOpenChange,
   onConfirm,
 }) => (
-  <Dialog open={open} onOpenChange={(nextOpen) => {
-    if (!isPending) {
-      onOpenChange(nextOpen);
-    }
-  }}>
+  <Dialog
+    open={open}
+    onOpenChange={(nextOpen) => {
+      if (!isPending) {
+        onOpenChange(nextOpen);
+      }
+    }}
+  >
     <DialogContent className="rounded-lg">
       <DialogHeader>
         <DialogTitle>确认提交</DialogTitle>
         <DialogDescription asChild>
           <div>
             {unansweredCount > 0 && (
-              <div className="mb-3 text-warning">
-                还有 {unansweredCount} 道题未作答
-              </div>
+              <div className="mb-3 text-warning">还有 {unansweredCount} 道题未作答</div>
             )}
-            <div>
-              {allowRetry ? '确定要提交吗？' : '提交后无法重做，确定要提交吗？'}
-            </div>
+            <div>{allowRetry ? '确定要提交吗？' : '提交后无法重做，确定要提交吗？'}</div>
           </div>
         </DialogDescription>
       </DialogHeader>
@@ -70,15 +76,16 @@ export const QuizAbandonDialog: React.FC<QuizAbandonDialogProps> = ({
   onOpenChange,
   onConfirm,
 }) => (
-  <Dialog open={open} onOpenChange={(nextOpen) => {
-    if (!isPending) onOpenChange(nextOpen);
-  }}>
+  <Dialog
+    open={open}
+    onOpenChange={(nextOpen) => {
+      if (!isPending) onOpenChange(nextOpen);
+    }}
+  >
     <DialogContent className="rounded-lg">
       <DialogHeader>
         <DialogTitle>确认放弃作答</DialogTitle>
-        <DialogDescription>
-          当前已保存的答案会保留，再次进入后可继续作答。
-        </DialogDescription>
+        <DialogDescription>当前已保存的答案会保留，再次进入后可继续作答。</DialogDescription>
       </DialogHeader>
       <DialogFooter>
         <Button variant="outline" disabled={isPending} onClick={() => onOpenChange(false)}>

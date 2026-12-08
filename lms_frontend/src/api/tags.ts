@@ -41,10 +41,22 @@ interface ReorderSpaceTagsPayload {
 
 export const useTags = (params: GetTagsParams = {}) => {
   const { hasCapability, isAuthenticated, isLoading: isAuthLoading } = useAuth();
-  const { tag_type, search, limit, applicable_to, space_tag_id, tag_ids, knowledge_search, used_only, enabled = true } = params;
-  const normalizedTagIds = tag_ids && tag_ids.length > 0 ? [...tag_ids].sort((a, b) => a - b) : undefined;
-  const canQueryTags = hasCapability('tags.view_tag')
-    || (isAuthenticated && (tag_type === 'SPACE' || applicable_to === 'knowledge'));
+  const {
+    tag_type,
+    search,
+    limit,
+    applicable_to,
+    space_tag_id,
+    tag_ids,
+    knowledge_search,
+    used_only,
+    enabled = true,
+  } = params;
+  const normalizedTagIds =
+    tag_ids && tag_ids.length > 0 ? [...tag_ids].sort((a, b) => a - b) : undefined;
+  const canQueryTags =
+    hasCapability('tags.view_tag') ||
+    (isAuthenticated && (tag_type === 'SPACE' || applicable_to === 'knowledge'));
 
   return useQuery({
     queryKey: queryKeys.tags.list({
@@ -100,8 +112,7 @@ export const useMergeTag = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (data: MergeTagPayload) =>
-      apiClient.post<Tag>('/tags/merge/', data),
+    mutationFn: (data: MergeTagPayload) => apiClient.post<Tag>('/tags/merge/', data),
     onSuccess: () => invalidateAfterTagMutation(queryClient),
   });
 };
@@ -119,8 +130,7 @@ export const useReorderSpaceTags = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (data: ReorderSpaceTagsPayload) =>
-      apiClient.post('/tags/reorder/', data),
+    mutationFn: (data: ReorderSpaceTagsPayload) => apiClient.post('/tags/reorder/', data),
     onSuccess: () => invalidateAfterTagMutation(queryClient),
   });
 };

@@ -9,9 +9,21 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { useSetWorkbench, useWorkbench } from '@/hooks/use-workbench';
 import { useAuth } from '@/lib/auth';
 
-const StudentDashboard = lazy(() => import('@/features/dashboard/components/student-dashboard').then((module) => ({ default: module.StudentDashboard })));
-const MentorDashboard = lazy(() => import('@/features/dashboard/components/mentor-dashboard').then((module) => ({ default: module.MentorDashboard })));
-const AdminDashboard = lazy(() => import('@/features/dashboard/components/admin-dashboard').then((module) => ({ default: module.AdminDashboard })));
+const StudentDashboard = lazy(() =>
+  import('@/features/dashboard/components/student-dashboard').then((module) => ({
+    default: module.StudentDashboard,
+  })),
+);
+const MentorDashboard = lazy(() =>
+  import('@/features/dashboard/components/mentor-dashboard').then((module) => ({
+    default: module.MentorDashboard,
+  })),
+);
+const AdminDashboard = lazy(() =>
+  import('@/features/dashboard/components/admin-dashboard').then((module) => ({
+    default: module.AdminDashboard,
+  })),
+);
 
 export const DashboardPage = () => {
   const { hasCapability, hasFullScopeCapability } = useAuth();

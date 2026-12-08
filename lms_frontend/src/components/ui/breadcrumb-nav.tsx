@@ -14,11 +14,7 @@ interface BreadcrumbNavProps {
   className?: string;
 }
 
-export const BreadcrumbNav: React.FC<BreadcrumbNavProps> = ({
-  items,
-  homePath,
-  className,
-}) => {
+export const BreadcrumbNav: React.FC<BreadcrumbNavProps> = ({ items, homePath, className }) => {
   if (items.length === 0) {
     return null;
   }

@@ -40,16 +40,18 @@ export const getMenuSections = (
     });
   }
 
-  const buckets = new Map<string, { meta?: MenuSectionMeta; items: Array<MenuItem & { order: number }> }>();
+  const buckets = new Map<
+    string,
+    { meta?: MenuSectionMeta; items: Array<MenuItem & { order: number }> }
+  >();
 
   BUSINESS_ROUTE_META.forEach((route) => {
     if (!route.menu || !canAccessBusinessRoute(route, workbench, hasCapability)) {
       return;
     }
 
-    const sectionKey = workbench === 'learn'
-      ? '__learn__'
-      : (route.menu.section?.key ?? '__default__');
+    const sectionKey =
+      workbench === 'learn' ? '__learn__' : (route.menu.section?.key ?? '__default__');
 
     let bucket = buckets.get(sectionKey);
     if (!bucket) {
@@ -65,9 +67,10 @@ export const getMenuSections = (
       key: `/${route.path}`,
       icon: <Icon className="h-4 w-4" />,
       label: resolveMenuLabel(route.menu.label, workbench),
-      order: workbench === 'learn'
-        ? (route.menu.section?.order ?? 0) * 100 + route.menu.order
-        : route.menu.order,
+      order:
+        workbench === 'learn'
+          ? (route.menu.section?.order ?? 0) * 100 + route.menu.order
+          : route.menu.order,
     });
   });
 
@@ -89,7 +92,10 @@ export const getMenuItems = (
   workbench: Workbench,
   hasCapability: (permissionCode: string) => boolean,
   showManageDashboard = true,
-): MenuItem[] => getMenuSections(workbench, hasCapability, showManageDashboard).flatMap((section) => section.items);
+): MenuItem[] =>
+  getMenuSections(workbench, hasCapability, showManageDashboard).flatMap(
+    (section) => section.items,
+  );
 
 export const getFirstAccessibleRoutePath = (
   menuItems: MenuItem[],

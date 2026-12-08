@@ -20,14 +20,14 @@ export const CircleButton = React.forwardRef<HTMLButtonElement, CircleButtonProp
           'hover:-translate-y-0.5 hover:bg-primary-hover hover:shadow-md',
           'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2',
           'disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50',
-          className
+          className,
         )}
         {...props}
       >
         {icon ?? <Plus className="h-4 w-4" />}
       </button>
     );
-  }
+  },
 );
 
 CircleButton.displayName = 'CircleButton';

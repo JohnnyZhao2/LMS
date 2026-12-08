@@ -1,12 +1,17 @@
 import * as React from 'react';
 import { Link as LinkGlyph } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { ScrollContainer } from '@/components/ui/scroll-container';
 import { Tooltip } from '@/components/ui/tooltip';
 import type { KnowledgeListItem } from '@/types/knowledge';
-import { formatStepsDisplayHtml, plain } from '@/lib/knowledge-content';
+import {
+  formatStepsDisplayHtml,
+  KNOWLEDGE_STEPS_CONTENT_CLASSNAME,
+  plain,
+} from '@/lib/knowledge-content';
 import { cn } from '@/lib/utils';
-import { setCleanDragImage } from '../knowledge-pinned-bar';
-import { FocusOrbIcon } from '../shared/focus-icon';
+import { setCleanDragImage } from '@/features/knowledge/utils/drag-image';
+import { FocusOrbIcon } from '@/features/knowledge/components/shared/focus-icon';
 
 interface KnowledgeCardMymindProps {
   item: KnowledgeListItem;
@@ -24,7 +29,7 @@ interface KnowledgeCardMymindProps {
 }
 
 const CARD_SURFACE_BASE =
-  'relative overflow-hidden rounded-[7px] border-[2.5px] bg-card [box-shadow:0_2px_8px_rgba(0,0,0,0.08),0_1px_3px_rgba(0,0,0,0.05)] transition-[box-shadow,border-color] duration-[220ms]';
+  'relative overflow-hidden rounded-xl border border-border/80 bg-card shadow-surface transition-[transform,box-shadow,border-color] duration-200';
 
 function getSourceHost(item: KnowledgeListItem): { host: string; url: string } | null {
   const url = item.related_links?.[0]?.url;
@@ -73,7 +78,7 @@ const KnowledgeCardMymindInner: React.FC<KnowledgeCardMymindProps> = ({
     <div
       className="group relative [break-inside:avoid]"
       style={{
-        animation: 'mymind-appear .25s ease both',
+        animation: 'surface-enter .25s ease both',
         animationDelay: `${Math.min(index, 24) * 0.015}s`,
       }}
     >
@@ -88,37 +93,41 @@ const KnowledgeCardMymindInner: React.FC<KnowledgeCardMymindProps> = ({
         }}
         onDragEnd={() => onDragEndCard?.()}
         onContextMenu={(e) => onContextMenuCard?.(e, item)}
-        onMouseDown={(e) => { if (canSelect && (e.shiftKey || selectionActive)) e.preventDefault(); }}
+        onMouseDown={(e) => {
+          if (canSelect && (e.shiftKey || selectionActive)) e.preventDefault();
+        }}
         onClick={handleCardClick}
         style={{ padding: isShort ? '28px 26px 24px' : '24px 26px 22px' }}
         className={cn(
           CARD_SURFACE_BASE,
           'cursor-pointer',
           isCardSelected
-            ? 'border-gray-300 [box-shadow:0_4px_20px_rgba(0,0,0,0.08)]'
-            : 'border-transparent hover:border-gray-300 hover:[box-shadow:0_4px_20px_rgba(0,0,0,0.08)]',
+            ? 'border-primary/50 shadow-elevated ring-2 ring-primary/15'
+            : 'hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-elevated',
         )}
       >
         {showFocusOrb && (
           <Tooltip title="专注">
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="icon-sm"
               onClick={(e) => {
                 e.preventDefault();
                 e.stopPropagation();
                 onFocusOpen?.(item.id);
               }}
-              className="absolute top-[10px] right-[10px] z-[4] flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border-none bg-transparent p-0 opacity-0 transition-opacity duration-180 group-hover:opacity-100"
+              className="absolute top-[10px] right-[10px] z-[4] flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border-none bg-transparent p-0 opacity-0 transition-opacity duration-180 hover:bg-transparent group-hover:opacity-100"
               aria-label="专注"
             >
               <FocusOrbIcon size={16} interactive />
-            </button>
+            </Button>
           </Tooltip>
         )}
 
         {item.title && (
           <h3
-            className="m-0 mb-[10px] font-semibold leading-[1.35] text-[#1a1a1a]"
+            className="m-0 mb-[10px] font-semibold leading-[1.35] text-foreground"
             style={{ fontSize: isShort ? 18 : 16 }}
           >
             {item.title}
@@ -126,7 +135,10 @@ const KnowledgeCardMymindInner: React.FC<KnowledgeCardMymindProps> = ({
         )}
         {stepsHtml && (
           <ScrollContainer
-            className="card-rich -mx-[26px] max-h-[255px] overflow-y-auto px-[26px] text-[15px] leading-[1.7] text-[#444]"
+            className={cn(
+              KNOWLEDGE_STEPS_CONTENT_CLASSNAME,
+              '-mx-[26px] max-h-[255px] overflow-y-auto px-[26px] text-[14.5px] leading-[1.7] text-foreground/80',
+            )}
             dangerouslySetInnerHTML={{ __html: stepsHtml }}
           />
         )}

@@ -33,7 +33,11 @@ export function SearchInput({
       <Input
         ref={inputRef}
         aria-label={ariaLabel}
-        className={cn('h-11 rounded-xl border-border/60 bg-background pl-9 text-[13px] shadow-none', onClear ? 'pr-9' : 'pr-4', inputClassName)}
+        className={cn(
+          'h-11 rounded-xl border-border/60 bg-background pl-9 text-[13px] shadow-none',
+          onClear ? 'pr-9' : 'pr-4',
+          inputClassName,
+        )}
         placeholder={placeholder}
         value={value}
         onChange={(e) => onChange(e.target.value)}

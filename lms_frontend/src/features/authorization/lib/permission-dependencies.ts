@@ -17,10 +17,7 @@ const buildDependencyMaps = (permissionCatalog: PermissionCatalogItem[]) => {
   return { impliesMap, requiredByMap };
 };
 
-const collectReachableCodes = (
-  rootCodes: string[],
-  adjacencyMap: Map<string, string[]>,
-) => {
+const collectReachableCodes = (rootCodes: string[], adjacencyMap: Map<string, string[]>) => {
   const collectedCodes = new Set<string>();
   const pendingCodes = [...rootCodes];
 
@@ -51,9 +48,13 @@ export const applyPermissionSelectionChange = ({
   const { impliesMap, requiredByMap } = buildDependencyMaps(permissionCatalog);
 
   if (nextChecked) {
-    collectReachableCodes([permissionCode], impliesMap).forEach((code) => nextEnabledCodeSet.add(code));
+    collectReachableCodes([permissionCode], impliesMap).forEach((code) =>
+      nextEnabledCodeSet.add(code),
+    );
   } else {
-    collectReachableCodes([permissionCode], requiredByMap).forEach((code) => nextEnabledCodeSet.delete(code));
+    collectReachableCodes([permissionCode], requiredByMap).forEach((code) =>
+      nextEnabledCodeSet.delete(code),
+    );
     nextEnabledCodeSet.delete(permissionCode);
   }
 

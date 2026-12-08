@@ -49,8 +49,7 @@ export const useDeleteRole = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (roleCode: string) =>
-      apiClient.delete<void>(`/authorization/roles/${roleCode}/`),
+    mutationFn: (roleCode: string) => apiClient.delete<void>(`/authorization/roles/${roleCode}/`),
     onSuccess: () => invalidateAfterRoleMutation(queryClient),
   });
 };

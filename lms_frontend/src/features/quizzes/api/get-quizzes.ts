@@ -3,7 +3,7 @@ import { apiClient } from '@/lib/api-client';
 import { buildQueryString, buildPaginationParams } from '@/lib/api-utils';
 import { queryKeys } from '@/lib/query-keys';
 import type { PaginatedResponse } from '@/types/common';
-import type { QuizDetail, QuizListItem } from '@/types/quiz';
+import type { QuizDetail, QuizListItem } from '@/features/quizzes/types';
 
 interface UseQuizzesParams {
   page?: number;

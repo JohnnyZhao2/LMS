@@ -7,9 +7,7 @@ interface QuestionScrollEntry {
   number: number;
 }
 
-export const useQuestionScrollSync = (
-  displayQuestionEntries: QuestionScrollEntry[],
-) => {
+export const useQuestionScrollSync = (displayQuestionEntries: QuestionScrollEntry[]) => {
   const [activeQuestionIndex, setActiveQuestionIndex] = useState(0);
   const questionRefs = useRef<Record<number, HTMLElement | null>>({});
   const questionViewportRef = useRef<HTMLDivElement | null>(null);
@@ -28,34 +26,37 @@ export const useQuestionScrollSync = (
     });
   }, []);
 
-  const scrollToQuestion = useCallback((index: number) => {
-    const questionId = displayQuestionEntries[index]?.item.question;
-    const viewport = questionViewportRef.current;
-    const questionNode = questionId ? questionRefs.current[questionId] : null;
-    if (!questionId || !questionNode || !viewport) {
-      return;
-    }
+  const scrollToQuestion = useCallback(
+    (index: number) => {
+      const questionId = displayQuestionEntries[index]?.item.question;
+      const viewport = questionViewportRef.current;
+      const questionNode = questionId ? questionRefs.current[questionId] : null;
+      if (!questionId || !questionNode || !viewport) {
+        return;
+      }
 
-    if (releaseProgrammaticScrollFrameRef.current !== null) {
-      cancelAnimationFrame(releaseProgrammaticScrollFrameRef.current);
-      releaseProgrammaticScrollFrameRef.current = null;
-    }
+      if (releaseProgrammaticScrollFrameRef.current !== null) {
+        cancelAnimationFrame(releaseProgrammaticScrollFrameRef.current);
+        releaseProgrammaticScrollFrameRef.current = null;
+      }
 
-    isProgrammaticScrollRef.current = true;
-    setActiveQuestionIndex(index);
+      isProgrammaticScrollRef.current = true;
+      setActiveQuestionIndex(index);
 
-    const maxScrollTop = Math.max(0, viewport.scrollHeight - viewport.clientHeight);
-    const viewportTop = viewport.getBoundingClientRect().top;
-    const questionTop = questionNode.getBoundingClientRect().top;
-    const relativeTop = questionTop - viewportTop;
-    const targetTop = Math.min(
-      Math.max(0, viewport.scrollTop + relativeTop - QUESTION_SCROLL_OFFSET),
-      maxScrollTop,
-    );
+      const maxScrollTop = Math.max(0, viewport.scrollHeight - viewport.clientHeight);
+      const viewportTop = viewport.getBoundingClientRect().top;
+      const questionTop = questionNode.getBoundingClientRect().top;
+      const relativeTop = questionTop - viewportTop;
+      const targetTop = Math.min(
+        Math.max(0, viewport.scrollTop + relativeTop - QUESTION_SCROLL_OFFSET),
+        maxScrollTop,
+      );
 
-    viewport.scrollTo({ top: targetTop });
-    scheduleProgrammaticScrollRelease();
-  }, [displayQuestionEntries, scheduleProgrammaticScrollRelease]);
+      viewport.scrollTo({ top: targetTop });
+      scheduleProgrammaticScrollRelease();
+    },
+    [displayQuestionEntries, scheduleProgrammaticScrollRelease],
+  );
 
   useEffect(() => {
     if (displayQuestionEntries.length === 0) {
@@ -72,7 +73,10 @@ export const useQuestionScrollSync = (
           .filter((entry) => entry.isIntersecting)
           .sort((a, b) => {
             const rootTop = a.rootBounds?.top ?? 0;
-            return Math.abs(a.boundingClientRect.top - rootTop) - Math.abs(b.boundingClientRect.top - rootTop);
+            return (
+              Math.abs(a.boundingClientRect.top - rootTop) -
+              Math.abs(b.boundingClientRect.top - rootTop)
+            );
           })[0];
 
         if (!topEntry) {
@@ -103,11 +107,14 @@ export const useQuestionScrollSync = (
     return () => observer.disconnect();
   }, [displayQuestionEntries]);
 
-  useEffect(() => () => {
-    if (releaseProgrammaticScrollFrameRef.current !== null) {
-      cancelAnimationFrame(releaseProgrammaticScrollFrameRef.current);
-    }
-  }, []);
+  useEffect(
+    () => () => {
+      if (releaseProgrammaticScrollFrameRef.current !== null) {
+        cancelAnimationFrame(releaseProgrammaticScrollFrameRef.current);
+      }
+    },
+    [],
+  );
 
   return {
     activeQuestionIndex,

@@ -60,7 +60,9 @@ export const SpotCheckRecordList: React.FC<SpotCheckRecordListProps> = ({
             className="h-10 w-10 shrink-0"
           />
           <div className="min-w-0">
-            <p className="truncate text-[14px] font-semibold text-foreground">{selectedStudent.username}</p>
+            <p className="truncate text-[14px] font-semibold text-foreground">
+              {selectedStudent.username}
+            </p>
             <p className="truncate text-[12px] text-text-muted">
               {selectedStudent.employee_id || '未填写工号'}
               {selectedStudent.department_name ? ` · ${selectedStudent.department_name}` : ''}
@@ -95,7 +97,9 @@ export const SpotCheckRecordList: React.FC<SpotCheckRecordListProps> = ({
                       <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[13px] text-text-muted">
                         <div className="flex items-center gap-2">
                           <CalendarDays className="h-3.5 w-3.5" />
-                          <span className="font-medium">{dayjs(record.created_at).format('YYYY-MM-DD')}</span>
+                          <span className="font-medium">
+                            {dayjs(record.created_at).format('YYYY-MM-DD')}
+                          </span>
                         </div>
                         <div className="flex items-center gap-2">
                           <UserRound className="h-3.5 w-3.5" />

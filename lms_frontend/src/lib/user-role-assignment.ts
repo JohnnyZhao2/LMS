@@ -34,7 +34,9 @@ export function composeRoleCodes(
   if (primary === 'ADMIN') {
     return ['ADMIN'];
   }
-  const uniqueSpecialties = Array.from(new Set(specialtyCodes.filter((code) => !isBuiltinPrimaryRole(code))));
+  const uniqueSpecialties = Array.from(
+    new Set(specialtyCodes.filter((code) => !isBuiltinPrimaryRole(code))),
+  );
   if (primary === LEARNER_ROLE_VALUE) {
     return uniqueSpecialties;
   }

@@ -81,9 +81,7 @@ export const QuestionChoiceRow: React.FC<{
       <div
         className={cn(
           'flex min-h-[42px] w-full items-start gap-3 rounded-xl border px-4 py-2.5 transition-colors',
-          selected
-            ? 'border-primary-300 bg-primary-50/70'
-            : 'border-border bg-background',
+          selected ? 'border-primary-300 bg-primary-50/70' : 'border-border bg-background',
           interactive && !disabled && 'hover:border-primary-200 hover:bg-primary-50/35',
         )}
       >

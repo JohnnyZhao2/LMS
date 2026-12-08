@@ -7,9 +7,9 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { PageSplit, PageWorkbench } from '@/components/ui/page-shell';
 import { useAuth } from '@/lib/auth';
 import type { SpotCheck, SpotCheckStudent } from '@/features/spot-checks/types';
-import { showApiError } from '@/utils/error-handler';
-import { useDeleteSpotCheck } from '../api/create-spot-check';
-import { useSpotChecks, useSpotCheckStudents } from '../api/get-spot-checks';
+import { showApiError } from '@/lib/error-handler';
+import { useDeleteSpotCheck } from '@/features/spot-checks/api/create-spot-check';
+import { useSpotChecks, useSpotCheckStudents } from '@/features/spot-checks/api/get-spot-checks';
 import { SpotCheckForm } from './spot-check-form';
 import { SpotCheckRecordList } from './spot-check-record-list';
 import { SpotCheckStudentPanel, type SpotCheckDepartmentFilter } from './spot-check-student-panel';
@@ -30,9 +30,9 @@ export const SpotCheckList: React.FC = () => {
   const [checkedStudentIds, setCheckedStudentIds] = useState<number[]>([]);
   const [studentSearch, setStudentSearch] = useState('');
   const [departmentFilter, setDepartmentFilter] = useState<SpotCheckDepartmentFilter>('all');
-  const [paginationByStudent, setPaginationByStudent] = useState<Record<number, { page: number; pageSize: number }>>(
-    {},
-  );
+  const [paginationByStudent, setPaginationByStudent] = useState<
+    Record<number, { page: number; pageSize: number }>
+  >({});
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [editingRecord, setEditingRecord] = useState<SpotCheck | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<SpotCheck | null>(null);
@@ -44,12 +44,15 @@ export const SpotCheckList: React.FC = () => {
   const { data: students = [], isLoading: studentsLoading } = useSpotCheckStudents({
     search: deferredStudentSearch || undefined,
   });
-  const filteredStudents = students.filter((student) => matchDepartmentFilter(student, departmentFilter));
+  const filteredStudents = students.filter((student) =>
+    matchDepartmentFilter(student, departmentFilter),
+  );
   const filteredStudentIdSet = new Set(filteredStudents.map((student) => student.id));
   const resolvedSelectedStudentId =
     filteredStudents.length === 0
       ? null
-      : selectedStudentId !== null && filteredStudents.some((student) => student.id === selectedStudentId)
+      : selectedStudentId !== null &&
+          filteredStudents.some((student) => student.id === selectedStudentId)
         ? selectedStudentId
         : filteredStudents[0].id;
   // 勾选只保留当前筛选可见的学员
@@ -66,7 +69,8 @@ export const SpotCheckList: React.FC = () => {
     enabled: resolvedSelectedStudentId !== null,
   });
 
-  const selectedStudent = filteredStudents.find((student) => student.id === resolvedSelectedStudentId) ?? null;
+  const selectedStudent =
+    filteredStudents.find((student) => student.id === resolvedSelectedStudentId) ?? null;
   const records = recordsData?.results ?? [];
 
   const canCreateSpotCheck = hasCapability('spot_checks.add_spotcheck');
@@ -96,9 +100,7 @@ export const SpotCheckList: React.FC = () => {
 
   const handleToggleCheckStudent = (studentId: number) => {
     setCheckedStudentIds((prev) =>
-      prev.includes(studentId)
-        ? prev.filter((id) => id !== studentId)
-        : [...prev, studentId],
+      prev.includes(studentId) ? prev.filter((id) => id !== studentId) : [...prev, studentId],
     );
   };
 
@@ -129,42 +131,42 @@ export const SpotCheckList: React.FC = () => {
   return (
     <>
       <PageWorkbench>
-          <PageSplit className="min-h-0 flex-1 gap-5 xl:grid-cols-[20rem_minmax(0,1fr)]">
-            <SpotCheckStudentPanel
-              students={filteredStudents}
-              selectedStudentId={resolvedSelectedStudentId}
-              checkedStudentIds={visibleCheckedStudentIds}
-              searchValue={studentSearch}
-              onSearchChange={setStudentSearch}
-              onSelectStudent={handleSelectStudent}
-              onToggleCheckStudent={handleToggleCheckStudent}
-              onToggleCheckAll={handleToggleCheckAll}
-              canCreateSpotCheck={canCreateSpotCheck}
-              onCreateSpotCheck={() => setIsCreateDialogOpen(true)}
-              departmentFilter={departmentFilter}
-              onDepartmentFilterChange={(value) => {
-                startTransition(() => {
-                  setDepartmentFilter(value);
-                });
-              }}
-              isLoading={studentsLoading}
-            />
+        <PageSplit className="min-h-0 flex-1 gap-5 xl:grid-cols-[20rem_minmax(0,1fr)]">
+          <SpotCheckStudentPanel
+            students={filteredStudents}
+            selectedStudentId={resolvedSelectedStudentId}
+            checkedStudentIds={visibleCheckedStudentIds}
+            searchValue={studentSearch}
+            onSearchChange={setStudentSearch}
+            onSelectStudent={handleSelectStudent}
+            onToggleCheckStudent={handleToggleCheckStudent}
+            onToggleCheckAll={handleToggleCheckAll}
+            canCreateSpotCheck={canCreateSpotCheck}
+            onCreateSpotCheck={() => setIsCreateDialogOpen(true)}
+            departmentFilter={departmentFilter}
+            onDepartmentFilterChange={(value) => {
+              startTransition(() => {
+                setDepartmentFilter(value);
+              });
+            }}
+            isLoading={studentsLoading}
+          />
 
-            <SpotCheckRecordList
-              selectedStudent={selectedStudent}
-              records={records}
-              totalCount={recordsData?.count ?? 0}
-              page={page}
-              pageSize={pageSize}
-              isLoading={recordsLoading}
-              onEditRecord={setEditingRecord}
-              onDeleteRecord={setDeleteTarget}
-              onPageChange={(nextPage) => updatePagination({ page: nextPage })}
-              onPageSizeChange={(nextPageSize) => {
-                updatePagination({ page: 1, pageSize: nextPageSize });
-              }}
-            />
-          </PageSplit>
+          <SpotCheckRecordList
+            selectedStudent={selectedStudent}
+            records={records}
+            totalCount={recordsData?.count ?? 0}
+            page={page}
+            pageSize={pageSize}
+            isLoading={recordsLoading}
+            onEditRecord={setEditingRecord}
+            onDeleteRecord={setDeleteTarget}
+            onPageChange={(nextPage) => updatePagination({ page: nextPage })}
+            onPageSizeChange={(nextPageSize) => {
+              updatePagination({ page: 1, pageSize: nextPageSize });
+            }}
+          />
+        </PageSplit>
       </PageWorkbench>
 
       <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
@@ -191,7 +193,9 @@ export const SpotCheckList: React.FC = () => {
         <DialogContent className="flex h-[min(92vh,880px)] max-h-[92vh] w-[95vw] max-w-[1060px] flex-col gap-0 overflow-hidden border-transparent bg-[#fcfcfe] p-0 shadow-[0_24px_80px_rgba(15,23,42,0.18)]">
           <DialogHeader className="shrink-0 px-5 py-5">
             <DialogTitle className="text-lg font-semibold text-foreground">
-              {editingRecord?.status === 'SUBMITTED' || editingRecord?.status === 'SCORED' ? '抽查评分' : '抽查详情'}
+              {editingRecord?.status === 'SUBMITTED' || editingRecord?.status === 'SCORED'
+                ? '抽查评分'
+                : '抽查详情'}
             </DialogTitle>
           </DialogHeader>
           {editingRecord ? (

@@ -1,12 +1,12 @@
 import React from 'react';
-import { Pencil, Trash2, FileCheck } from 'lucide-react';
+import { Pencil, Trash2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useScopedPagination } from '@/hooks/use-scoped-pagination';
 import { useQuizzes } from '@/features/quizzes/api/get-quizzes';
 import { useDeleteQuiz } from '@/features/quizzes/api/create-quiz';
 import { ROUTES } from '@/config/routes';
-import type { QuizListItem } from '@/types/quiz';
-import { showApiError } from '@/utils/error-handler';
+import type { QuizListItem } from '@/features/quizzes/types';
+import { showApiError } from '@/lib/error-handler';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { formatScore } from '@/lib/score';
@@ -19,7 +19,11 @@ import {
   LIST_ACTION_ICON_DESTRUCTIVE_CLASS,
   LIST_ACTION_ICON_EDIT_CLASS,
 } from '@/components/ui/data-table/action-icon-styles';
-import { CellMutedTimestamp, CellReferenceTag, CellWithIcon } from '@/components/ui/data-table/data-table-cells';
+import {
+  CellMutedTimestamp,
+  CellReferenceTag,
+  CellWithIcon,
+} from '@/components/ui/data-table/data-table-cells';
 import { type ColumnDef } from '@tanstack/react-table';
 
 interface QuizTabProps {
@@ -30,13 +34,9 @@ export const QuizTab: React.FC<QuizTabProps> = ({ search = '' }) => {
   const [deleteId, setDeleteId] = React.useState<number | null>(null);
 
   const currentScopeKey = search;
-  const {
-    page,
-    pageIndex,
-    pageSize,
-    onPageChange,
-    onPageSizeChange,
-  } = useScopedPagination({ scopeKey: currentScopeKey });
+  const { page, pageIndex, pageSize, onPageChange, onPageSizeChange } = useScopedPagination({
+    scopeKey: currentScopeKey,
+  });
 
   const { data, isLoading } = useQuizzes({ page, pageSize, search: search || undefined });
   const deleteQuiz = useDeleteQuiz();
@@ -63,13 +63,11 @@ export const QuizTab: React.FC<QuizTabProps> = ({ search = '' }) => {
       },
       cell: ({ row }) => (
         <CellWithIcon
-          icon={<FileCheck className="h-3.5 w-3.5" strokeWidth={1.8} />}
+          entity="quiz"
           title={row.original.title}
           subtitle={getLastEditedByName(row.original.updated_by_name, row.original.created_by_name)}
-          iconBgClass="bg-muted/55"
-          iconColorClass="text-foreground/60"
         />
-      )
+      ),
     },
     {
       id: 'metrics',
@@ -98,7 +96,7 @@ export const QuizTab: React.FC<QuizTabProps> = ({ search = '' }) => {
             ))}
           </div>
         );
-      }
+      },
     },
     {
       id: 'usage',
@@ -106,9 +104,7 @@ export const QuizTab: React.FC<QuizTabProps> = ({ search = '' }) => {
       meta: {
         width: '96px',
       },
-      cell: ({ row }) => (
-        <CellReferenceTag count={row.original.usage_count} />
-      ),
+      cell: ({ row }) => <CellReferenceTag count={row.original.usage_count} />,
     },
     {
       id: 'timestamp',
@@ -116,9 +112,7 @@ export const QuizTab: React.FC<QuizTabProps> = ({ search = '' }) => {
       meta: {
         width: '168px',
       },
-      cell: ({ row }) => (
-        <CellMutedTimestamp value={row.original.updated_at} />
-      ),
+      cell: ({ row }) => <CellMutedTimestamp value={row.original.updated_at} />,
     },
     {
       id: 'actions',
@@ -129,7 +123,10 @@ export const QuizTab: React.FC<QuizTabProps> = ({ search = '' }) => {
       cell: ({ row }) => {
         const record = row.original;
         return (
-          <div className="inline-flex flex-nowrap items-center gap-1" onClick={(e) => e.stopPropagation()}>
+          <div
+            className="inline-flex flex-nowrap items-center gap-1"
+            onClick={(e) => e.stopPropagation()}
+          >
             <Tooltip title="编辑试卷">
               <Button
                 variant="ghost"

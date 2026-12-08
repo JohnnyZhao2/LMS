@@ -5,7 +5,10 @@ import { config } from '@/config/app-config';
 
 /** 将 HTML 转为纯文本 */
 export function plain(html: string): string {
-  return html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  return html
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
 }
 
 const STEPS_ALLOWED_TAG_RE = /<(\/?(?:br|strong|b))\b[^<>]*>/gi;
@@ -55,6 +58,10 @@ export function formatStepsDisplayHtml(html: string): string {
   return sanitizeStepsHtml(html).replace(/`([^`\n]+)`/g, '<code>$1</code>');
 }
 
+/** 步骤富文本统一排版类名（对齐 index.css 语义 token，覆盖 br / strong / b / code） */
+export const KNOWLEDGE_STEPS_CONTENT_CLASSNAME =
+  '[&_b]:font-semibold [&_b]:text-foreground [&_strong]:font-semibold [&_strong]:text-foreground [&_br]:mt-1.5 [&_br]:block [&_br]:content-[""] [&_code]:rounded [&_code]:bg-muted [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[0.85em] [&_code]:text-foreground/80';
+
 interface DocEmbedUrlRule {
   from: string;
   to: string;
@@ -89,7 +96,8 @@ export function rewriteDocEmbedUrl(url: string, rawMap?: string): string {
   for (const { from, to } of rules) {
     if (!trimmed.startsWith(from)) continue;
     const nextChar = trimmed[from.length];
-    if (nextChar !== undefined && nextChar !== '/' && nextChar !== '?' && nextChar !== '#') continue;
+    if (nextChar !== undefined && nextChar !== '/' && nextChar !== '?' && nextChar !== '#')
+      continue;
     return `${to}${trimmed.slice(from.length)}`;
   }
   return trimmed;
@@ -111,7 +119,12 @@ export function parseMultiValueExtraField(value: string): string[] | null {
   if (!raw || /[\n。！？!?]/.test(raw)) return null;
   if (!/[,，、;；]/.test(raw)) return null;
   const parts = Array.from(
-    new Set(raw.split(/[,，、;；]/).map((p) => p.trim()).filter(Boolean)),
+    new Set(
+      raw
+        .split(/[,，、;；]/)
+        .map((p) => p.trim())
+        .filter(Boolean),
+    ),
   );
   if (parts.length < 2) return null;
   if (parts.some((p) => p.length > 16)) return null;

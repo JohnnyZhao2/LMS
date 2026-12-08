@@ -15,17 +15,6 @@ interface ProtectedRouteProps {
   workbenches?: Workbench[];
 }
 
-export const resolveSafeRedirect = (redirectParam: string | null): string => {
-  if (!redirectParam) {
-    return ROUTES.DASHBOARD;
-  }
-  const trimmed = redirectParam.trim();
-  if (!trimmed.startsWith('/') || trimmed.startsWith('//') || trimmed.startsWith(ROUTES.LOGIN)) {
-    return ROUTES.DASHBOARD;
-  }
-  return trimmed;
-};
-
 export const RequireAuth: React.FC = () => {
   const { isAuthenticated, isLoading } = useAuth();
   const location = useLocation();
@@ -40,9 +29,10 @@ export const RequireAuth: React.FC = () => {
 
   if (!isAuthenticated) {
     const target = `${location.pathname}${location.search}${location.hash}`;
-    const loginPath = target && target !== '/' && !target.startsWith(ROUTES.LOGIN)
-      ? `${ROUTES.LOGIN}?redirect=${encodeURIComponent(target)}`
-      : ROUTES.LOGIN;
+    const loginPath =
+      target && target !== '/' && !target.startsWith(ROUTES.LOGIN)
+        ? `${ROUTES.LOGIN}?redirect=${encodeURIComponent(target)}`
+        : ROUTES.LOGIN;
     return <Navigate to={loginPath} replace />;
   }
 
@@ -62,9 +52,10 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
   const routeMeta = { workbenches, requiredPermissions, permissionMode };
   const canAccessCurrent = canAccessBusinessRoute(routeMeta, workbench, hasCapability);
   const alternateWorkbench: Workbench = workbench === 'learn' ? 'manage' : 'learn';
-  const canSwitchToAlternate = !canAccessCurrent
-    && (alternateWorkbench === 'learn' || canAccessManage)
-    && canAccessBusinessRoute(routeMeta, alternateWorkbench, hasCapability);
+  const canSwitchToAlternate =
+    !canAccessCurrent &&
+    (alternateWorkbench === 'learn' || canAccessManage) &&
+    canAccessBusinessRoute(routeMeta, alternateWorkbench, hasCapability);
 
   useEffect(() => {
     if (canSwitchToAlternate) {

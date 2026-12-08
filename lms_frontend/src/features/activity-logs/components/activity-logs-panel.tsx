@@ -1,13 +1,8 @@
 import React, { startTransition, useDeferredValue, useMemo, useState } from 'react';
-import { format } from 'date-fns';
-import {
-  Activity,
-  ShieldAlert,
-  SlidersHorizontal,
-  X,
-} from 'lucide-react';
+import { Activity, ShieldAlert, SlidersHorizontal, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { DateRangePicker } from '@/components/ui/date-picker';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -17,16 +12,21 @@ import { DESKTOP_SEARCH_INPUT_CLASSNAME, SearchInput } from '@/components/ui/sea
 import { PageShell, PageWorkbench } from '@/components/ui/page-shell';
 import { useAuth } from '@/lib/auth';
 import { SegmentedControl } from '@/components/ui/segmented-control';
-import { showApiError } from '@/utils/error-handler';
+import { showApiError } from '@/lib/error-handler';
+import dayjs from '@/lib/dayjs';
 import { cn } from '@/lib/utils';
 import {
   useActivityLogs,
   useBulkDeleteActivityLogs,
-} from '../api/use-activity-logs';
+} from '@/features/activity-logs/api/use-activity-logs';
 import { ActivityLogFeed } from './activity-log-feed';
 import { ActivityLogMemberList } from './activity-log-member-list';
 import { ActivityLogPolicyPanel } from './activity-log-policy-panel';
-import type { ActivityLogItem, ActivityLogMember, ActivityLogType } from '../types';
+import type {
+  ActivityLogItem,
+  ActivityLogMember,
+  ActivityLogType,
+} from '@/features/activity-logs/types';
 import type { DateRange } from 'react-day-picker';
 
 const LOG_TYPE_META = {
@@ -54,8 +54,8 @@ export const ActivityLogsPanel: React.FC = () => {
   const [policyDialogOpen, setPolicyDialogOpen] = useState(false);
 
   const deferredSearch = useDeferredValue(search.trim());
-  const dateFrom = dateRange?.from ? format(dateRange.from, 'yyyy-MM-dd') : undefined;
-  const dateTo = dateRange?.to ? format(dateRange.to, 'yyyy-MM-dd') : undefined;
+  const dateFrom = dateRange?.from ? dayjs(dateRange.from).format('YYYY-MM-DD') : undefined;
+  const dateTo = dateRange?.to ? dayjs(dateRange.to).format('YYYY-MM-DD') : undefined;
 
   const query = useMemo(
     () => ({
@@ -67,32 +67,25 @@ export const ActivityLogsPanel: React.FC = () => {
       dateFrom,
       dateTo,
     }),
-    [activeType, dateFrom, dateTo, deferredSearch, page, pageSize, selectedMemberIds]
+    [activeType, dateFrom, dateTo, deferredSearch, page, pageSize, selectedMemberIds],
   );
 
   const { data, isLoading } = useActivityLogs(query, canViewActivityLogs);
   const bulkDeleteActivityLogs = useBulkDeleteActivityLogs();
-  const members = useMemo<ActivityLogMember[]>(
-    () => data?.members ?? [],
-    [data?.members]
-  );
+  const members = useMemo<ActivityLogMember[]>(() => data?.members ?? [], [data?.members]);
 
-  const normalizedItems = useMemo<ActivityLogItem[]>(
-    () => data?.results ?? [],
-    [data?.results]
-  );
+  const normalizedItems = useMemo<ActivityLogItem[]>(() => data?.results ?? [], [data?.results]);
 
   const selectedMembers = useMemo(
-    () => members
-      .filter(({ user }) => selectedMemberIds.includes(user.id))
-      .map(({ user }) => user),
-    [members, selectedMemberIds]
+    () => members.filter(({ user }) => selectedMemberIds.includes(user.id)).map(({ user }) => user),
+    [members, selectedMemberIds],
   );
   const selectedLogs = useMemo(
     () => normalizedItems.filter((item) => selectedLogIds.includes(item.id)),
-    [normalizedItems, selectedLogIds]
+    [normalizedItems, selectedLogIds],
   );
-  const isAllLogsSelected = normalizedItems.length > 0 && selectedLogIds.length === normalizedItems.length;
+  const isAllLogsSelected =
+    normalizedItems.length > 0 && selectedLogIds.length === normalizedItems.length;
   const hasPartialLogSelection = selectedLogIds.length > 0 && !isAllLogsSelected;
   const isDeleting = bulkDeleteActivityLogs.isPending;
   const hasActiveFilters =
@@ -147,7 +140,7 @@ export const ActivityLogsPanel: React.FC = () => {
   const handleToggleMember = (memberId: number) => {
     startTransition(() => {
       setSelectedMemberIds((cur) =>
-        cur.includes(memberId) ? cur.filter((id) => id !== memberId) : [...cur, memberId]
+        cur.includes(memberId) ? cur.filter((id) => id !== memberId) : [...cur, memberId],
       );
       resetPagingAndSelection();
     });
@@ -155,9 +148,7 @@ export const ActivityLogsPanel: React.FC = () => {
 
   const handleToggleLog = (logId: string) => {
     setSelectedLogIds((current) =>
-      current.includes(logId)
-        ? current.filter((itemId) => itemId !== logId)
-        : [...current, logId]
+      current.includes(logId) ? current.filter((itemId) => itemId !== logId) : [...current, logId],
     );
   };
 
@@ -229,23 +220,27 @@ export const ActivityLogsPanel: React.FC = () => {
             placeholder="搜索日志"
           />
           {hasActiveFilters && (
-            <button
+            <Button
               type="button"
+              variant="outline"
+              size="none"
               onClick={resetFiltersAndSelection}
-              className="h-11 shrink-0 rounded-xl border border-border/60 bg-background px-3.5 text-[13px] text-text-muted transition-colors hover:border-primary-200 hover:bg-primary-50/40 hover:text-foreground"
+              className="h-11 shrink-0 rounded-xl border border-border/60 bg-background px-3.5 text-[13px] font-normal text-text-muted shadow-none transition-colors hover:border-primary-200 hover:bg-primary-50/40 hover:text-foreground"
             >
               清空
-            </button>
+            </Button>
           )}
           {canUpdatePolicies && (
-            <button
+            <Button
               type="button"
+              variant="outline"
+              size="none"
               onClick={() => setPolicyDialogOpen(true)}
-              className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-xl border border-border/60 bg-background px-3.5 text-[13px] font-medium text-foreground transition-colors hover:border-primary-200 hover:bg-primary-50/40"
+              className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-xl border border-border/60 bg-background px-3.5 text-[13px] font-medium text-foreground shadow-none transition-colors hover:border-primary-200 hover:bg-primary-50/40"
             >
               <SlidersHorizontal className="h-3.5 w-3.5 text-text-muted" />
               日志策略
-            </button>
+            </Button>
           )}
         </div>
 
@@ -302,7 +297,13 @@ export const ActivityLogsPanel: React.FC = () => {
                   <div className="flex h-14 flex-wrap items-center gap-3">
                     <label className="inline-flex cursor-pointer select-none items-center gap-2 text-[12px] font-medium text-foreground">
                       <Checkbox
-                        checked={isAllLogsSelected ? true : hasPartialLogSelection ? 'indeterminate' : false}
+                        checked={
+                          isAllLogsSelected
+                            ? true
+                            : hasPartialLogSelection
+                              ? 'indeterminate'
+                              : false
+                        }
                         onCheckedChange={handleToggleAllLogs}
                         disabled={isDeleting}
                       />
@@ -320,7 +321,7 @@ export const ActivityLogsPanel: React.FC = () => {
                         'inline-flex h-8 items-center rounded-lg border px-3 text-[12px] font-medium transition-colors',
                         selectedLogIds.length > 0 && !isDeleting
                           ? 'border-destructive/20 bg-error-50 text-destructive hover:bg-error-100'
-                          : 'cursor-not-allowed border-border/60 bg-background text-text-muted opacity-60'
+                          : 'cursor-not-allowed border-border/60 bg-background text-text-muted opacity-60',
                       )}
                     >
                       删除选中
@@ -384,7 +385,9 @@ export const ActivityLogsPanel: React.FC = () => {
         <Dialog open={policyDialogOpen} onOpenChange={setPolicyDialogOpen}>
           <DialogContent className="flex max-h-[85vh] w-[95vw] max-w-3xl flex-col gap-0 overflow-hidden bg-[#F6F8FC] p-0">
             <DialogHeader className="shrink-0 border-b border-border/60 bg-white px-6 py-4">
-              <DialogTitle className="text-base font-semibold text-foreground">日志策略</DialogTitle>
+              <DialogTitle className="text-base font-semibold text-foreground">
+                日志策略
+              </DialogTitle>
             </DialogHeader>
             <ScrollContainer className="min-h-0 flex-1 overflow-y-auto p-5">
               <ActivityLogPolicyPanel />

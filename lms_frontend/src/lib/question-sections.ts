@@ -26,22 +26,20 @@ export const buildQuestionSections = <T>(
 ): QuestionSection<T>[] => {
   let runningNumber = 1;
 
-  return QUESTION_SECTION_ORDER
-    .map((type) => {
-      const entries = items
-        .filter((item) => getQuestionType(item) === type)
-        .map((item) => ({
-          item,
-          number: runningNumber++,
-        }));
+  return QUESTION_SECTION_ORDER.map((type) => {
+    const entries = items
+      .filter((item) => getQuestionType(item) === type)
+      .map((item) => ({
+        item,
+        number: runningNumber++,
+      }));
 
-      return entries.length > 0
-        ? {
+    return entries.length > 0
+      ? {
           type,
           label: QUESTION_TYPE_CONFIG[type].fullLabel,
           entries,
         }
-        : null;
-    })
-    .filter((section): section is QuestionSection<T> => section !== null);
+      : null;
+  }).filter((section): section is QuestionSection<T> => section !== null);
 };

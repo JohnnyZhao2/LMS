@@ -1,582 +1,311 @@
 /* ============================================
-   全局主题变量 - 固定单主题
+   全局设计基线 - 现代轻层次企业风
+   登录页局部品牌色通过 .auth-page-scope 独立隔离
    ============================================ */
 
-@import "tailwindcss";
-@plugin "@tailwindcss/typography";
+@import 'tailwindcss';
 
-/* ============================================
-   Scrollbar - Global Subtle
-   ============================================ */
-@supports not selector(::-webkit-scrollbar) {
-    *,
-    .scrollbar-subtle {
-        scrollbar-width: thin;
-        scrollbar-color: var(--theme-border) transparent;
-    }
-}
-
-*::-webkit-scrollbar,
-.scrollbar-subtle::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
-}
-
-*::-webkit-scrollbar-button,
-.scrollbar-subtle::-webkit-scrollbar-button {
-    display: none;
-    width: 0;
-    height: 0;
-}
-
-*::-webkit-scrollbar-track,
-.scrollbar-subtle::-webkit-scrollbar-track {
-    background: transparent;
-}
-
-*::-webkit-scrollbar-thumb,
-.scrollbar-subtle::-webkit-scrollbar-thumb {
-    background-color: var(--theme-border);
-    border-radius: 999px;
-}
-
-*::-webkit-scrollbar-thumb:hover,
-.scrollbar-subtle::-webkit-scrollbar-thumb:hover {
-    background-color: var(--theme-muted-hover);
-}
-
-.scrollbar-hidden {
-    scrollbar-width: none;
-    -ms-overflow-style: none;
-}
-
-.scrollbar-hidden::-webkit-scrollbar {
-    display: none;
-}
-
-/* ============================================
-   Tailwind CSS v4 Theme Configuration
-   使用 @theme 注册 CSS 变量供 Tailwind 使用
-   ============================================ */
 @theme {
-    /* Typography - 动态引用主题字体 */
-    --font-sans: var(--theme-font-sans);
-    --font-heading: var(--theme-font-heading);
+  /* 字体与圆角 */
+  --font-sans:
+    'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', 'Segoe UI Variable Text', 'Segoe UI',
+    'Hiragino Sans GB', 'Noto Sans CJK SC', 'Noto Sans SC', system-ui, sans-serif;
+  --font-heading:
+    'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', 'Segoe UI Variable Text', 'Segoe UI',
+    'Hiragino Sans GB', 'Noto Sans CJK SC', 'Noto Sans SC', system-ui, sans-serif;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
 
-    /* Radii - 动态引用主题圆角 */
-    --radius-sm: var(--theme-radius-sm);
-    --radius-md: var(--theme-radius-md);
-    --radius-lg: var(--theme-radius-lg);
-    --radius-xl: var(--theme-radius-xl);
+  /* 轻层次阴影 */
+  --shadow-surface: 0 2px 10px rgba(15, 23, 42, 0.04);
+  --shadow-elevated: 0 8px 24px rgba(15, 23, 42, 0.08);
+  --shadow-dialog: 0 20px 48px rgba(15, 23, 42, 0.14);
 
-    /* 语义化颜色 - 引用 CSS 变量 */
-    --color-background: var(--theme-background);
-    --color-foreground: var(--theme-foreground);
-    --color-card: #ffffff;
-    --color-card-foreground: var(--theme-foreground);
-    --color-primary: var(--theme-primary);
-    --color-primary-hover: var(--theme-primary-hover);
-    --color-secondary: var(--theme-secondary);
-    --color-secondary-hover: var(--theme-secondary-hover);
-    --color-accent: var(--theme-accent);
-    --color-muted: var(--theme-muted);
-    --color-muted-hover: var(--theme-muted-hover);
-    --color-border: var(--theme-border);
-    --color-text-muted: var(--theme-text-muted);
-    --color-destructive: var(--theme-destructive);
-    --color-warning: var(--theme-warning);
-    --color-interaction-border: var(--theme-interaction-border);
-    --color-interaction-surface: var(--theme-interaction-surface);
-    --color-interaction-surface-strong: var(--theme-interaction-surface-strong);
+  /* 核心语义色 - Trust Blue */
+  --color-canvas: #f6f8fc;
+  --color-background: #ffffff;
+  --color-foreground: #1e293b;
+  --color-card: #ffffff;
+  --color-primary: #2563eb;
+  --color-primary-hover: #1d4ed8;
+  --color-secondary: #10b981;
+  --color-muted: #f1f5f9;
+  --color-muted-hover: #e2e8f0;
+  --color-border: #e2e8f0;
+  --color-text-muted: #64748b;
+  --color-destructive: #ef4444;
+  --color-warning: #f59e0b;
+  --color-interaction-border: #bfdbfe;
+  --color-interaction-surface: rgba(239, 246, 255, 0.4);
+  --color-interaction-surface-strong: rgba(239, 246, 255, 0.72);
 
-    /* 色阶 - 用于渐变和细微变化 */
-    --color-primary-50: var(--theme-primary-50);
-    --color-primary-100: var(--theme-primary-100);
-    --color-primary-200: var(--theme-primary-200);
-    --color-primary-300: var(--theme-primary-300);
-    --color-primary-400: var(--theme-primary-400);
-    --color-primary-500: var(--theme-primary-500);
-    --color-primary-600: var(--theme-primary-600);
-    --color-primary-700: var(--theme-primary-700);
+  /* Primary / Secondary / Warning / Destructive / Gray 色阶 */
+  --color-primary-50: #eff6ff;
+  --color-primary-100: #dbeafe;
+  --color-primary-200: #bfdbfe;
+  --color-primary-300: #93c5fd;
+  --color-primary-500: #3b82f6;
+  --color-primary-600: #2563eb;
+  --color-primary-700: #1d4ed8;
 
-    --color-secondary-50: var(--theme-secondary-50);
-    --color-secondary-100: var(--theme-secondary-100);
-    --color-secondary-200: var(--theme-secondary-200);
-    --color-secondary-300: var(--theme-secondary-300);
-    --color-secondary-400: var(--theme-secondary-400);
-    --color-secondary-500: var(--theme-secondary-500);
-    --color-secondary-600: var(--theme-secondary-600);
-    --color-secondary-700: var(--theme-secondary-700);
-    --color-secondary-900: var(--theme-secondary-900);
+  --color-secondary-50: #ecfdf5;
+  --color-secondary-100: #d1fae5;
+  --color-secondary-200: #a7f3d0;
+  --color-secondary-300: #6ee7b7;
+  --color-secondary-400: #34d399;
+  --color-secondary-500: #10b981;
+  --color-secondary-600: #059669;
+  --color-secondary-700: #047857;
+  --color-secondary-900: #064e3b;
 
-    --color-warning-50: var(--theme-warning-50);
-    --color-warning-100: var(--theme-warning-100);
-    --color-warning-200: var(--theme-warning-200);
-    --color-warning-300: var(--theme-warning-300);
-    --color-warning-400: var(--theme-warning-400);
-    --color-warning-500: var(--theme-warning-500);
-    --color-warning-600: var(--theme-warning-600);
-    --color-warning-700: var(--theme-warning-700);
-    --color-warning-800: var(--theme-warning-800);
-    --color-warning-900: var(--theme-warning-900);
+  --color-warning-50: #fffbeb;
+  --color-warning-100: #fef3c7;
+  --color-warning-200: #fde68a;
+  --color-warning-300: #fcd34d;
+  --color-warning-500: #f59e0b;
+  --color-warning-600: #d97706;
+  --color-warning-700: #b45309;
+  --color-warning-900: #78350f;
 
-    --color-destructive-50: var(--theme-destructive-50);
-    --color-destructive-100: var(--theme-destructive-100);
-    --color-destructive-200: var(--theme-destructive-200);
-    --color-destructive-300: var(--theme-destructive-300);
-    --color-destructive-500: var(--theme-destructive-500);
-    --color-destructive-600: var(--theme-destructive-600);
-    --color-destructive-700: var(--theme-destructive-700);
-    --color-destructive-900: var(--theme-destructive-900);
+  --color-destructive-50: #fef2f2;
+  --color-destructive-100: #fee2e2;
+  --color-destructive-200: #fecaca;
+  --color-destructive-300: #fca5a5;
+  --color-destructive-500: #ef4444;
+  --color-destructive-600: #dc2626;
+  --color-destructive-700: #b91c1c;
+  --color-destructive-900: #7f1d1d;
 
-    --color-gray-200: var(--theme-gray-200);
-    --color-gray-300: var(--theme-gray-300);
-    --color-gray-400: var(--theme-gray-400);
-    --color-gray-900: var(--theme-gray-900);
+  --color-gray-200: #e2e8f0;
+  --color-gray-300: #cbd5e1;
+  --color-gray-400: #94a3b8;
+  --color-gray-900: #0f172a;
 
-    /* 别名 */
-    --color-success-50: var(--theme-secondary-50);
-    --color-success-100: var(--theme-secondary-100);
-    --color-success-300: var(--theme-secondary-300);
-    --color-success-500: var(--theme-secondary-500);
-    --color-success-600: var(--theme-secondary-600);
-    --color-success-700: var(--theme-secondary-700);
-
-    --color-error-50: var(--theme-destructive-50);
-    --color-error-100: var(--theme-destructive-100);
-    --color-error-500: var(--theme-destructive-500);
-    --color-error-600: var(--theme-destructive-600);
-    --color-error-700: var(--theme-destructive-700);
+  /* 状态别名 */
+  --color-success-50: #ecfdf5;
+  --color-success-100: #d1fae5;
+  --color-success-600: #059669;
+  --color-error-50: #fef2f2;
+  --color-error-100: #fee2e2;
+  --color-error-500: #ef4444;
+  --color-error-600: #dc2626;
 }
 
-/* ============================================
-   全局默认主题
-   ============================================ */
 :root {
-    /* 噪点纹理 - 本地 SVG data URL */
-    --noise-texture: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-
-    /* 字体 */
-    --theme-font-sans: "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", "Segoe UI Variable Text", "Segoe UI", "Hiragino Sans GB", "Noto Sans CJK SC", "Noto Sans SC", system-ui, sans-serif;
-    --theme-font-heading: "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", "Segoe UI Variable Text", "Segoe UI", "Hiragino Sans GB", "Noto Sans CJK SC", "Noto Sans SC", system-ui, sans-serif;
-
-    /* 圆角 - 扁平风格使用较小圆角 */
-    --theme-radius-sm: 4px;
-    --theme-radius-md: 6px;
-    --theme-radius-lg: 7px;
-    --theme-radius-xl: 12px;
-
-    /* 主色调 - Trust Blue */
-    --theme-background: #FFFFFF;
-    /* 白色背景，卡片/面板使用 */
-    --theme-foreground: #1E293B;
-    --theme-primary: #2563EB;
-    --theme-primary-hover: #1D4ED8;
-    --theme-secondary: #10B981;
-    --theme-secondary-hover: #059669;
-    --theme-accent: #F97316;
-    --theme-muted: #F1F5F9;
-    --theme-muted-hover: #E2E8F0;
-    --theme-border: #E2E8F0;
-    --theme-text-muted: #64748B;
-    --theme-destructive: #EF4444;
-    --theme-warning: #F59E0B;
-    --theme-interaction-border: #BFDBFE;
-    --theme-interaction-surface: rgba(239, 246, 255, 0.4);
-    --theme-interaction-surface-strong: rgba(239, 246, 255, 0.72);
-    --theme-interaction-outline: rgba(147, 197, 253, 0.55);
-
-    /* Primary 色阶 (Blue) */
-    --theme-primary-50: #EFF6FF;
-    --theme-primary-100: #DBEAFE;
-    --theme-primary-200: #BFDBFE;
-    --theme-primary-300: #93C5FD;
-    --theme-primary-400: #60A5FA;
-    --theme-primary-500: #3B82F6;
-    --theme-primary-600: #2563EB;
-    --theme-primary-700: #1D4ED8;
-
-    /* Secondary 色阶 (Emerald) */
-    --theme-secondary-50: #ECFDF5;
-    --theme-secondary-100: #D1FAE5;
-    --theme-secondary-200: #A7F3D0;
-    --theme-secondary-300: #6EE7B7;
-    --theme-secondary-400: #34D399;
-    --theme-secondary-500: #10B981;
-    --theme-secondary-600: #059669;
-    --theme-secondary-700: #047857;
-    --theme-secondary-900: #064E3B;
-
-    /* Warning 色阶 */
-    --theme-warning-50: #FFFBEB;
-    --theme-warning-100: #FEF3C7;
-    --theme-warning-200: #FDE68A;
-    --theme-warning-300: #FCD34D;
-    --theme-warning-400: #FBBF24;
-    --theme-warning-500: #F59E0B;
-    --theme-warning-600: #D97706;
-    --theme-warning-700: #B45309;
-    --theme-warning-800: #92400E;
-    --theme-warning-900: #78350F;
-
-    /* Destructive 色阶 */
-    --theme-destructive-50: #FEF2F2;
-    --theme-destructive-100: #FEE2E2;
-    --theme-destructive-200: #FECACA;
-    --theme-destructive-300: #FCA5A5;
-    --theme-destructive-500: #EF4444;
-    --theme-destructive-600: #DC2626;
-    --theme-destructive-700: #B91C1C;
-    --theme-destructive-900: #7F1D1D;
-
-    /* Gray 色阶 */
-    --theme-gray-200: #E2E8F0;
-    --theme-gray-300: #CBD5E1;
-    --theme-gray-400: #94A3B8;
-    --theme-gray-900: #0F172A;
-
-    --theme-transition: 150ms ease;
+  --noise-texture: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --theme-primary: var(--color-primary);
+  --theme-font-heading: var(--font-heading);
+  --theme-interaction-outline: rgba(147, 197, 253, 0.55);
 }
 
-/* ============================================
-   🔒 Auth Page Specific Theme Scope
-   登录页局部配色覆盖
-   ============================================ */
+/* 登录页局部书院红主题（严格限定在 .auth-page-scope 内） */
 .auth-page-scope {
-    /* 登录页主色单独收敛为书院红 */
-    --theme-primary: #C41230;
-    --theme-primary-hover: #A30F28;
-    --theme-primary-50: #FEF2F4;
-    --theme-primary-100: #FDE6E9;
-    --theme-primary-200: #FACDD4;
-    --theme-primary-300: #F5A3B0;
-    --theme-primary-400: #ED6B80;
-    --theme-primary-500: #E03E56;
-    --theme-primary-600: #C41230;
-    --theme-primary-700: #A30F28;
-    --color-primary: var(--theme-primary);
-    --color-primary-hover: var(--theme-primary-hover);
-    --color-primary-50: var(--theme-primary-50);
-    --color-primary-100: var(--theme-primary-100);
-    --color-primary-200: var(--theme-primary-200);
-    --color-primary-300: var(--theme-primary-300);
-    --color-primary-400: var(--theme-primary-400);
-    --color-primary-500: var(--theme-primary-500);
-    --color-primary-600: var(--theme-primary-600);
-    --color-primary-700: var(--theme-primary-700);
-
-    /* 强制重写背景色为书院米白 */
-    --theme-background: #FFFBF5;
-    --theme-foreground: #1A1A1A;
-    --theme-muted: #F5F0E8;
-    --theme-border: #E8DFD0;
-
-    /* 强制重写圆角为书院方正风格 */
-    --theme-radius-sm: 2px;
-    --theme-radius-md: 4px;
-    --theme-radius-lg: 6px;
-    --theme-radius-xl: 8px;
-
-    /* 强制重写字体 */
-    --theme-font-sans: "Microsoft YaHei", "Microsoft YaHei UI", "Segoe UI Variable Text", "Segoe UI", "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif;
-    --theme-font-heading: "Microsoft YaHei", "Microsoft YaHei UI", "Segoe UI Variable Text", "Segoe UI", "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif;
+  --color-primary: #c41230;
+  --color-primary-hover: #a30f28;
+  --color-background: #fffbf5;
+  --color-foreground: #1a1a1a;
+  --color-muted: #f5f0e8;
+  --color-border: #e8dfd0;
+  --radius-sm: 2px;
+  --radius-md: 4px;
+  --radius-lg: 6px;
+  --radius-xl: 8px;
+  --font-sans:
+    'Microsoft YaHei', 'Microsoft YaHei UI', 'Segoe UI Variable Text', 'Segoe UI', 'PingFang SC',
+    'Hiragino Sans GB', system-ui, sans-serif;
+  --font-heading: var(--font-sans);
+  --theme-primary: var(--color-primary);
 }
 
 .auth-page-scope .theme-button {
-    border-radius: 2px;
-    letter-spacing: 0.1em;
+  border-radius: 2px;
+  letter-spacing: 0.1em;
 }
 
-/* ============================================
-   Global Reset & Typography
-   ============================================ */
+/* Scrollbar */
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-border) transparent;
+  }
+}
+
+*::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+*::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+*::-webkit-scrollbar-thumb {
+  background-color: var(--color-border);
+  border-radius: 999px;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background-color: var(--color-muted-hover);
+}
+
+.scrollbar-hidden {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.scrollbar-hidden::-webkit-scrollbar {
+  display: none;
+}
+
 @layer base {
-    button:not(:disabled),
-    [role="button"]:not([aria-disabled="true"]) {
-        cursor: pointer;
-    }
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']) {
+    cursor: pointer;
+  }
+  button:disabled,
+  [role='button'][aria-disabled='true'] {
+    cursor: not-allowed;
+  }
 
-    button:disabled,
-    [role="button"][aria-disabled="true"] {
-        cursor: not-allowed;
-    }
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  html {
+    scroll-behavior: smooth;
+    overflow-y: auto;
+  }
 
-    body {
-        @apply bg-background text-foreground antialiased;
-        font-family: var(--theme-font-sans);
-        font-kerning: normal;
-        font-optical-sizing: auto;
-        text-rendering: optimizeLegibility;
-        text-size-adjust: 100%;
-        -webkit-text-size-adjust: 100%;
-        -webkit-font-smoothing: antialiased;
-        -moz-osx-font-smoothing: grayscale;
-        font-synthesis: none;
-        font-synthesis-weight: none;
-        overflow-x: hidden;
-        transition: background-color var(--theme-transition), color var(--theme-transition);
-        background-color: #F6F8FC;
-    }
+  body {
+    @apply bg-canvas text-foreground antialiased;
+    font-family: var(--font-sans);
+    font-kerning: normal;
+    font-optical-sizing: auto;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    font-synthesis: none;
+    overflow-x: hidden;
+    transition:
+      background-color 150ms ease,
+      color 150ms ease;
+  }
 
-    html,
-    body,
-    #root {
-        height: 100%;
-    }
-
-    h1,
-    h2,
-    h3,
-    h4,
-    h5,
-    h6 {
-        font-family: var(--theme-font-heading);
-        @apply font-bold tracking-tight text-foreground;
-        letter-spacing: -0.02em;
-    }
-
-    /* Smooth Scrolling */
-    html {
-        scroll-behavior: smooth;
-        overflow-y: auto;
-    }
-
-    /*
-     * 修复 Radix/RemoveScroll 弹层打开时页面横向位移。
-     */
-    html[data-scroll-locked],
-    html.with-scroll-bars-hidden,
-    body[data-scroll-locked],
-    body.with-scroll-bars-hidden {
-        --removed-body-scroll-bar-size: 0px !important;
-        padding-right: 0 !important;
-        margin-right: 0 !important;
-    }
-
-    /* Global Selection Color */
-    ::selection {
-        @apply bg-primary text-white;
-    }
-}
-
-/* ============================================
-   通用组件样式钩子
-   ============================================ */
-.theme-card {
-    @apply bg-background border border-border;
-    box-shadow: none;
-}
-
-.theme-button {
-    @apply transition-colors duration-150;
-}
-
-/* ============================================
-   Utilities
-   ============================================ */
-@layer utilities {
-    /* Entrance Animations */
-    .animate-fadeInUp {
-        animation: fadeInUp 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
-    }
-
-    .soft-press {
-        transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
-    }
-
-    .soft-press:active {
-        transform: scale(0.96);
-    }
-
-    @keyframes fadeInUp {
-        from {
-            opacity: 0;
-            transform: translateY(20px) scale(0.95);
-        }
-
-        to {
-            opacity: 1;
-            transform: translateY(0) scale(1);
-        }
-    }
-
-    /* Respect Reduced Motion */
-    @media (prefers-reduced-motion: reduce) {
-
-        .animate-fadeInUp,
-        .soft-press {
-            animation: none !important;
-            transition: none !important;
-            transform: none !important;
-        }
-
-        .animate-fadeInUp {
-            opacity: 1 !important;
-        }
-    }
-
-}
-
-/* ============================================
-   MyMind 风格动画效果
-   ============================================ */
-@keyframes mymind-appear {
-    from {
-        opacity: 0;
-        transform: translateY(6px);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
-
-.card-rich h1,
-.card-rich h2,
-.card-rich h3,
-.card-rich h4,
-.card-rich h5,
-.card-rich h6 {
-    font-family: inherit;
-    margin: 0 0 7px;
-    font-weight: 600;
-    color: #111;
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: var(--font-heading);
+    @apply font-bold tracking-tight text-foreground;
     letter-spacing: -0.02em;
-    line-height: 1.3;
+  }
+
+  /* 修复 Radix/RemoveScroll 弹层打开时页面横向位移 */
+  html[data-scroll-locked],
+  html.with-scroll-bars-hidden,
+  body[data-scroll-locked],
+  body.with-scroll-bars-hidden {
+    --removed-body-scroll-bar-size: 0px !important;
+    padding-right: 0 !important;
+    margin-right: 0 !important;
+  }
+
+  ::selection {
+    @apply bg-primary text-white;
+  }
 }
 
-.card-rich h1,
-.card-rich h2 {
-    font-size: 14.5px;
+@layer components {
+  .theme-card {
+    @apply bg-card border border-border/80;
+    box-shadow: var(--shadow-surface);
+  }
+
+  .theme-button {
+    @apply transition-colors duration-150;
+  }
 }
 
-.card-rich--short h1,
-.card-rich--short h2 {
-    font-size: 18px;
-    line-height: 1.4;
+@layer utilities {
+  .soft-press {
+    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .soft-press:active {
+    transform: scale(0.96);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .soft-press {
+      animation: none !important;
+      transition: none !important;
+      transform: none !important;
+    }
+  }
 }
 
-.card-rich h3,
-.card-rich h4,
-.card-rich h5,
-.card-rich h6 {
-    margin: 9px 0 4px;
-    font-size: 12.5px;
-    color: #444;
-    letter-spacing: -0.01em;
+/* 通用表面入场、抽屉与弹窗过渡 */
+@keyframes surface-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
-.card-rich p,
-.card-rich li {
-    font-family: inherit;
-    font-size: 13px;
-    line-height: 1.65;
-    color: #444;
-    margin: 0 0 6px;
-    letter-spacing: -0.005em;
-}
-
-.card-rich--short p {
-    font-size: 17px;
-    line-height: 1.5;
-    color: #2f2f2f;
-    letter-spacing: -0.015em;
-}
-
-.card-rich p:last-child {
-    margin-bottom: 0;
-}
-
-.card-rich ul,
-.card-rich ol {
-    padding-left: 16px;
-    margin: 4px 0 6px;
-}
-
-.card-rich li {
-    font-size: 12.5px;
-    line-height: 1.6;
-    color: #555;
-    margin-bottom: 2px;
-}
-
-.card-rich--short li {
-    font-size: 17px;
-    line-height: 1.5;
-    color: #2f2f2f;
-    letter-spacing: -0.015em;
-    margin-bottom: 4px;
-}
-
-.card-rich strong {
-    font-weight: 600;
-    color: #222;
-}
-
-.card-rich br {
-    display: block;
-    content: "";
-    margin-top: 6px;
-}
-
-.card-rich code {
-    background: #f4f4f2;
-    padding: 1px 5px;
-    border-radius: 4px;
-    font-size: .85em;
-    font-family: monospace;
-    color: #666;
-}
-
-.card-rich pre {
-    background: #f4f4f2;
-    border-radius: 6px;
-    padding: 8px 10px;
-    font-size: 11.5px;
-    margin: 6px 0;
-    overflow-x: auto;
-    line-height: 1.5;
-}
-
-/* ============================================
-   Right Drawer Transitions
-   ============================================ */
 @keyframes drawerSlideInRight {
-    from {
-        transform: translate3d(100%, 0, 0);
-        opacity: 0.92;
-    }
-    to {
-        transform: translate3d(0, 0, 0);
-        opacity: 1;
-    }
+  from {
+    transform: translate3d(100%, 0, 0);
+    opacity: 0.92;
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+  }
 }
 
 @keyframes drawerSlideOutRight {
-    from {
-        transform: translate3d(0, 0, 0);
-        opacity: 1;
-    }
-    to {
-        transform: translate3d(100%, 0, 0);
-        opacity: 0.92;
-    }
+  from {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+  }
+  to {
+    transform: translate3d(100%, 0, 0);
+    opacity: 0.92;
+  }
 }
 
 .drawer-content-right[data-state='open'] {
-    animation: drawerSlideInRight 260ms cubic-bezier(0.16, 1, 0.3, 1);
+  animation: drawerSlideInRight 260ms cubic-bezier(0.16, 1, 0.3, 1);
 }
-
 .drawer-content-right[data-state='closed'] {
-    animation: drawerSlideOutRight 200ms cubic-bezier(0.4, 0, 1, 1);
+  animation: drawerSlideOutRight 200ms cubic-bezier(0.4, 0, 1, 1);
 }
 
 @keyframes modalFadeIn {
-    from { opacity: 0; }
-    to { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 @keyframes modalPopIn {
-    from { opacity: 0; transform: scale(0.96); }
-    to { opacity: 1; transform: scale(1); }
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
 }

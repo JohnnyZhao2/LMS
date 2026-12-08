@@ -5,7 +5,7 @@ import {
   normalizeQuestionScore,
   type EditableQuestionItem,
 } from '@/lib/question-editor';
-import type { QuizCreateRequest, QuizQuestion } from '@/types/quiz';
+import type { QuizCreateRequest, QuizQuestion } from '@/features/quizzes/types';
 
 export const buildQuizEditableItem = (quizQuestion: QuizQuestion): EditableQuestionItem => ({
   key: `quiz_question_${quizQuestion.id}`,
@@ -33,7 +33,7 @@ export const buildQuizEditableItem = (quizQuestion: QuizQuestion): EditableQuest
 });
 
 export const buildQuizQuestionChanges = (item: EditableQuestionItem) =>
-  item.sourceQuestionId ?? item.questionId
+  (item.sourceQuestionId ?? item.questionId)
     ? buildQuestionPatchPayload(item.original ?? {}, buildQuestionCreatePayload(item))
     : {};
 
@@ -42,10 +42,7 @@ export interface QuizDraftValidationParams {
   items: EditableQuestionItem[];
 }
 
-export const validateQuizDraft = ({
-  title,
-  items,
-}: QuizDraftValidationParams): string | null => {
+export const validateQuizDraft = ({ title, items }: QuizDraftValidationParams): string | null => {
   if (!title.trim()) return '请输入试卷名称';
   if (items.length === 0) return '请添加题目';
 
@@ -70,7 +67,9 @@ export const buildQuizSubmitPayload = ({
       source_question_id: questionId ?? null,
       score: normalizeQuestionScore(item.score),
       ...(questionId
-        ? (Object.keys(changes).length ? { question_changes: changes } : {})
+        ? Object.keys(changes).length
+          ? { question_changes: changes }
+          : {}
         : buildQuestionCreatePayload(item)),
     };
   }),

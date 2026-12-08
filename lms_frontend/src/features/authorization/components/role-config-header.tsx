@@ -1,7 +1,13 @@
 import { Database } from 'lucide-react';
 import { toast } from 'sonner';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { DATA_SCOPE_LABELS, DATA_SCOPE_OPTIONS } from '@/config/authorization';
 import type { RoleItem, UpdateRolePayload } from '@/features/authorization/types';
 import type { DataScope, Department } from '@/types/common';
@@ -30,12 +36,18 @@ export const RoleScopeFields: React.FC<RoleScopeFieldsProps> = ({
   const isInline = variant === 'inline';
 
   const selectNode = (
-    <Select value={scope} onValueChange={(value) => onScopeChange(value as DataScope)} disabled={scopeDisabled}>
+    <Select
+      value={scope}
+      onValueChange={(value) => onScopeChange(value as DataScope)}
+      disabled={scopeDisabled}
+    >
       <SelectTrigger
         {...(isInline ? { title: '数据范围', 'aria-label': '数据范围' } : {})}
-        className={isInline
-          ? 'h-7 w-auto gap-1.5 rounded-lg border-border/70 bg-slate-50/70 px-2.5 text-left text-xs shadow-none hover:bg-slate-100/70'
-          : 'h-10 rounded-lg text-left text-sm [&>span]:text-left'}
+        className={
+          isInline
+            ? 'h-7 w-auto gap-1.5 rounded-lg border-border/70 bg-slate-50/70 px-2.5 text-left text-xs shadow-none hover:bg-slate-100/70'
+            : 'h-10 rounded-lg text-left text-sm [&>span]:text-left'
+        }
       >
         {isInline ? (
           <div className="flex items-center gap-1.5">
@@ -48,7 +60,11 @@ export const RoleScopeFields: React.FC<RoleScopeFieldsProps> = ({
       </SelectTrigger>
       <SelectContent>
         {DATA_SCOPE_OPTIONS.map((option) => (
-          <SelectItem key={option.value} value={option.value} className={isInline ? 'text-xs' : undefined}>
+          <SelectItem
+            key={option.value}
+            value={option.value}
+            className={isInline ? 'text-xs' : undefined}
+          >
             {option.label}
           </SelectItem>
         ))}
@@ -56,31 +72,40 @@ export const RoleScopeFields: React.FC<RoleScopeFieldsProps> = ({
     </Select>
   );
 
-  const departmentsNode = scope === 'CUSTOM_DEPT' ? (
-    <div className={isInline ? 'inline-flex h-7 items-center gap-2.5 rounded-lg border border-border/70 bg-slate-50/70 px-2.5' : 'flex flex-wrap gap-3'}>
-      {departments.map((department) => (
-        <label
-          key={department.id}
-          className={isInline
-            ? 'inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-slate-700'
-            : 'inline-flex cursor-pointer items-center gap-2 text-sm text-foreground'}
-        >
-          <Checkbox
-            checked={departmentIds.includes(department.id)}
-            disabled={departmentsDisabled}
-            onCheckedChange={(checked) => {
-              onDepartmentIdsChange(
-                checked === true
-                  ? Array.from(new Set([...departmentIds, department.id]))
-                  : departmentIds.filter((id) => id !== department.id),
-              );
-            }}
-          />
-          <span>{department.name}</span>
-        </label>
-      ))}
-    </div>
-  ) : null;
+  const departmentsNode =
+    scope === 'CUSTOM_DEPT' ? (
+      <div
+        className={
+          isInline
+            ? 'inline-flex h-7 items-center gap-2.5 rounded-lg border border-border/70 bg-slate-50/70 px-2.5'
+            : 'flex flex-wrap gap-3'
+        }
+      >
+        {departments.map((department) => (
+          <label
+            key={department.id}
+            className={
+              isInline
+                ? 'inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-slate-700'
+                : 'inline-flex cursor-pointer items-center gap-2 text-sm text-foreground'
+            }
+          >
+            <Checkbox
+              checked={departmentIds.includes(department.id)}
+              disabled={departmentsDisabled}
+              onCheckedChange={(checked) => {
+                onDepartmentIdsChange(
+                  checked === true
+                    ? Array.from(new Set([...departmentIds, department.id]))
+                    : departmentIds.filter((id) => id !== department.id),
+                );
+              }}
+            />
+            <span>{department.name}</span>
+          </label>
+        ))}
+      </div>
+    ) : null;
 
   if (isInline) {
     return (
@@ -130,7 +155,12 @@ export const RoleConfigHeader: React.FC<RoleConfigHeaderProps> = ({
       patchRole({ data_scope: nextScope, department_ids: [] });
       return;
     }
-    const nextDeptIds = role.department_ids.length > 0 ? role.department_ids : (departments[0] ? [departments[0].id] : []);
+    const nextDeptIds =
+      role.department_ids.length > 0
+        ? role.department_ids
+        : departments[0]
+          ? [departments[0].id]
+          : [];
     if (nextDeptIds.length === 0) {
       toast.warning('暂无可选部门');
       return;
@@ -149,9 +179,13 @@ export const RoleConfigHeader: React.FC<RoleConfigHeaderProps> = ({
   return (
     <div className="flex min-h-14 shrink-0 flex-wrap items-center gap-3 border-b border-border/60 px-5 py-2.5">
       <div className="flex min-w-0 items-center gap-2">
-        <h2 className="truncate text-base font-semibold tracking-[-0.01em] text-foreground">{role.name}</h2>
+        <h2 className="truncate text-base font-semibold tracking-[-0.01em] text-foreground">
+          {role.name}
+        </h2>
         {!role.is_active ? (
-          <span className="shrink-0 rounded bg-slate-200/70 px-1.5 py-0.5 text-[10px] font-medium text-text-muted">已停用</span>
+          <span className="shrink-0 rounded bg-slate-200/70 px-1.5 py-0.5 text-[10px] font-medium text-text-muted">
+            已停用
+          </span>
         ) : null}
       </div>
 

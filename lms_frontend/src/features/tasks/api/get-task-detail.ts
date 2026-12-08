@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { apiClient } from '@/lib/api-client';
 import { queryKeys } from '@/lib/query-keys';
-import type { StudentLearningTaskDetail, TaskDetail } from '@/types/task';
+import type { StudentLearningTaskDetail, TaskDetail } from '@/features/tasks/types';
 
 interface UseTaskDetailOptions {
   enabled?: boolean;
@@ -24,7 +24,7 @@ export const useTaskDetail = (id: number, options: UseTaskDetailOptions = {}) =>
  */
 export const useStudentLearningTaskDetail = (
   taskId: number,
-  options: UseTaskDetailOptions = {}
+  options: UseTaskDetailOptions = {},
 ) => {
   const { enabled = true } = options;
   return useQuery({

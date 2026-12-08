@@ -46,7 +46,7 @@ export const CompactNumberInput: React.FC<CompactNumberInputProps> = ({
   max,
   step = mode === 'decimal' ? 0.5 : 1,
 }) => {
-  const decimalPlaces = `${step}`.includes('.') ? `${step}`.split('.')[1]?.length ?? 0 : 0;
+  const decimalPlaces = `${step}`.includes('.') ? (`${step}`.split('.')[1]?.length ?? 0) : 0;
 
   const handleChange = (nextValue: string) => {
     if (!INPUT_PATTERN[mode].test(nextValue)) return;
@@ -73,7 +73,11 @@ export const CompactNumberInput: React.FC<CompactNumberInputProps> = ({
 
     const delta = event.key === 'ArrowUp' ? step : -step;
     const currentValue = value === '' ? (typeof min === 'number' ? min : 0) : Number(value);
-    const safeCurrentValue = Number.isFinite(currentValue) ? currentValue : (typeof min === 'number' ? min : 0);
+    const safeCurrentValue = Number.isFinite(currentValue)
+      ? currentValue
+      : typeof min === 'number'
+        ? min
+        : 0;
     const nextValue = clampNumber(safeCurrentValue + delta);
     onChange(formatNumber(nextValue));
   };
@@ -110,18 +114,18 @@ export const CompactNumberInput: React.FC<CompactNumberInputProps> = ({
           ? 'grid grid-cols-[auto_1px_minmax(0,1fr)] items-center gap-x-2 rounded-md bg-muted px-2.5 py-1'
           : isUnitSegmented
             ? 'grid grid-cols-[minmax(0,3fr)_1px_minmax(0,2fr)] items-center gap-x-2 rounded-md bg-muted px-2.5 py-1'
-          : 'flex items-center gap-2 rounded-md bg-muted px-2.5 py-1',
+            : 'flex items-center gap-2 rounded-md bg-muted px-2.5 py-1',
         className,
         disabled && 'opacity-70',
       )}
     >
       {prefixLabel && (
         <>
-          <span className={cn('text-[11px] font-medium text-foreground/60', prefixClassName)}>{prefixLabel}</span>
+          <span className={cn('text-[11px] font-medium text-foreground/60', prefixClassName)}>
+            {prefixLabel}
+          </span>
           <div className="h-3.5 w-px bg-foreground/20" />
-          <div className="flex min-w-0 items-center justify-center gap-1.5">
-            {valueNode}
-          </div>
+          <div className="flex min-w-0 items-center justify-center gap-1.5">{valueNode}</div>
         </>
       )}
       {!prefixLabel && isUnitSegmented ? (

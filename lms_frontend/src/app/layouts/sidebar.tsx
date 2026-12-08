@@ -1,19 +1,19 @@
-import * as React from 'react'
-import { useNavigate, useLocation } from 'react-router-dom'
-import { ArrowLeftToLine, ArrowRightFromLine, ChevronLeft } from 'lucide-react'
-import { type MenuItem, useRoleMenuSections } from '@/app/navigation/use-role-menu'
-import { resolveActiveMenuKey } from '@/app/route-registry'
-import { WorkspaceUserControls } from '@/app/layouts/workspace-user-controls'
-import { useWorkbench } from '@/hooks/use-workbench'
-import { cn } from '@/lib/utils'
-import { ScrollContainer } from '@/components/ui/scroll-container'
-import { Tooltip } from '@/components/ui/tooltip'
-import { BrandMark } from '@/app/layouts/brand-mark'
+import * as React from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
+import { ArrowLeftToLine, ArrowRightFromLine, ChevronLeft } from 'lucide-react';
+import { type MenuItem, useRoleMenuSections } from '@/app/navigation/use-role-menu';
+import { resolveActiveMenuKey } from '@/app/route-registry';
+import { WorkspaceUserControls } from '@/app/layouts/workspace-user-controls';
+import { useWorkbench } from '@/hooks/use-workbench';
+import { cn } from '@/lib/utils';
+import { ScrollContainer } from '@/components/ui/scroll-container';
+import { Tooltip } from '@/components/ui/tooltip';
+import { BrandMark } from '@/app/layouts/brand-mark';
 
 interface SidebarProps {
-  onClose?: () => void
-  collapsed?: boolean
-  onToggleCollapse?: () => void
+  onClose?: () => void;
+  collapsed?: boolean;
+  onToggleCollapse?: () => void;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
@@ -21,24 +21,24 @@ export const Sidebar: React.FC<SidebarProps> = ({
   collapsed = false,
   onToggleCollapse,
 }) => {
-  const workbench = useWorkbench()
-  const navigate = useNavigate()
-  const location = useLocation()
-  const menuSections = useRoleMenuSections(workbench)
+  const workbench = useWorkbench();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const menuSections = useRoleMenuSections(workbench);
 
   const activeMenuKey = React.useMemo(
     () => resolveActiveMenuKey(location.pathname),
     [location.pathname],
-  )
+  );
 
   const handleNavClick = (path: string) => {
-    navigate(path)
-    onClose?.()
-  }
+    navigate(path);
+    onClose?.();
+  };
 
   const renderMenuIcon = (icon: React.ReactNode, isActive: boolean) => {
     if (!React.isValidElement<{ className?: string }>(icon)) {
-      return icon
+      return icon;
     }
 
     return React.cloneElement(icon, {
@@ -46,11 +46,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
         'h-[18px] w-[18px]',
         isActive ? 'text-slate-950' : 'text-text-muted group-hover:text-slate-800',
       ),
-    })
-  }
+    });
+  };
 
   const renderNavItem = (item: MenuItem) => {
-    const isActive = activeMenuKey === item.key
+    const isActive = activeMenuKey === item.key;
 
     const button = (
       <button
@@ -73,25 +73,34 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <span
             className={cn(
               'min-w-0 flex-1 truncate text-[14px] leading-5 tracking-[-0.015em]',
-              isActive ? 'font-semibold text-slate-950' : 'font-medium text-slate-600 group-hover:text-slate-900',
+              isActive
+                ? 'font-semibold text-slate-950'
+                : 'font-medium text-slate-600 group-hover:text-slate-900',
             )}
           >
             {item.label}
           </span>
         )}
       </button>
-    )
+    );
 
     return collapsed ? (
       <Tooltip key={item.key} title={item.label} side="right" delayDuration={120}>
         {button}
       </Tooltip>
-    ) : button
-  }
+    ) : (
+      button
+    );
+  };
 
   return (
     <aside className="h-full w-full shrink-0">
-      <div className={cn('relative flex h-full flex-col overflow-visible py-5', collapsed ? 'px-3' : 'px-4')}>
+      <div
+        className={cn(
+          'relative flex h-full flex-col overflow-visible py-5',
+          collapsed ? 'px-3' : 'px-4',
+        )}
+      >
         {onClose && (
           <button
             type="button"
@@ -134,9 +143,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       {section.label}
                     </div>
                   )}
-                  {collapsed && index > 0 && (
-                    <div className="mx-2 mb-2 h-px bg-border/60" />
-                  )}
+                  {collapsed && index > 0 && <div className="mx-2 mb-2 h-px bg-border/60" />}
                   <div className="space-y-0.5">
                     {section.items.map((item) => renderNavItem(item))}
                   </div>
@@ -151,5 +158,5 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </div>
       </div>
     </aside>
-  )
-}
+  );
+};

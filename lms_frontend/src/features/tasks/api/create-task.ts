@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/lib/api-client';
 import { invalidateAfterTaskMutation } from '@/lib/cache-invalidation';
-import type { TaskDetail } from '@/types/task';
+import type { TaskDetail } from '@/features/tasks/types';
 
 /**
  * 统一的任务创建请求

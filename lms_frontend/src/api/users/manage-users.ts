@@ -33,10 +33,11 @@ export const useCreateUser = () => {
 
   return useMutation({
     mutationFn: (data: CreateUserRequest) => apiClient.post<UserList>('/users/', data),
-    onSuccess: () => invalidateAfterUserMutation(queryClient, {
-      includeMentors: true,
-      includeAssignableUsers: true,
-    }),
+    onSuccess: () =>
+      invalidateAfterUserMutation(queryClient, {
+        includeMentors: true,
+        includeAssignableUsers: true,
+      }),
   });
 };
 
@@ -46,10 +47,11 @@ export const useUpdateUser = () => {
   return useMutation({
     mutationFn: ({ id, data }: { id: number; data: UpdateUserRequest }) =>
       apiClient.patch<UserList>(`/users/${id}/`, data),
-    onSuccess: () => invalidateAfterUserMutation(queryClient, {
-      includeMentors: true,
-      includeAssignableUsers: true,
-    }),
+    onSuccess: () =>
+      invalidateAfterUserMutation(queryClient, {
+        includeMentors: true,
+        includeAssignableUsers: true,
+      }),
   });
 };
 
@@ -58,10 +60,11 @@ export const useUpdateMyAvatar = () => {
 
   return useMutation({
     mutationFn: (data: UpdateAvatarRequest) => apiClient.patch<UserInfo>('/users/me/avatar/', data),
-    onSuccess: () => invalidateAfterUserMutation(queryClient, {
-      includeMentors: true,
-      includeAssignableUsers: true,
-    }),
+    onSuccess: () =>
+      invalidateAfterUserMutation(queryClient, {
+        includeMentors: true,
+        includeAssignableUsers: true,
+      }),
   });
 };
 
@@ -71,10 +74,11 @@ export const useUpdateUserAvatar = () => {
   return useMutation({
     mutationFn: ({ id, data }: { id: number; data: UpdateAvatarRequest }) =>
       apiClient.patch<UserList>(`/users/${id}/avatar/`, data),
-    onSuccess: () => invalidateAfterUserMutation(queryClient, {
-      includeMentors: true,
-      includeAssignableUsers: true,
-    }),
+    onSuccess: () =>
+      invalidateAfterUserMutation(queryClient, {
+        includeMentors: true,
+        includeAssignableUsers: true,
+      }),
   });
 };
 
@@ -83,10 +87,11 @@ export const useDeleteUser = () => {
 
   return useMutation({
     mutationFn: (id: number) => apiClient.delete<void>(`/users/${id}/`),
-    onSuccess: () => invalidateAfterUserMutation(queryClient, {
-      includeMentors: true,
-      includeAssignableUsers: true,
-    }),
+    onSuccess: () =>
+      invalidateAfterUserMutation(queryClient, {
+        includeMentors: true,
+        includeAssignableUsers: true,
+      }),
   });
 };
 
@@ -109,10 +114,11 @@ export const useAssignRoles = () => {
   return useMutation({
     mutationFn: ({ id, roles }: { id: number; roles: RoleCode[] }) =>
       apiClient.post<UserList>(`/users/${id}/assign-roles/`, { role_codes: roles }),
-    onSuccess: () => invalidateAfterUserMutation(queryClient, {
-      includeMentors: true,
-      includeAssignableUsers: true,
-    }),
+    onSuccess: () =>
+      invalidateAfterUserMutation(queryClient, {
+        includeMentors: true,
+        includeAssignableUsers: true,
+      }),
   });
 };
 

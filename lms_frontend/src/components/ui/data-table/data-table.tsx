@@ -1,4 +1,4 @@
-import * as React from "react"
+import * as React from 'react';
 import {
   flexRender,
   getCoreRowModel,
@@ -6,7 +6,7 @@ import {
   useReactTable,
   type ColumnDef,
   type PaginationState,
-} from "@tanstack/react-table"
+} from '@tanstack/react-table';
 
 import {
   Table,
@@ -15,39 +15,39 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table"
-import { Skeleton } from "@/components/ui/skeleton"
-import { cn } from "@/lib/utils"
-import { Pagination } from "@/components/ui/pagination"
+} from '@/components/ui/table';
+import { Skeleton } from '@/components/ui/skeleton';
+import { cn } from '@/lib/utils';
+import { Pagination } from '@/components/ui/pagination';
 
 type ColumnWidthMeta = {
-  width?: string
-  minWidth?: string
-  maxWidth?: string
-}
+  width?: string;
+  minWidth?: string;
+  maxWidth?: string;
+};
 
 interface DataTableProps<TData, TValue> {
-  columns: ColumnDef<TData, TValue>[]
-  data: TData[]
-  isLoading?: boolean
-  header?: React.ReactNode
-  headerClassName?: string
-  className?: string
-  shellClassName?: string
-  tableContainerClassName?: string
+  columns: ColumnDef<TData, TValue>[];
+  data: TData[];
+  isLoading?: boolean;
+  header?: React.ReactNode;
+  headerClassName?: string;
+  className?: string;
+  shellClassName?: string;
+  tableContainerClassName?: string;
   pagination?: {
-    pageIndex: number
-    pageSize: number
-    defaultPageSize?: number
-    pageCount: number
-    totalCount?: number  // Actual total number of records
-    onPageChange: (page: number) => void
-    onPageSizeChange: (size: number) => void
-  }
-  onRowClick?: (row: TData) => void
-  rowClassName?: string
-  minHeight?: string | number
-  fillHeight?: boolean
+    pageIndex: number;
+    pageSize: number;
+    defaultPageSize?: number;
+    pageCount: number;
+    totalCount?: number; // Actual total number of records
+    onPageChange: (page: number) => void;
+    onPageSizeChange: (size: number) => void;
+  };
+  onRowClick?: (row: TData) => void;
+  rowClassName?: string;
+  minHeight?: string | number;
+  fillHeight?: boolean;
 }
 
 export function DataTable<TData, TValue>({
@@ -62,29 +62,27 @@ export function DataTable<TData, TValue>({
   pagination,
   onRowClick,
   rowClassName,
-  minHeight = "320px",
+  minHeight = '320px',
   fillHeight = false,
 }: DataTableProps<TData, TValue>) {
   const paginationState = React.useMemo<PaginationState | undefined>(
-    () => (
+    () =>
       pagination
         ? {
             pageIndex: pagination.pageIndex,
             pageSize: pagination.pageSize,
           }
-        : undefined
-    ),
+        : undefined,
     [pagination],
-  )
-  const resolvedTotalCount = pagination?.totalCount ?? data.length
-  const shouldUsePagination = !!pagination
-  const isServerPagination = !!pagination && resolvedTotalCount > data.length
-  const shouldShowPagination = shouldUsePagination
-    && resolvedTotalCount > 0
-    && (
-      resolvedTotalCount > pagination.pageSize
-      || pagination.pageSize !== (pagination.defaultPageSize ?? pagination.pageSize)
-    )
+  );
+  const resolvedTotalCount = pagination?.totalCount ?? data.length;
+  const shouldUsePagination = !!pagination;
+  const isServerPagination = !!pagination && resolvedTotalCount > data.length;
+  const shouldShowPagination =
+    shouldUsePagination &&
+    resolvedTotalCount > 0 &&
+    (resolvedTotalCount > pagination.pageSize ||
+      pagination.pageSize !== (pagination.defaultPageSize ?? pagination.pageSize));
 
   // eslint-disable-next-line react-hooks/incompatible-library
   const table = useReactTable({
@@ -97,68 +95,74 @@ export function DataTable<TData, TValue>({
     },
     manualPagination: isServerPagination,
     pageCount: pagination?.pageCount ?? -1,
-  })
+  });
 
-  const getColumnWidthMeta = React.useCallback((column: ColumnDef<TData, TValue>): ColumnWidthMeta => {
-    const meta = (column.meta ?? {}) as ColumnWidthMeta
-    return {
-      width: meta.width,
-      minWidth: meta.minWidth,
-      maxWidth: meta.maxWidth,
-    }
-  }, [])
-  const getColumnWidthStyle = React.useCallback((column: ColumnDef<TData, TValue>) => {
-    const meta = getColumnWidthMeta(column)
-    if (meta.width) {
+  const getColumnWidthMeta = React.useCallback(
+    (column: ColumnDef<TData, TValue>): ColumnWidthMeta => {
+      const meta = (column.meta ?? {}) as ColumnWidthMeta;
       return {
         width: meta.width,
         minWidth: meta.minWidth,
         maxWidth: meta.maxWidth,
+      };
+    },
+    [],
+  );
+  const getColumnWidthStyle = React.useCallback(
+    (column: ColumnDef<TData, TValue>) => {
+      const meta = getColumnWidthMeta(column);
+      if (meta.width) {
+        return {
+          width: meta.width,
+          minWidth: meta.minWidth,
+          maxWidth: meta.maxWidth,
+        };
       }
-    }
-    return {
-      width: column.size ? `${column.size}px` : undefined,
-      minWidth: meta.minWidth ?? (column.minSize ? `${column.minSize}px` : undefined),
-      maxWidth: meta.maxWidth ?? (column.maxSize ? `${column.maxSize}px` : undefined),
-    }
-  }, [getColumnWidthMeta])
+      return {
+        width: column.size ? `${column.size}px` : undefined,
+        minWidth: meta.minWidth ?? (column.minSize ? `${column.minSize}px` : undefined),
+        maxWidth: meta.maxWidth ?? (column.maxSize ? `${column.maxSize}px` : undefined),
+      };
+    },
+    [getColumnWidthMeta],
+  );
   const explicitWidthColumnCount = columns.filter((col) => {
-    const meta = getColumnWidthMeta(col)
-    return col.size || col.minSize || col.maxSize || meta.width || meta.minWidth || meta.maxWidth
-  }).length
-  const hasColumnSizes = explicitWidthColumnCount > 0
-  const shouldUseFixedLayout = hasColumnSizes && explicitWidthColumnCount === columns.length
-  const hasTopBar = Boolean(header)
+    const meta = getColumnWidthMeta(col);
+    return col.size || col.minSize || col.maxSize || meta.width || meta.minWidth || meta.maxWidth;
+  }).length;
+  const hasColumnSizes = explicitWidthColumnCount > 0;
+  const shouldUseFixedLayout = hasColumnSizes && explicitWidthColumnCount === columns.length;
+  const hasTopBar = Boolean(header);
 
   const getColumnSpacingClass = React.useCallback((index: number, total: number) => {
     if (total <= 1) {
-      return 'px-5'
+      return 'px-5';
     }
     if (index === 0) {
-      return 'pl-5 pr-3'
+      return 'pl-5 pr-3';
     }
     if (index === total - 1) {
-      return 'pl-3 pr-5'
+      return 'pl-3 pr-5';
     }
-    return 'px-3'
-  }, [])
+    return 'px-3';
+  }, []);
 
   return (
     <div
-      className={cn("mt-4 flex min-h-0 flex-col", fillHeight && "flex-1 max-h-full", className)}
+      className={cn('mt-4 flex min-h-0 flex-col', fillHeight && 'flex-1 max-h-full', className)}
       style={{ minHeight: typeof minHeight === 'number' ? `${minHeight}px` : minHeight }}
     >
       <div
         className={cn(
-          "flex min-h-0 flex-col overflow-hidden rounded-xl border border-border/70 bg-white",
-          fillHeight && "flex-1 max-h-full",
+          'flex min-h-0 flex-col overflow-hidden rounded-xl border border-border/70 bg-white',
+          fillHeight && 'flex-1 max-h-full',
           shellClassName,
         )}
       >
         {header && (
           <div
             className={cn(
-              "flex items-center justify-between gap-3 border-b border-border/60 bg-white px-5 py-3",
+              'flex items-center justify-between gap-3 border-b border-border/60 bg-white px-5 py-3',
               headerClassName,
             )}
           >
@@ -166,99 +170,90 @@ export function DataTable<TData, TValue>({
           </div>
         )}
         <Table
-          containerClassName={cn("min-h-0", fillHeight && "flex-1", tableContainerClassName)}
-          className={cn(shouldUseFixedLayout ? "table-fixed" : "table-auto")}
+          containerClassName={cn('min-h-0', fillHeight && 'flex-1', tableContainerClassName)}
+          className={cn(shouldUseFixedLayout ? 'table-fixed' : 'table-auto')}
         >
-            <TableHeader>
-              {table.getHeaderGroups().map((headerGroup) => (
-                <TableRow key={headerGroup.id} className="border-0 hover:bg-transparent">
-                  {headerGroup.headers.map((header, index) => (
-                    <TableHead
-                      key={header.id}
-                      style={getColumnWidthStyle(header.column.columnDef)}
-                      className={cn(
-                        getColumnSpacingClass(index, headerGroup.headers.length),
-                        !hasTopBar && index === 0
-                          ? 'rounded-tl-lg'
-                          : !hasTopBar && index === headerGroup.headers.length - 1
-                            ? 'rounded-tr-lg'
-                            : ''
-                      )}
+          <TableHeader>
+            {table.getHeaderGroups().map((headerGroup) => (
+              <TableRow key={headerGroup.id} className="border-0 hover:bg-transparent">
+                {headerGroup.headers.map((header, index) => (
+                  <TableHead
+                    key={header.id}
+                    style={getColumnWidthStyle(header.column.columnDef)}
+                    className={cn(
+                      getColumnSpacingClass(index, headerGroup.headers.length),
+                      !hasTopBar && index === 0
+                        ? 'rounded-tl-lg'
+                        : !hasTopBar && index === headerGroup.headers.length - 1
+                          ? 'rounded-tr-lg'
+                          : '',
+                    )}
+                  >
+                    {header.isPlaceholder
+                      ? null
+                      : flexRender(header.column.columnDef.header, header.getContext())}
+                  </TableHead>
+                ))}
+              </TableRow>
+            ))}
+          </TableHeader>
+          <TableBody>
+            {isLoading ? (
+              Array.from({ length: 5 }).map((_, i) => (
+                <TableRow key={i}>
+                  {columns.map((column, index) => (
+                    <TableCell
+                      key={index}
+                      style={getColumnWidthStyle(column)}
+                      className={getColumnSpacingClass(index, columns.length)}
                     >
-                      {header.isPlaceholder
-                        ? null
-                        : flexRender(
-                          header.column.columnDef.header,
-                          header.getContext()
-                        )}
-                    </TableHead>
+                      <Skeleton className="h-6 w-full opacity-50" />
+                    </TableCell>
                   ))}
                 </TableRow>
-              ))}
-            </TableHeader>
-            <TableBody>
-              {isLoading ? (
-                Array.from({ length: 5 }).map((_, i) => (
-                  <TableRow key={i}>
-                    {columns.map((column, index) => (
-                      <TableCell
-                        key={index}
-                        style={getColumnWidthStyle(column)}
-                        className={getColumnSpacingClass(index, columns.length)}
-                      >
-                        <Skeleton className="h-6 w-full opacity-50" />
-                      </TableCell>
-                    ))}
-                  </TableRow>
-                ))
-              ) : table.getRowModel().rows?.length ? (
-                table.getRowModel().rows.map((row) => (
-                  <TableRow
-                    key={row.id}
-                    data-state={row.getIsSelected() && "selected"}
-                    onClick={() => onRowClick?.(row.original)}
-                    className={cn(onRowClick && "cursor-pointer", rowClassName)}
-                  >
-                    {row.getVisibleCells().map((cell, index, cells) => (
-                      <TableCell
-                        key={cell.id}
-                        style={getColumnWidthStyle(cell.column.columnDef)}
-                        className={getColumnSpacingClass(index, cells.length)}
-                      >
-                        {flexRender(
-                          cell.column.columnDef.cell,
-                          cell.getContext()
-                        )}
-                      </TableCell>
-                    ))}
-                  </TableRow>
-                ))
-              ) : (
-                <TableRow>
-                  <TableCell
-                    colSpan={columns.length}
-                    className="h-24 text-center text-text-muted"
-                  >
-                    暂无数据
-                  </TableCell>
+              ))
+            ) : table.getRowModel().rows?.length ? (
+              table.getRowModel().rows.map((row) => (
+                <TableRow
+                  key={row.id}
+                  data-state={row.getIsSelected() && 'selected'}
+                  onClick={() => onRowClick?.(row.original)}
+                  className={cn(onRowClick && 'cursor-pointer', rowClassName)}
+                >
+                  {row.getVisibleCells().map((cell, index, cells) => (
+                    <TableCell
+                      key={cell.id}
+                      style={getColumnWidthStyle(cell.column.columnDef)}
+                      className={getColumnSpacingClass(index, cells.length)}
+                    >
+                      {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                    </TableCell>
+                  ))}
                 </TableRow>
-              )}
-            </TableBody>
+              ))
+            ) : (
+              <TableRow>
+                <TableCell colSpan={columns.length} className="h-24 text-center text-text-muted">
+                  暂无数据
+                </TableCell>
+              </TableRow>
+            )}
+          </TableBody>
         </Table>
         {shouldShowPagination && (
-        <div className="mt-auto border-t border-border bg-muted/20 px-5 py-2">
-          <Pagination
-            current={pagination.pageIndex + 1}
-            total={resolvedTotalCount}
-            pageSize={pagination.pageSize}
-            defaultPageSize={pagination.defaultPageSize}
-            onChange={(page) => pagination.onPageChange(page - 1)}
-            showSizeChanger
-            onShowSizeChange={(_, size) => pagination.onPageSizeChange(size)}
-            showTotal={(total) => `共 ${total} 条记录`}
-            className="min-h-8"
-          />
-        </div>
+          <div className="mt-auto border-t border-border bg-muted/20 px-5 py-2">
+            <Pagination
+              current={pagination.pageIndex + 1}
+              total={resolvedTotalCount}
+              pageSize={pagination.pageSize}
+              defaultPageSize={pagination.defaultPageSize}
+              onChange={(page) => pagination.onPageChange(page - 1)}
+              showSizeChanger
+              onShowSizeChange={(_, size) => pagination.onPageSizeChange(size)}
+              showTotal={(total) => `共 ${total} 条记录`}
+              className="min-h-8"
+            />
+          </div>
         )}
       </div>
     </div>

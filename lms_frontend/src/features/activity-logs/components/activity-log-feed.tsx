@@ -2,7 +2,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { ScrollContainer } from '@/components/ui/scroll-container';
 import { UserAvatar } from '@/components/users/user-avatar';
 import { cn } from '@/lib/utils';
-import type { ActivityLogItem } from '../types';
+import type { ActivityLogItem } from '@/features/activity-logs/types';
 
 interface ActivityLogFeedProps {
   items: ActivityLogItem[];
@@ -114,16 +114,20 @@ export const ActivityLogFeed: React.FC<ActivityLogFeedProps> = ({
                       <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[13px] leading-6">
                         <span className="text-foreground">{item.summary}</span>
                         {isFailed && (
-                          <span className={cn(
-                            'rounded-full px-2 py-px text-[11px] font-medium',
-                            item.status === 'failed'
-                              ? 'bg-error-50 text-destructive'
-                              : 'bg-warning-50 text-warning-700'
-                          )}>
+                          <span
+                            className={cn(
+                              'rounded-full px-2 py-px text-[11px] font-medium',
+                              item.status === 'failed'
+                                ? 'bg-error-50 text-destructive'
+                                : 'bg-warning-50 text-warning-700',
+                            )}
+                          >
                             {item.status === 'failed' ? '失败' : '部分成功'}
                           </span>
                         )}
-                        <span className="text-[12px] text-text-muted/60">· {formatTime(item.created_at)}</span>
+                        <span className="text-[12px] text-text-muted/60">
+                          · {formatTime(item.created_at)}
+                        </span>
                       </div>
 
                       {item.description && (
@@ -143,7 +147,7 @@ export const ActivityLogFeed: React.FC<ActivityLogFeedProps> = ({
                           'mt-2.5 shrink-0 transition-opacity',
                           selectedLogIds.includes(item.id)
                             ? 'opacity-100'
-                            : 'opacity-70 md:opacity-0 md:group-hover:opacity-100'
+                            : 'opacity-70 md:opacity-0 md:group-hover:opacity-100',
                         )}
                       />
                     ) : null}

@@ -39,11 +39,14 @@ export const useSortableListDnd = <T extends SortableListItem>({
     }),
   );
 
-  React.useEffect(() => () => {
-    if (dragCleanupFrameRef.current !== null) {
-      cancelAnimationFrame(dragCleanupFrameRef.current);
-    }
-  }, []);
+  React.useEffect(
+    () => () => {
+      if (dragCleanupFrameRef.current !== null) {
+        cancelAnimationFrame(dragCleanupFrameRef.current);
+      }
+    },
+    [],
+  );
 
   const draggingItem = React.useMemo(
     () => items.find((item) => item.key === draggingItemKey) ?? null,
@@ -60,21 +63,27 @@ export const useSortableListDnd = <T extends SortableListItem>({
     setDraggingItemWidth(null);
   }, []);
 
-  const handleDragStart = React.useCallback(({ active }: DragStartEvent) => {
-    setDraggingItemKey(String(active.id));
-    setDraggingItemWidth(active.rect.current.initial?.width ?? null);
-    onSelectItem(String(active.id));
-  }, [onSelectItem]);
+  const handleDragStart = React.useCallback(
+    ({ active }: DragStartEvent) => {
+      setDraggingItemKey(String(active.id));
+      setDraggingItemWidth(active.rect.current.initial?.width ?? null);
+      onSelectItem(String(active.id));
+    },
+    [onSelectItem],
+  );
 
-  const handleDragEnd = React.useCallback(({ active, over }: DragEndEvent) => {
-    if (!over || active.id === over.id) {
-      clearDragState();
-      return;
-    }
+  const handleDragEnd = React.useCallback(
+    ({ active, over }: DragEndEvent) => {
+      if (!over || active.id === over.id) {
+        clearDragState();
+        return;
+      }
 
-    onReorderItems(String(active.id), String(over.id));
-    dragCleanupFrameRef.current = requestAnimationFrame(clearDragState);
-  }, [clearDragState, onReorderItems]);
+      onReorderItems(String(active.id), String(over.id));
+      dragCleanupFrameRef.current = requestAnimationFrame(clearDragState);
+    },
+    [clearDragState, onReorderItems],
+  );
 
   return {
     sensors,

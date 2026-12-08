@@ -9,6 +9,3 @@ export const TASK_FORM_WARNING_ALERT_CLASSNAME =
 
 export const TASK_FORM_WARNING_ALERT_DESCRIPTION_CLASSNAME =
   'min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-[11px] leading-4';
-
-export const TASK_FORM_SEGMENTED_CONTROL_CLASSNAME =
-  'w-full [&>div]:grid [&>div]:h-9 [&>div]:w-full [&>div]:rounded-lg [&>div]:p-[2px] [&_button]:h-full [&_button]:rounded-md [&_button]:px-0';

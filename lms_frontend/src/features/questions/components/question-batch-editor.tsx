@@ -4,7 +4,7 @@ import { toast } from 'sonner';
 
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { QuizOutlinePanel } from '@/components/quizzes/quiz-outline-panel';
-import { showApiError } from '@/utils/error-handler';
+import { showApiError } from '@/lib/error-handler';
 import type { QuestionType, Tag } from '@/types/common';
 import type { Question, QuestionCreateRequest } from '@/types/question';
 
@@ -46,70 +46,87 @@ export const QuestionBatchEditor: React.FC<QuestionBatchEditorProps> = ({
   const [confirmDeleteKey, setConfirmDeleteKey] = React.useState<string | null>(null);
   const [showAddMenu, setShowAddMenu] = React.useState(false);
 
-  const replaceItem = React.useCallback((key: string, updater: (current: EditableQuestionItem) => EditableQuestionItem) => {
-    setItems((prev) => prev.map((item) => (item.key === key ? updater(item) : item)));
-  }, []);
+  const replaceItem = React.useCallback(
+    (key: string, updater: (current: EditableQuestionItem) => EditableQuestionItem) => {
+      setItems((prev) => prev.map((item) => (item.key === key ? updater(item) : item)));
+    },
+    [],
+  );
 
-  const removeItem = React.useCallback((key: string) => {
-    setItems((prev) => {
-      const next = prev.filter((item) => item.key !== key);
-      if (next.length === 0) {
-        if (allowAdd) {
-          const blank = createBlankEditableQuestion();
-          queueMicrotask(() => setActiveKey(blank.key));
-          return [blank];
+  const removeItem = React.useCallback(
+    (key: string) => {
+      setItems((prev) => {
+        const next = prev.filter((item) => item.key !== key);
+        if (next.length === 0) {
+          if (allowAdd) {
+            const blank = createBlankEditableQuestion();
+            queueMicrotask(() => setActiveKey(blank.key));
+            return [blank];
+          }
+          queueMicrotask(() => onEmpty?.());
+          return next;
         }
-        queueMicrotask(() => onEmpty?.());
+        queueMicrotask(() =>
+          setActiveKey((current) => (current === key ? (next[0]?.key ?? null) : current)),
+        );
         return next;
+      });
+    },
+    [allowAdd, onEmpty],
+  );
+
+  const handleSave = React.useCallback(
+    async (item: EditableQuestionItem) => {
+      if (!item.content.trim()) {
+        toast.error('请输入内容');
+        return;
       }
-      queueMicrotask(() => setActiveKey((current) => (current === key ? next[0]?.key ?? null : current)));
-      return next;
-    });
-  }, [allowAdd, onEmpty]);
+      if (!hasQuestionAnswer(item.answer)) {
+        toast.error('请设置答案');
+        return;
+      }
 
-  const handleSave = React.useCallback(async (item: EditableQuestionItem) => {
-    if (!item.content.trim()) {
-      toast.error('请输入内容');
-      return;
-    }
-    if (!hasQuestionAnswer(item.answer)) {
-      toast.error('请设置答案');
-      return;
-    }
+      setSavingKey(item.key);
+      try {
+        if (!item.questionId) {
+          const created = await onCreateQuestion(buildQuestionCreatePayload(item));
+          replaceItem(item.key, () => syncEditableQuestionItem(item, created));
+          toast.success('题目创建成功');
+          onChanged?.();
+          return;
+        }
 
-    setSavingKey(item.key);
-    try {
-      if (!item.questionId) {
-        const created = await onCreateQuestion(buildQuestionCreatePayload(item));
-        replaceItem(item.key, () => syncEditableQuestionItem(item, created));
-        toast.success('题目创建成功');
+        const patch = buildQuestionPatchPayload(
+          item.original ?? {},
+          buildQuestionCreatePayload(item),
+        );
+        if (Object.keys(patch).length === 0) {
+          toast.info('未检测到改动');
+          return;
+        }
+
+        const updated = await onUpdateQuestion(item.questionId, patch);
+        replaceItem(item.key, () => syncEditableQuestionItem(item, updated));
+        toast.success('题目保存成功');
         onChanged?.();
-        return;
+      } catch (error) {
+        showApiError(error);
+      } finally {
+        setSavingKey(null);
       }
+    },
+    [onChanged, onCreateQuestion, onUpdateQuestion, replaceItem],
+  );
 
-      const patch = buildQuestionPatchPayload(item.original ?? {}, buildQuestionCreatePayload(item));
-      if (Object.keys(patch).length === 0) {
-        toast.info('未检测到改动');
-        return;
+  const handleSaveByKey = React.useCallback(
+    (key: string) => {
+      const item = items.find((current) => current.key === key);
+      if (item) {
+        void handleSave(item);
       }
-
-      const updated = await onUpdateQuestion(item.questionId, patch);
-      replaceItem(item.key, () => syncEditableQuestionItem(item, updated));
-      toast.success('题目保存成功');
-      onChanged?.();
-    } catch (error) {
-      showApiError(error);
-    } finally {
-      setSavingKey(null);
-    }
-  }, [onChanged, onCreateQuestion, onUpdateQuestion, replaceItem]);
-
-  const handleSaveByKey = React.useCallback((key: string) => {
-    const item = items.find((current) => current.key === key);
-    if (item) {
-      void handleSave(item);
-    }
-  }, [handleSave, items]);
+    },
+    [handleSave, items],
+  );
 
   const handleConfirmDelete = React.useCallback(async () => {
     const target = items.find((item) => item.key === confirmDeleteKey);

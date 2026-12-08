@@ -46,10 +46,7 @@ export const UserDirectoryFilters: React.FC<UserDirectoryFiltersProps> = ({
         options={departmentOptions}
         value={selectedDepartmentId}
         onChange={onDepartmentChange}
-        className={cn(
-          'w-full',
-          layout === 'responsive' && 'md:w-auto md:shrink-0',
-        )}
+        className={cn('w-full', layout === 'responsive' && 'md:w-auto md:shrink-0')}
         fill={!leftExtra}
       />
       {leftExtra}

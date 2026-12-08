@@ -1,13 +1,7 @@
 /**
  * 题目相关常量配置
  */
-import {
-  AlignLeft,
-  CheckSquare2,
-  CircleDot,
-  ToggleLeft,
-  type LucideIcon,
-} from 'lucide-react';
+import { AlignLeft, CheckSquare2, CircleDot, ToggleLeft, type LucideIcon } from 'lucide-react';
 
 import type { QuestionType } from '@/types/common';
 
@@ -68,7 +62,9 @@ export const QUESTION_TYPE_CONFIG: Record<QuestionType, QuestionTypePresentation
   },
 };
 
-export const QUESTION_TYPE_PICKER_OPTIONS = Object.values(QUESTION_TYPE_CONFIG) as QuestionTypePresentation[];
+export const QUESTION_TYPE_PICKER_OPTIONS = Object.values(
+  QUESTION_TYPE_CONFIG,
+) as QuestionTypePresentation[];
 
 const DEFAULT_CHOICE_OPTIONS = [
   { key: 'A', value: '' },
@@ -93,10 +89,7 @@ interface QuestionTypeFields {
   answer?: string | string[];
 }
 
-export const normalizeQuestionTypeFields = (
-  prev: QuestionTypeFields,
-  nextType: QuestionType,
-) => {
+export const normalizeQuestionTypeFields = (prev: QuestionTypeFields, nextType: QuestionType) => {
   if (nextType === 'SINGLE_CHOICE') {
     return {
       options: ensureChoiceOptions(prev.options),

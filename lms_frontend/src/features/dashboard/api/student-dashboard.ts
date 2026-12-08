@@ -27,9 +27,7 @@ export const useTaskParticipants = (taskId: number | null) => {
   return useQuery({
     queryKey: queryKeys.dashboards.taskParticipants(taskId),
     queryFn: () =>
-      apiClient.get<TaskParticipant[]>(
-        `/dashboard/student/task/${taskId}/participants/`,
-      ),
+      apiClient.get<TaskParticipant[]>(`/dashboard/student/task/${taskId}/participants/`),
     enabled: workbench === 'learn' && taskId !== null,
   });
 };

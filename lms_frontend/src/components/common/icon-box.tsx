@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { type LucideIcon } from 'lucide-react';
+import { ENTITY_VISUALS, type EntityVisualKey } from '@/config/entity-visuals';
 import { cn } from '@/lib/utils';
 
 /**
@@ -84,10 +85,54 @@ export const IconBox: React.FC<IconBoxProps> = ({
         roundedClass,
         bgColor,
         hoverScale && 'group-hover:scale-110',
-        className
+        className,
       )}
     >
       <Icon className={cn(sizeClasses.icon, iconColor)} />
     </div>
+  );
+};
+
+export type EntityBadgeSize = 'xs' | 'sm' | 'md' | 'lg';
+
+export interface EntityBadgeProps {
+  entity: EntityVisualKey;
+  size?: EntityBadgeSize;
+  hoverScale?: boolean;
+  className?: string;
+}
+
+const ENTITY_BADGE_SIZE_CONFIG: Record<EntityBadgeSize, { container: string; icon: string }> = {
+  xs: { container: 'h-5 w-5 rounded-[5px]', icon: 'h-[11px] w-[11px]' },
+  sm: { container: 'h-6 w-6 rounded-[6px]', icon: 'h-[13px] w-[13px]' },
+  md: { container: 'h-7 w-7 rounded-[8px]', icon: 'h-[15px] w-[15px]' },
+  lg: { container: 'h-9 w-9 rounded-[10px]', icon: 'h-[18px] w-[18px]' },
+};
+
+/**
+ * 全站统一实体实色方标（扁平纯色底 + 纯白图标）
+ */
+export const EntityBadge: React.FC<EntityBadgeProps> = ({
+  entity,
+  size = 'md',
+  hoverScale = false,
+  className,
+}) => {
+  const { icon: Icon, bgClassName } = ENTITY_VISUALS[entity];
+  const sizeClasses = ENTITY_BADGE_SIZE_CONFIG[size];
+
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        'inline-flex shrink-0 items-center justify-center text-white',
+        sizeClasses.container,
+        bgClassName,
+        hoverScale && 'transition-transform duration-150 group-hover:scale-105',
+        className,
+      )}
+    >
+      <Icon className={sizeClasses.icon} strokeWidth={2.2} />
+    </span>
   );
 };

@@ -1,7 +1,7 @@
 import type { TaskCreateRequest } from '@/features/tasks/api/create-task';
 import type { TaskUpdateRequest } from '@/features/tasks/api/update-task';
 import { formatScore } from '@/lib/score';
-import type { TaskDetail } from '@/types/task';
+import type { TaskDetail } from '@/features/tasks/types';
 
 import type { ResourceGroup, SelectedResource } from './task-form.types';
 
@@ -69,7 +69,9 @@ export const buildTaskFormInitialSelectedResources = ({
 
 export const TASK_RESOURCE_GROUP_ORDER: ResourceGroup[] = ['DOCUMENT', 'PRACTICE', 'EXAM'];
 
-export const getTaskResourceGroup = (resource: Pick<SelectedResource, 'resourceType' | 'quizType'>): ResourceGroup => {
+export const getTaskResourceGroup = (
+  resource: Pick<SelectedResource, 'resourceType' | 'quizType'>,
+): ResourceGroup => {
   if (resource.resourceType === 'DOCUMENT') {
     return 'DOCUMENT';
   }

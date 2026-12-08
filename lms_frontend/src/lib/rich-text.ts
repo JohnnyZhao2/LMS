@@ -25,7 +25,9 @@ function decodeHtmlEntity(entity: string): string {
 
 function decodeHtmlEntities(value: string): string {
   if (!value) return '';
-  return value.replace(/&(#x?[0-9a-f]+|[a-z]+);/gi, (_match, entity: string) => decodeHtmlEntity(entity));
+  return value.replace(/&(#x?[0-9a-f]+|[a-z]+);/gi, (_match, entity: string) =>
+    decodeHtmlEntity(entity),
+  );
 }
 
 export function richTextToPlainText(

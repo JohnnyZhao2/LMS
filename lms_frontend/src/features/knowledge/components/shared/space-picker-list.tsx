@@ -13,7 +13,11 @@ interface SpacePickerListProps {
 }
 
 export const SpacePickerList: React.FC<SpacePickerListProps> = ({
-  spaces, selectedSpaceId, showUnassign = false, disabled = false, onSelect,
+  spaces,
+  selectedSpaceId,
+  showUnassign = false,
+  disabled = false,
+  onSelect,
 }) => (
   <div className="max-h-56 overflow-y-auto">
     {spaces.map((space) => {
@@ -29,7 +33,12 @@ export const SpacePickerList: React.FC<SpacePickerListProps> = ({
             isSelected && 'bg-[#f0f4ff]',
           )}
         >
-          <SelectionIndicator color={space.color || 'var(--theme-primary)'} selected={isSelected} size={14} dotSize={5} />
+          <SelectionIndicator
+            color={space.color || 'var(--theme-primary)'}
+            selected={isSelected}
+            size={14}
+            dotSize={5}
+          />
           <span className="truncate">{space.name}</span>
         </button>
       );

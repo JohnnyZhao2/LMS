@@ -42,10 +42,14 @@ export const SortableOutlineItem: React.FC<SortableOutlineItemProps> = ({
       onClick={onSelect}
       className={cn(
         'group relative cursor-pointer transition-[border-color,color,box-shadow,opacity] duration-150',
-        displayMode === 'plain' ? 'border border-transparent bg-background py-0.5 hover:bg-transparent' : 'border border-border bg-background py-1.5',
-        displayMode !== 'plain' && (isActive ? 'border-foreground/15 hover:border-primary-300' : 'hover:border-primary-300'),
+        displayMode === 'plain'
+          ? 'border border-transparent bg-background py-0.5 hover:bg-transparent'
+          : 'border border-border bg-background py-1.5',
+        displayMode !== 'plain' &&
+          (isActive ? 'border-foreground/15 hover:border-primary-300' : 'hover:border-primary-300'),
         isDragging && !isOverlay && 'opacity-0',
-        isOverlay && 'scale-[0.99] border-foreground/12 bg-background shadow-[0_10px_24px_rgba(15,23,42,0.12)]',
+        isOverlay &&
+          'scale-[0.99] border-foreground/12 bg-background shadow-[0_10px_24px_rgba(15,23,42,0.12)]',
       )}
     >
       {displayMode === 'plain' ? (
@@ -53,7 +57,9 @@ export const SortableOutlineItem: React.FC<SortableOutlineItemProps> = ({
           aria-hidden
           className={cn(
             'pointer-events-none absolute -inset-y-0.5 rounded-lg transition-colors duration-150',
-            isActive ? '-left-1.5 -right-1.5 bg-muted/65' : '-left-1.5 -right-1.5 group-hover:bg-muted/35',
+            isActive
+              ? '-left-1.5 -right-1.5 bg-muted/65'
+              : '-left-1.5 -right-1.5 group-hover:bg-muted/35',
           )}
         />
       ) : null}
@@ -67,7 +73,12 @@ export const SortableOutlineItem: React.FC<SortableOutlineItemProps> = ({
           {index + 1}
         </div>
         <div className="flex min-w-0 items-center">
-          <div className={cn('line-clamp-1 text-[13px] leading-5', isActive ? 'text-foreground' : 'text-foreground/82')}>
+          <div
+            className={cn(
+              'line-clamp-1 text-[13px] leading-5',
+              isActive ? 'text-foreground' : 'text-foreground/82',
+            )}
+          >
             {richTextToPreviewText(item.content || '') || '未填写题目'}
           </div>
         </div>

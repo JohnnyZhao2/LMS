@@ -3,7 +3,14 @@ import { PageWorkbench } from '@/components/ui/page-shell';
 import { DESKTOP_SEARCH_INPUT_CLASSNAME, SearchInput } from '@/components/ui/search-input';
 import { CircleButton } from '@/components/ui/circle-button';
 import { SegmentedControl } from '@/components/ui/segmented-control';
-import { COMPACT_FILTER_SELECT_CLASSNAME, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import {
+  COMPACT_FILTER_SELECT_CLASSNAME,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { useTags } from '@/api/tags';
 import { QUESTION_TYPE_CONFIG } from '@/config/questions';
 import { useNavigate } from 'react-router-dom';
@@ -27,54 +34,54 @@ export const QuestionManagementPage: React.FC = () => {
 
   return (
     <PageWorkbench>
-        <div className="mb-1 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex min-w-0 flex-col gap-3 md:flex-row md:items-center md:gap-3">
-            <SegmentedControl
-              value={filterQuestionType}
-              onChange={(value) => setFilterQuestionType(value as QuestionType | 'all')}
-              options={QUESTION_TYPE_FILTER_OPTIONS}
-              className="w-full md:w-auto md:shrink-0"
-            />
+      <div className="mb-1 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex min-w-0 flex-col gap-3 md:flex-row md:items-center md:gap-3">
+          <SegmentedControl
+            value={filterQuestionType}
+            onChange={(value) => setFilterQuestionType(value as QuestionType | 'all')}
+            options={QUESTION_TYPE_FILTER_OPTIONS}
+            className="w-full md:w-auto md:shrink-0"
+          />
 
-            <div className={COMPACT_FILTER_SELECT_CLASSNAME}>
-              <Select value={filterSpaceTagId} onValueChange={setFilterSpaceTagId}>
-                <SelectTrigger>
-                  <SelectValue placeholder="全部空间" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">全部</SelectItem>
-                  {spaceTags?.map((space) => (
-                    <SelectItem key={space.id} value={space.id.toString()}>
-                      {space.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-
-          <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-end lg:ml-auto">
-            <SearchInput
-              className={DESKTOP_SEARCH_INPUT_CLASSNAME}
-              placeholder="搜索题目内容..."
-              value={search}
-              onChange={setSearch}
-            />
-            <CircleButton
-              onClick={() => navigate('/questions/create')}
-              label="新建题目"
-              className="shrink-0"
-            />
+          <div className={COMPACT_FILTER_SELECT_CLASSNAME}>
+            <Select value={filterSpaceTagId} onValueChange={setFilterSpaceTagId}>
+              <SelectTrigger>
+                <SelectValue placeholder="全部空间" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">全部</SelectItem>
+                {spaceTags?.map((space) => (
+                  <SelectItem key={space.id} value={space.id.toString()}>
+                    {space.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
         </div>
 
-        <div className="flex flex-1 min-h-0 flex-col">
-          <QuestionTab
-            search={search}
-            filterQuestionType={filterQuestionType}
-            filterSpaceTagId={filterSpaceTagId}
+        <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-end lg:ml-auto">
+          <SearchInput
+            className={DESKTOP_SEARCH_INPUT_CLASSNAME}
+            placeholder="搜索题目内容..."
+            value={search}
+            onChange={setSearch}
+          />
+          <CircleButton
+            onClick={() => navigate('/questions/create')}
+            label="新建题目"
+            className="shrink-0"
           />
         </div>
+      </div>
+
+      <div className="flex flex-1 min-h-0 flex-col">
+        <QuestionTab
+          search={search}
+          filterQuestionType={filterQuestionType}
+          filterSpaceTagId={filterSpaceTagId}
+        />
+      </div>
     </PageWorkbench>
   );
 };

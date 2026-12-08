@@ -1,5 +1,8 @@
 import { useMemo } from 'react';
-import { getModulePresentation, getPermissionLabel } from '@/features/authorization/lib/permission-presentation';
+import {
+  getModulePresentation,
+  getPermissionLabel,
+} from '@/features/authorization/lib/permission-presentation';
 import { applyPermissionSelectionChange } from '@/features/authorization/lib/permission-dependencies';
 import { cn } from '@/lib/utils';
 import type { PermissionCatalogItem, UpdateRolePayload } from '@/features/authorization/types';
@@ -54,8 +57,8 @@ export function RolePermissionSection({
       permissionCode,
     });
     if (
-      permissionCodes.length === nextCodes.length
-      && permissionCodes.every((code) => nextCodes.includes(code))
+      permissionCodes.length === nextCodes.length &&
+      permissionCodes.every((code) => nextCodes.includes(code))
     ) {
       return;
     }
@@ -67,11 +70,7 @@ export function RolePermissionSection({
   };
 
   if (permissionSections.length === 0) {
-    return (
-      <div className="py-12 text-center text-sm font-medium text-slate-400">
-        暂无模块数据
-      </div>
-    );
+    return <div className="py-12 text-center text-sm font-medium text-slate-400">暂无模块数据</div>;
   }
 
   return (
@@ -115,9 +114,7 @@ export function RolePermissionSection({
                     <span
                       className={cn(
                         'line-clamp-1 min-w-0 flex-1 text-sm leading-6 transition-colors',
-                        checked
-                          ? 'font-semibold text-slate-800'
-                          : 'font-medium text-slate-400',
+                        checked ? 'font-semibold text-slate-800' : 'font-medium text-slate-400',
                       )}
                     >
                       {getPermissionLabel(permission.code, permission.name)}

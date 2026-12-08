@@ -1,7 +1,7 @@
 import { LoginForm } from '@/features/auth/components/login-form';
-import { AuthLayout } from '@/components/layouts/auth-layout';
+import { AuthLayout } from '@/app/layouts/auth-layout';
 import { Spinner } from '@/components/ui/spinner';
-import { resolveSafeRedirect } from '@/app/guards/route-guard';
+import { resolveSafeRedirect } from '@/config/routes';
 import { useAuth } from '@/lib/auth';
 import { Navigate, useSearchParams } from 'react-router-dom';
 
@@ -29,10 +29,7 @@ export const LoginPage: React.FC = () => {
 
   return (
     <div className="min-h-screen w-full relative auth-page-scope">
-      <AuthLayout
-        title="欢迎回来"
-        description="请登录您的账号以继续"
-      >
+      <AuthLayout title="欢迎回来" description="请登录您的账号以继续">
         <LoginForm />
       </AuthLayout>
     </div>

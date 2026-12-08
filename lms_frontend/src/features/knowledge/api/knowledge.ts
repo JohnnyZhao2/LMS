@@ -1,4 +1,10 @@
-import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import { apiClient } from '@/lib/api-client';
 import { buildQueryString, buildPaginationParams } from '@/lib/api-utils';
 import {
@@ -28,7 +34,8 @@ interface GetKnowledgeListParams {
 
 export const useInfiniteKnowledgeList = (params: GetKnowledgeListParams = {}) => {
   const { space_tag_id, tag_ids, search, ordering = '-updated_at', pageSize = 24 } = params;
-  const normalizedTagIds = tag_ids && tag_ids.length > 0 ? [...tag_ids].sort((a, b) => a - b) : undefined;
+  const normalizedTagIds =
+    tag_ids && tag_ids.length > 0 ? [...tag_ids].sort((a, b) => a - b) : undefined;
 
   return useInfiniteQuery({
     queryKey: queryKeys.knowledge.infiniteList({
@@ -52,11 +59,8 @@ export const useInfiniteKnowledgeList = (params: GetKnowledgeListParams = {}) =>
         `/knowledge${buildQueryString(queryParams)}`,
       );
     },
-    getNextPageParam: (lastPage) => (
-      lastPage.current_page < lastPage.total_pages
-        ? lastPage.current_page + 1
-        : undefined
-    ),
+    getNextPageParam: (lastPage) =>
+      lastPage.current_page < lastPage.total_pages ? lastPage.current_page + 1 : undefined,
     placeholderData: keepPreviousData,
     enabled: true,
   });
@@ -87,11 +91,10 @@ export const useKnowledgeDetail = ({
       knowledgeId,
       taskKnowledgeId,
     }),
-    queryFn: () => (
+    queryFn: () =>
       taskKnowledgeId
         ? apiClient.get<KnowledgeDetail>(`/knowledge/task/${taskKnowledgeId}/`)
-        : apiClient.get<KnowledgeDetail>(`/knowledge/${knowledgeId}/`)
-    ),
+        : apiClient.get<KnowledgeDetail>(`/knowledge/${knowledgeId}/`),
     enabled: !!detailId,
     placeholderData: keepPreviousData,
   });

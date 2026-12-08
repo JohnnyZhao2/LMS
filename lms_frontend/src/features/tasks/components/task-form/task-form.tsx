@@ -11,9 +11,7 @@ import { TaskConfigurationPanel } from '@/features/tasks/components/task-form/ta
 import { TaskPipelinePanel } from '@/features/tasks/components/task-form/task-pipeline-panel';
 import { TaskResourceLibraryPanel } from '@/features/tasks/components/task-form/task-resource-library-panel';
 
-const ASSIGNEE_ROLE_LABELS = new Map([
-  ['DEPT_MANAGER', '室经理'],
-]);
+const ASSIGNEE_ROLE_LABELS = new Map([['DEPT_MANAGER', '室经理']]);
 
 const TASK_FORM_WORKBENCH_CLASSNAME =
   'grid h-full min-h-0 min-w-0 grid-cols-1 items-stretch gap-3 overflow-y-auto lg:grid-cols-[minmax(0,1fr)_minmax(24rem,27.5rem)] lg:overflow-hidden';
@@ -56,6 +54,7 @@ export const TaskForm: React.FC = () => {
     toggleQuizType,
     updateResourceExamConfig,
     removeResource,
+    clearResources,
     toggleUser,
     toggleUsers,
     handleDragEnd,
@@ -106,33 +105,39 @@ export const TaskForm: React.FC = () => {
           </div>
 
           <div className="min-h-[32rem] lg:h-full lg:min-h-0">
-          <TaskConfigurationPanel
-            title={title}
-            onTitleChange={setTitle}
-            deadline={deadline}
-            deadlineDays={deadlineDays}
-            onDeadlineDaysChange={setDeadlineDays}
-            description={description}
-            onDescriptionChange={setDescription}
-            selectedUserIds={selectedUserIds}
-            userPanelItems={userPanelItems}
-            userSearch={userSearch}
-            onUserSearchChange={setUserSearch}
-            onToggleUser={toggleUser}
-            onToggleUsers={toggleUsers}
-            isUsersLoading={isUsersLoading}
-            canRemoveAssignee={canRemoveAssignee}
-            isEdit={isEdit}
-            isSubmitting={isSubmitting}
-            canSubmit={canSubmit}
-            onSubmit={handleSubmit}
-          />
+            <TaskConfigurationPanel
+              title={title}
+              onTitleChange={setTitle}
+              deadline={deadline}
+              deadlineDays={deadlineDays}
+              onDeadlineDaysChange={setDeadlineDays}
+              description={description}
+              onDescriptionChange={setDescription}
+              selectedUserIds={selectedUserIds}
+              userPanelItems={userPanelItems}
+              userSearch={userSearch}
+              onUserSearchChange={setUserSearch}
+              onToggleUser={toggleUser}
+              onToggleUsers={toggleUsers}
+              isUsersLoading={isUsersLoading}
+              canRemoveAssignee={canRemoveAssignee}
+              isEdit={isEdit}
+              isSubmitting={isSubmitting}
+              canSubmit={canSubmit}
+              onSubmit={handleSubmit}
+            />
           </div>
         </div>
       </PageWorkbench>
 
-      <Dialog open={isPickerOpen} onOpenChange={(open) => { if (!open) closePicker(); }}>
+      <Dialog
+        open={isPickerOpen}
+        onOpenChange={(open) => {
+          if (!open) closePicker();
+        }}
+      >
         <DialogContent
+          onOpenAutoFocus={(event) => event.preventDefault()}
           className="flex h-[min(78vh,680px)] w-[min(980px,calc(100vw-48px))] max-w-none flex-col gap-0 overflow-hidden p-0"
         >
           <DialogHeader className="sr-only">
@@ -155,6 +160,8 @@ export const TaskForm: React.FC = () => {
               }}
               onResourceAdd={addResource}
               onResourceRemove={removeResource}
+              onQuizTypeToggle={toggleQuizType}
+              onResourcesClear={clearResources}
               onDone={closePicker}
               totalResourceCount={totalResourceCount}
               pageSize={resourcePageSize}

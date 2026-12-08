@@ -5,9 +5,7 @@ import { ensureChoiceOptions } from '@/config/questions';
 import { cn } from '@/lib/utils';
 import type { QuestionType } from '@/types/common';
 
-import {
-  QuestionChoiceRow,
-} from './question-document-shared';
+import { QuestionChoiceRow } from './question-document-shared';
 import type { QuestionChoiceOption } from './question-document-types';
 import {
   QUESTION_TRUE_FALSE_ITEMS,
@@ -58,7 +56,8 @@ export const QuestionDocumentAnswerEditor: React.FC<QuestionDocumentAnswerEditor
   );
 };
 
-const SHORT_ANSWER_FIELD_CLASSNAME = 'h-56 min-h-0 resize-none overflow-y-auto scrollbar-subtle rounded-[14px] border-border bg-background px-4 py-3 text-[15px] leading-7';
+const SHORT_ANSWER_FIELD_CLASSNAME =
+  'h-56 min-h-0 resize-none overflow-y-auto scrollbar-subtle rounded-[14px] border-border bg-background px-4 py-3 text-[15px] leading-7';
 
 export const ShortAnswerTextarea: React.FC<{
   value: string;
@@ -66,13 +65,7 @@ export const ShortAnswerTextarea: React.FC<{
   placeholder?: string;
   onChange?: (value: string) => void;
   onBlur?: () => void;
-}> = ({
-  value,
-  readOnly = false,
-  placeholder,
-  onChange,
-  onBlur,
-}) => (
+}> = ({ value, readOnly = false, placeholder, onChange, onBlur }) => (
   <Textarea
     readOnly={readOnly}
     value={value}
@@ -135,7 +128,9 @@ export const QuestionDocumentResponsePanel: React.FC<QuestionDocumentResponsePan
       <ShortAnswerTextarea
         value={value}
         readOnly={!editing}
-        placeholder={editing ? '请填写答案' : (value ? undefined : (interactive ? '未作答' : '暂无参考答案'))}
+        placeholder={
+          editing ? '请填写答案' : value ? undefined : interactive ? '未作答' : '暂无参考答案'
+        }
         onChange={editing ? (next) => onResponseChange?.(next) : undefined}
       />
     );
@@ -149,14 +144,14 @@ export const QuestionDocumentResponsePanel: React.FC<QuestionDocumentResponsePan
           const Comp = interactive ? 'button' : 'div';
           const actionProps = interactive
             ? {
-              type: 'button' as const,
-              disabled,
-              onClick: () => {
-                if (!disabled) {
-                  onResponseChange?.(item.key);
-                }
-              },
-            }
+                type: 'button' as const,
+                disabled,
+                onClick: () => {
+                  if (!disabled) {
+                    onResponseChange?.(item.key);
+                  }
+                },
+              }
             : {};
 
           return (
@@ -168,7 +163,9 @@ export const QuestionDocumentResponsePanel: React.FC<QuestionDocumentResponsePan
                 selected
                   ? 'border-primary-300 bg-primary-50 text-primary-700'
                   : 'border-border bg-background text-foreground',
-                interactive && !disabled && 'cursor-pointer hover:border-primary-200 hover:bg-primary-50/35',
+                interactive &&
+                  !disabled &&
+                  'cursor-pointer hover:border-primary-200 hover:bg-primary-50/35',
                 disabled && 'cursor-default opacity-75',
               )}
             >

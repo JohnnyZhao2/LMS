@@ -25,15 +25,10 @@ interface QuizPreviewWorkbenchProps {
   className?: string;
 }
 
-const PANEL_CLASSNAME = 'flex h-full min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-background';
+const PANEL_CLASSNAME =
+  'flex h-full min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-background';
 
-function MetaItem({
-  icon,
-  children,
-}: {
-  icon: React.ReactNode;
-  children: React.ReactNode;
-}) {
+function MetaItem({ icon, children }: { icon: React.ReactNode; children: React.ReactNode }) {
   return (
     <div className="flex items-center gap-2 text-[12px] text-text-muted">
       <span className="shrink-0 text-text-muted">{icon}</span>
@@ -60,9 +55,10 @@ export function QuizPreviewWorkbench({
       .map(buildQuizEditableItem);
   }, [quiz?.questions, quizDraft]);
 
-  const activeQuestionKey = selectedQuestionKey && previewItems.some((item) => item.key === selectedQuestionKey)
-    ? selectedQuestionKey
-    : previewItems[0]?.key ?? null;
+  const activeQuestionKey =
+    selectedQuestionKey && previewItems.some((item) => item.key === selectedQuestionKey)
+      ? selectedQuestionKey
+      : (previewItems[0]?.key ?? null);
 
   const createdByName = quiz?.created_by_name || '未知';
   const updatedByName = quiz?.updated_by_name || quiz?.created_by_name || '未知';
@@ -108,7 +104,12 @@ export function QuizPreviewWorkbench({
   if (error || (!quizDraft && !quiz)) {
     return (
       <div className={cn(THREE_PANEL_EDITOR_WORKBENCH_CLASSNAME, className)}>
-        <div className={cn(PANEL_CLASSNAME, 'col-span-full items-center justify-center px-6 text-sm text-text-muted')}>
+        <div
+          className={cn(
+            PANEL_CLASSNAME,
+            'col-span-full items-center justify-center px-6 text-sm text-text-muted',
+          )}
+        >
           试卷预览加载失败
         </div>
       </div>
@@ -130,7 +131,9 @@ export function QuizPreviewWorkbench({
       <section className={PANEL_CLASSNAME}>
         <div className="relative flex h-12 items-center justify-end border-b border-border px-4">
           <div className="pointer-events-none absolute left-1/2 top-1/2 w-[clamp(13rem,44%,22rem)] -translate-x-1/2 -translate-y-1/2 text-center">
-            <div className="truncate text-[14px] font-semibold text-foreground">{quizDraft?.title ?? quiz?.title}</div>
+            <div className="truncate text-[14px] font-semibold text-foreground">
+              {quizDraft?.title ?? quiz?.title}
+            </div>
           </div>
           <div className="relative z-10 flex min-w-[72px] justify-end">
             {onEdit ? (
@@ -149,14 +152,18 @@ export function QuizPreviewWorkbench({
 
         <ScrollContainer className="min-h-0 flex-1 overflow-y-auto">
           {previewItems.length === 0 ? (
-            <div className="flex h-full items-center justify-center px-6 text-sm text-text-muted">先添加题目，再进行预览。</div>
+            <div className="flex h-full items-center justify-center px-6 text-sm text-text-muted">
+              先添加题目，再进行预览。
+            </div>
           ) : (
             <div className="space-y-10 px-8 py-6">
               {previewSections.map((section) => (
                 <section key={section.type} className="mx-auto w-full max-w-[860px] space-y-4">
                   <div className="flex items-center justify-between gap-2 border-b border-border pb-2">
                     <QuestionTypeBadge type={section.type} variant="plain" />
-                    <span className="shrink-0 text-[11px] font-medium text-text-muted">{section.entries.length} 题</span>
+                    <span className="shrink-0 text-[11px] font-medium text-text-muted">
+                      {section.entries.length} 题
+                    </span>
                   </div>
 
                   <div className="space-y-8">
@@ -204,12 +211,12 @@ export function QuizPreviewWorkbench({
         <ScrollContainer className="min-h-0 flex-1 overflow-y-auto">
           <div className="px-5 py-[18px]">
             <div>
-              <p className="mb-[10px] text-[10px] font-bold uppercase tracking-[0.1em] text-text-muted">详细信息</p>
+              <p className="mb-[10px] text-[10px] font-bold uppercase tracking-[0.1em] text-text-muted">
+                详细信息
+              </p>
               <div className="flex flex-col gap-2">
                 {isSameOperator ? (
-                  <MetaItem icon={<User className="h-[14px] w-[14px]" />}>
-                    {createdByName}
-                  </MetaItem>
+                  <MetaItem icon={<User className="h-[14px] w-[14px]" />}>{createdByName}</MetaItem>
                 ) : (
                   <>
                     <MetaItem icon={<User className="h-[14px] w-[14px]" />}>

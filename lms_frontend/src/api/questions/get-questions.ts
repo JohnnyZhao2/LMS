@@ -19,7 +19,15 @@ interface GetQuestionsParams {
  * 获取题目列表
  */
 export const useQuestions = (params: GetQuestionsParams = {}) => {
-  const { page = 1, pageSize = 20, questionType, search, spaceTagId, tagId, enabled = true } = params;
+  const {
+    page = 1,
+    pageSize = 20,
+    questionType,
+    search,
+    spaceTagId,
+    tagId,
+    enabled = true,
+  } = params;
 
   return useQuery({
     queryKey: queryKeys.questions.list({

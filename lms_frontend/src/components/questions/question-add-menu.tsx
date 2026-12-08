@@ -17,7 +17,13 @@ const QuestionTypeCompactContent: React.FC<{
 
   return (
     <span className="inline-flex items-center justify-center gap-2">
-      <span className={cn('inline-flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-[5px]', bg, color)}>
+      <span
+        className={cn(
+          'inline-flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-[5px]',
+          bg,
+          color,
+        )}
+      >
         <Icon
           className={cn('h-2.75 w-2.75 shrink-0', QUESTION_TYPE_ICON_ADJUSTMENTS[type])}
           strokeWidth={2.3}
@@ -36,11 +42,7 @@ interface QuestionAddMenuProps {
   onAdd: (questionType: QuestionType) => void;
 }
 
-export const QuestionAddMenu: React.FC<QuestionAddMenuProps> = ({
-  open,
-  onOpenChange,
-  onAdd,
-}) => {
+export const QuestionAddMenu: React.FC<QuestionAddMenuProps> = ({ open, onOpenChange, onAdd }) => {
   if (open) {
     return (
       <div className="pointer-events-none absolute inset-x-0 bottom-8 z-20 flex flex-col items-center">

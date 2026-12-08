@@ -1,14 +1,10 @@
 import React from 'react';
-import {
-  CheckCircle,
-  Trophy,
-  Users,
-} from 'lucide-react';
+import { CheckCircle, Trophy, Users } from 'lucide-react';
 import { StatCard } from '@/components/ui/stat-card';
 import { PageWorkbench } from '@/components/ui/page-shell';
 import { Skeleton } from '@/components/ui/skeleton';
 
-import { useMentorDashboard } from '../api/mentor-dashboard';
+import { useMentorDashboard } from '@/features/dashboard/api/mentor-dashboard';
 import { ManageQuickActionsHeader } from './manage-quick-actions-header';
 
 /**

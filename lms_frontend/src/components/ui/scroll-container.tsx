@@ -23,7 +23,7 @@ export function ScrollContainer({
       className={cn(
         scrollbar === 'subtle' && 'scrollbar-subtle',
         scrollbar === 'hidden' && 'scrollbar-hidden',
-        className
+        className,
       )}
       {...props}
     >

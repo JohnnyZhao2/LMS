@@ -24,7 +24,11 @@ export type ImportTargetField =
   | 'ignore';
 
 export type ColumnMappingItem = { colIndex: number; header: string; target: ImportTargetField };
-export type ParsedXlsxSheet = { fileName: string; headers: string[]; dataRows: Array<{ rowNumber: number; cells: string[] }> };
+export type ParsedXlsxSheet = {
+  fileName: string;
+  headers: string[];
+  dataRows: Array<{ rowNumber: number; cells: string[] }>;
+};
 export type KnowledgeImportFailure = { rowNumber: number; reason: string };
 
 const TAG_CATEGORY_MAP: Partial<Record<ImportTargetField, string>> = {
@@ -35,23 +39,57 @@ const TAG_CATEGORY_MAP: Partial<Record<ImportTargetField, string>> = {
 };
 
 const HEADER_ALIAS_MAP: Record<string, ImportTargetField> = {
-  业务编号: 'external_key', 知识编号: 'external_key', 场景编号: 'external_key', 预案编号: 'external_key', 唯一编号: 'external_key', 编号: 'external_key', external_key: 'external_key',
-  标题: 'title', 场景名称: 'title', 场景: 'title', 名称: 'title',
-  space: 'space', 空间: 'space', 技术栈: 'space',
-  文档链接: 'url', 原文档链接: 'url', 链接: 'url',
-  针对故障: 'summary', 适用场景: 'summary', 故障现象: 'summary', 场景说明: 'summary',
-  简洁执行步骤: 'content', 执行步骤: 'content', 步骤摘要: 'content', 执行路径: 'content', 操作步骤: 'content',
+  业务编号: 'external_key',
+  知识编号: 'external_key',
+  场景编号: 'external_key',
+  预案编号: 'external_key',
+  唯一编号: 'external_key',
+  编号: 'external_key',
+  external_key: 'external_key',
+  标题: 'title',
+  场景名称: 'title',
+  场景: 'title',
+  名称: 'title',
+  space: 'space',
+  空间: 'space',
+  技术栈: 'space',
+  文档链接: 'url',
+  原文档链接: 'url',
+  链接: 'url',
+  针对故障: 'summary',
+  适用场景: 'summary',
+  故障现象: 'summary',
+  场景说明: 'summary',
+  简洁执行步骤: 'content',
+  执行步骤: 'content',
+  步骤摘要: 'content',
+  执行路径: 'content',
+  操作步骤: 'content',
   相关链接: 'related_links',
-  所属系统: 'tag_system', 系统: 'tag_system', 分组: 'tag_system', 所属分组: 'tag_system',
-  所属类别: 'tag_category', 类别: 'tag_category', 分类: 'tag_category',
-  执行平台: 'tag_platform', 平台: 'tag_platform',
-  应急对象: 'tag_target', 对象: 'tag_target',
-  风险级别: 'risk_level', 风险等级: 'risk_level',
-  所需授权: 'required_auth', 审批权限: 'required_auth',
-  负责人: 'owner', 责任人: 'owner',
+  所属系统: 'tag_system',
+  系统: 'tag_system',
+  分组: 'tag_system',
+  所属分组: 'tag_system',
+  所属类别: 'tag_category',
+  类别: 'tag_category',
+  分类: 'tag_category',
+  执行平台: 'tag_platform',
+  平台: 'tag_platform',
+  应急对象: 'tag_target',
+  对象: 'tag_target',
+  风险级别: 'risk_level',
+  风险等级: 'risk_level',
+  所需授权: 'required_auth',
+  审批权限: 'required_auth',
+  负责人: 'owner',
+  责任人: 'owner',
 };
 
-const splitCsv = (raw: string) => raw.split(/[,，、;；]/).map((p) => p.trim()).filter(Boolean);
+const splitCsv = (raw: string) =>
+  raw
+    .split(/[,，、;；]/)
+    .map((p) => p.trim())
+    .filter(Boolean);
 
 export function normalizeImportContent(raw: string): string {
   return sanitizeStepsHtml(raw.replace(/\r\n|\r|\n/g, '<br>'));
@@ -59,10 +97,16 @@ export function normalizeImportContent(raw: string): string {
 
 export function parseRelatedLinksCell(raw: string): RelatedLink[] {
   return sanitizeRelatedLinks(
-    raw.split(/[,，\n]/).map((p) => p.trim()).filter(Boolean).map((part) => {
-      const pipe = part.indexOf('|');
-      return pipe >= 0 ? { title: part.slice(0, pipe).trim(), url: part.slice(pipe + 1).trim() } : { title: '', url: part };
-    }),
+    raw
+      .split(/[,，\n]/)
+      .map((p) => p.trim())
+      .filter(Boolean)
+      .map((part) => {
+        const pipe = part.indexOf('|');
+        return pipe >= 0
+          ? { title: part.slice(0, pipe).trim(), url: part.slice(pipe + 1).trim() }
+          : { title: '', url: part };
+      }),
   );
 }
 
@@ -83,7 +127,10 @@ export async function readKnowledgeXlsxSheet(file: File): Promise<ParsedXlsxShee
   const validColIndices: number[] = [];
   (matrix[0] ?? []).forEach((cell, idx) => {
     const text = String(cell ?? '').trim();
-    if (text) { headers.push(text); validColIndices.push(idx); }
+    if (text) {
+      headers.push(text);
+      validColIndices.push(idx);
+    }
   });
   if (headers.length === 0) throw new Error('第一行表头为空');
 
@@ -112,7 +159,11 @@ export function guessDefaultColumnMapping(sheet: ParsedXlsxSheet): ColumnMapping
 export function resolveMappedImportRows(
   sheet: ParsedXlsxSheet,
   mappings: ColumnMappingItem[],
-): { ready: KnowledgeBulkImportItem[]; failures: KnowledgeImportFailure[]; mappedFields: string[] } {
+): {
+  ready: KnowledgeBulkImportItem[];
+  failures: KnowledgeImportFailure[];
+  mappedFields: string[];
+} {
   const ready: KnowledgeBulkImportItem[] = [];
   const failures: KnowledgeImportFailure[] = [];
 
@@ -123,8 +174,16 @@ export function resolveMappedImportRows(
   }
 
   for (const row of sheet.dataRows) {
-    let externalKey = '', title = '', summary = '', spaceName = '', contentRaw = '', url = '', relatedLinksRaw = '';
-    let riskLevel = '', requiredAuth = '', owner = '';
+    let externalKey = '',
+      title = '',
+      summary = '',
+      spaceName = '',
+      contentRaw = '',
+      url = '',
+      relatedLinksRaw = '';
+    let riskLevel = '',
+      requiredAuth = '',
+      owner = '';
     const tagItems: KnowledgeBulkImportTagItem[] = [];
     const seenTagNames = new Set<string>();
 
@@ -145,29 +204,54 @@ export function resolveMappedImportRows(
       }
 
       switch (m.target) {
-        case 'external_key': externalKey = val; break;
-        case 'title': title = val; break;
-        case 'space': spaceName = val; break;
-        case 'url': url = val; break;
-        case 'summary': summary = val; break;
-        case 'content': contentRaw = val; break;
-        case 'related_links': relatedLinksRaw = val; break;
-        case 'risk_level': riskLevel = val; break;
-        case 'required_auth': requiredAuth = val; break;
-        case 'owner': owner = val; break;
+        case 'external_key':
+          externalKey = val;
+          break;
+        case 'title':
+          title = val;
+          break;
+        case 'space':
+          spaceName = val;
+          break;
+        case 'url':
+          url = val;
+          break;
+        case 'summary':
+          summary = val;
+          break;
+        case 'content':
+          contentRaw = val;
+          break;
+        case 'related_links':
+          relatedLinksRaw = val;
+          break;
+        case 'risk_level':
+          riskLevel = val;
+          break;
+        case 'required_auth':
+          requiredAuth = val;
+          break;
+        case 'owner':
+          owner = val;
+          break;
       }
     }
 
     const content = normalizeImportContent(contentRaw);
     if (!title && !summary && !url && !content) {
-      failures.push({ rowNumber: row.rowNumber, reason: '标题、针对故障、文档链接、步骤摘要都为空' });
+      failures.push({
+        rowNumber: row.rowNumber,
+        reason: '标题、针对故障、文档链接、步骤摘要都为空',
+      });
       continue;
     }
 
     ready.push({
       row_number: row.rowNumber,
       ...(externalKey && { external_key: externalKey }),
-      title, summary, content,
+      title,
+      summary,
+      content,
       risk_level: riskLevel,
       required_auth: requiredAuth,
       owner,

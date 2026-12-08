@@ -1,12 +1,12 @@
-import * as React from "react"
-import { cn } from "@/lib/utils"
-import { config } from "@/config/app-config"
+import * as React from 'react';
+import { cn } from '@/lib/utils';
+import { config } from '@/config/app-config';
 
 interface AuthLayoutProps {
-  children: React.ReactNode
-  title?: string
-  description?: string
-  className?: string
+  children: React.ReactNode;
+  title?: string;
+  description?: string;
+  className?: string;
 }
 
 /**
@@ -25,20 +25,19 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({
         className="absolute inset-0 z-0 opacity-[0.05] pointer-events-none"
         style={{
           backgroundImage: `linear-gradient(var(--color-primary) 0.5px, transparent 0.5px), linear-gradient(90deg, var(--color-primary) 0.5px, transparent 0.5px)`,
-          backgroundSize: '32px 32px'
+          backgroundSize: '32px 32px',
         }}
       />
 
       {/* 左侧：人文叙事区 (Oriental Narrative) */}
       <div className="relative flex-1 lg:h-screen flex items-center justify-center p-8 lg:p-24 border-b lg:border-b-0 lg:border-r border-gray-900/5">
         <div className="relative z-10 flex flex-col lg:flex-row items-center gap-16">
-
           {/* 红色印章风格 Logo - 学·练·考 三位一体 */}
           <div className="flex flex-col gap-5">
             {[
               { char: '学', delay: 0 },
               { char: '练', delay: 0.2 },
-              { char: '考', delay: 0.4 }
+              { char: '考', delay: 0.4 },
             ].map((item) => (
               <div
                 key={item.char}
@@ -46,7 +45,9 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({
               >
                 {/* 装饰性暗纹 */}
                 <div className="absolute inset-0 opacity-[0.05] pointer-events-none bg-[radial-gradient(circle_at_center,_white_1px,_transparent_1px)] bg-[size:4px_4px]" />
-                <span className="text-white text-2xl font-serif font-black leading-none relative z-10">{item.char}</span>
+                <span className="text-white text-2xl font-serif font-black leading-none relative z-10">
+                  {item.char}
+                </span>
 
                 {/* 悬停微动效 */}
                 <div className="absolute inset-0 bg-background opacity-0 group-hover:opacity-10 transition-opacity" />
@@ -56,9 +57,7 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({
 
           {/* 纵向大标题 - 书院风骨 */}
           <div className="relative flex flex-col items-center lg:items-start">
-            <h1
-              className="text-6xl lg:text-8xl font-black leading-tight [writing-mode:vertical-rl] tracking-[0.2em] relative"
-            >
+            <h1 className="text-6xl lg:text-8xl font-black leading-tight [writing-mode:vertical-rl] tracking-[0.2em] relative">
               博学笃行
               <div className="absolute -right-4 top-0 bottom-0 w-[1px] bg-primary/20" />
             </h1>
@@ -89,9 +88,7 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({
               卷首
             </div>
             {title && (
-              <h2 className="text-5xl font-black tracking-tight text-foreground mb-4">
-                {title}
-              </h2>
+              <h2 className="text-5xl font-black tracking-tight text-foreground mb-4">{title}</h2>
             )}
             {description && (
               <div className="flex items-center gap-4">
@@ -103,9 +100,7 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({
             )}
           </div>
 
-          <div className={cn("w-full", className)}>
-            {children}
-          </div>
+          <div className={cn('w-full', className)}>{children}</div>
         </div>
 
         {/* 页脚细节 */}
@@ -117,5 +112,5 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({
         </div>
       </div>
     </div>
-  )
-}
+  );
+};

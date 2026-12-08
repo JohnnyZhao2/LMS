@@ -10,7 +10,7 @@ interface TimerProps {
  * 参考时间倒计时组件
  */
 export const Timer: React.FC<TimerProps> = ({ remainingSeconds }) => {
-  const [deadline] = useState(() => Date.now() + (Math.max(remainingSeconds, 0) * 1000));
+  const [deadline] = useState(() => Date.now() + Math.max(remainingSeconds, 0) * 1000);
   const [now, setNow] = useState(() => Date.now());
   const seconds = Math.max(0, Math.ceil((deadline - now) / 1000));
   const isExceeded = remainingSeconds <= 0 || seconds === 0;
@@ -52,35 +52,28 @@ export const Timer: React.FC<TimerProps> = ({ remainingSeconds }) => {
         'rounded-lg border px-4 py-2',
         isExceeded && 'border-destructive-300 bg-destructive-50',
         isWarning && 'border-warning-300 bg-warning-50',
-        !isWarning && !isExceeded && 'border-primary-200 bg-primary-50'
+        !isWarning && !isExceeded && 'border-primary-200 bg-primary-50',
       )}
     >
       <div className="flex items-center gap-2">
         {isExceeded ? (
           <AlertTriangle className="h-4 w-4 text-destructive-500" />
         ) : (
-          <Clock
-            className={cn(
-              'h-4 w-4',
-              isWarning ? 'text-warning-600' : 'text-primary-600'
-            )}
-          />
+          <Clock className={cn('h-4 w-4', isWarning ? 'text-warning-600' : 'text-primary-600')} />
         )}
         <span
           className={cn(
             'font-mono text-sm font-semibold tracking-wide',
             isExceeded && 'text-destructive-600',
             isWarning && 'text-warning-600',
-            !isWarning && !isExceeded && 'text-primary-600'
+            !isWarning && !isExceeded && 'text-primary-600',
           )}
         >
           {timeText}
         </span>
       </div>
       {isExceeded ? (
-        <div className="mt-1 text-xs font-medium text-destructive-600">
-          你已超过参考时间
-        </div>
+        <div className="mt-1 text-xs font-medium text-destructive-600">你已超过参考时间</div>
       ) : null}
     </div>
   );

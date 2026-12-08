@@ -12,7 +12,7 @@ import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { ScrollContainer } from '@/components/ui/scroll-container';
 import { getQuestionTypeLabel } from '@/config/questions';
 import { formatListDateTime } from '@/lib/date-time';
-import { showApiError } from '@/utils/error-handler';
+import { showApiError } from '@/lib/error-handler';
 import type { Question } from '@/types/question';
 
 interface QuestionDetailDialogProps {
@@ -118,9 +118,7 @@ export const QuestionDetailDialog: React.FC<QuestionDetailDialogProps> = ({
                   expanded={showTagInput}
                   onExpandedChange={setShowTagInput}
                   onAdd={(tag) => {
-                    void syncTags(
-                      [...new Set([...activeTags.map((item) => item.id), tag.id])],
-                    );
+                    void syncTags([...new Set([...activeTags.map((item) => item.id), tag.id])]);
                   }}
                   onRemove={(tagId) => {
                     void syncTags(
@@ -131,7 +129,9 @@ export const QuestionDetailDialog: React.FC<QuestionDetailDialogProps> = ({
               </div>
 
               <div className="mb-[18px]">
-                <p className="mb-[10px] text-[10px] font-bold uppercase tracking-[0.1em] text-[#a0a8b0]">详细信息</p>
+                <p className="mb-[10px] text-[10px] font-bold uppercase tracking-[0.1em] text-[#a0a8b0]">
+                  详细信息
+                </p>
                 <div className="flex flex-col gap-2 text-[12px] text-[#777]">
                   <div className="flex items-center gap-2">
                     <Circle className="h-[14px] w-[14px] shrink-0 text-[#aaa]" />
@@ -143,7 +143,9 @@ export const QuestionDetailDialog: React.FC<QuestionDetailDialogProps> = ({
                   </div>
                   <div className="flex items-center gap-2">
                     <User className="h-[14px] w-[14px] shrink-0 text-[#aaa]" />
-                    <span>{activeQuestion.updated_by_name || activeQuestion.created_by_name || '系统'}</span>
+                    <span>
+                      {activeQuestion.updated_by_name || activeQuestion.created_by_name || '系统'}
+                    </span>
                   </div>
                   <div className="flex items-center gap-2">
                     <Calendar className="h-[14px] w-[14px] shrink-0 text-[#aaa]" />
@@ -161,17 +163,26 @@ export const QuestionDetailDialog: React.FC<QuestionDetailDialogProps> = ({
               <div className="absolute bottom-[calc(100%+8px)] left-5 right-5 z-10 overflow-hidden rounded-[6px] bg-white shadow-[0_-4px_28px_rgba(0,0,0,0.13)]">
                 <button
                   type="button"
-                  onClick={() => { void syncSpace(null); }}
+                  onClick={() => {
+                    void syncSpace(null);
+                  }}
                   className="flex w-full items-center gap-[10px] px-4 py-3 text-left text-[13.5px] text-[#333] transition hover:bg-[#f9f9f9]"
                 >
-                  <SelectionIndicator color="#ccc" selected={!activeSpaceTag} size={14} dotSize={5} />
+                  <SelectionIndicator
+                    color="#ccc"
+                    selected={!activeSpaceTag}
+                    size={14}
+                    dotSize={5}
+                  />
                   未设置空间
                 </button>
                 {spaces.map((space) => (
                   <button
                     key={space.id}
                     type="button"
-                    onClick={() => { void syncSpace(space.id); }}
+                    onClick={() => {
+                      void syncSpace(space.id);
+                    }}
                     className="flex w-full items-center gap-[10px] px-4 py-3 text-left text-[13.5px] text-[#333] transition hover:bg-[#f9f9f9]"
                     style={{ background: activeSpaceTag?.id === space.id ? '#f0f4ff' : 'none' }}
                   >

@@ -67,11 +67,14 @@ export function TaskPipelinePanel({
     }),
   );
 
-  React.useEffect(() => () => {
-    if (dragCleanupFrameRef.current !== null) {
-      cancelAnimationFrame(dragCleanupFrameRef.current);
-    }
-  }, []);
+  React.useEffect(
+    () => () => {
+      if (dragCleanupFrameRef.current !== null) {
+        cancelAnimationFrame(dragCleanupFrameRef.current);
+      }
+    },
+    [],
+  );
 
   const draggingItem = React.useMemo(
     () => selectedResources.find((item) => item.uid === draggingItemUid) ?? null,
@@ -92,17 +95,29 @@ export function TaskPipelinePanel({
     setDraggingItemWidth(active.rect.current.initial?.width ?? null);
   }, []);
 
-  const handleDragEnd = React.useCallback((event: DragEndEvent) => {
-    onDragEnd(event);
-    dragCleanupFrameRef.current = requestAnimationFrame(clearDragState);
-  }, [clearDragState, onDragEnd]);
+  const handleDragEnd = React.useCallback(
+    (event: DragEndEvent) => {
+      onDragEnd(event);
+      dragCleanupFrameRef.current = requestAnimationFrame(clearDragState);
+    },
+    [clearDragState, onDragEnd],
+  );
 
   return (
-    <div className={cn(embedded ? 'flex min-h-0 flex-1 flex-col overflow-hidden bg-background' : TASK_FORM_PANEL_CLASSNAME)}>
+    <div
+      className={cn(
+        embedded
+          ? 'flex min-h-0 flex-1 flex-col overflow-hidden bg-background'
+          : TASK_FORM_PANEL_CLASSNAME,
+      )}
+    >
       <div className={TASK_FORM_PANEL_HEADER_CLASSNAME}>
         <LayoutList className="h-4 w-4 text-primary-500" />
         <span>任务资源</span>
-        <Badge variant="secondary" className="h-5 border-none bg-muted px-2 font-bold text-text-muted">
+        <Badge
+          variant="secondary"
+          className="h-5 border-none bg-muted px-2 font-bold text-text-muted"
+        >
           已选 {selectedResources.length}
         </Badge>
       </div>
@@ -141,26 +156,34 @@ export function TaskPipelinePanel({
             onDragCancel={clearDragState}
             onDragEnd={handleDragEnd}
           >
-            <SortableContext items={selectedResources.map((item) => item.uid)} strategy={verticalListSortingStrategy}>
+            <SortableContext
+              items={selectedResources.map((item) => item.uid)}
+              strategy={verticalListSortingStrategy}
+            >
               <div className="mx-auto flex w-full max-w-[740px] flex-col px-7">
                 {selectedResources.map((item, index) => (
                   <React.Fragment key={item.uid}>
                     {index > 0 ? (
-                      <div className="flex flex-col items-center py-1" aria-hidden={isEdit ? 'true' : undefined}>
+                      <div
+                        className="flex flex-col items-center py-1"
+                        aria-hidden={isEdit ? 'true' : undefined}
+                      >
                         {isEdit ? (
                           <div className="h-7 w-px border-l border-dashed border-border" />
                         ) : (
                           <>
                             <div className="h-3.5 w-px border-l border-dashed border-border" />
                             <Tooltip title="在此处插入资源">
-                              <button
+                              <Button
                                 type="button"
+                                variant="outline"
+                                size="icon-xs"
                                 aria-label={`在第 ${index} 项和第 ${index + 1} 项之间插入资源`}
                                 onClick={() => onAddResource?.('ALL', index)}
-                                className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-full border border-border bg-background text-text-muted transition-[scale,border-color,background-color,color] duration-150 hover:scale-110 hover:border-primary/40 hover:bg-primary-50 hover:text-primary active:scale-95"
+                                className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-full border border-border bg-background text-text-muted shadow-none transition-[scale,border-color,background-color,color] duration-150 hover:scale-110 hover:border-primary/40 hover:bg-primary-50 hover:text-primary active:scale-95"
                               >
                                 <Plus className="h-3.5 w-3.5" />
-                              </button>
+                              </Button>
                             </Tooltip>
                             <div className="h-3.5 w-px border-l border-dashed border-border" />
                           </>
@@ -181,14 +204,16 @@ export function TaskPipelinePanel({
                   <div className="flex flex-col items-center pt-1">
                     <div className="h-3.5 w-px border-l border-dashed border-border" />
                     <Tooltip title="添加资源">
-                      <button
+                      <Button
                         type="button"
+                        variant="outline"
+                        size="icon-xs"
                         aria-label="添加资源"
                         onClick={() => onAddResource?.('ALL', selectedResources.length)}
-                        className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-full border border-border bg-background text-text-muted transition-[scale,border-color,background-color,color] duration-150 hover:scale-110 hover:border-primary/40 hover:bg-primary-50 hover:text-primary active:scale-95"
+                        className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-full border border-border bg-background text-text-muted shadow-none transition-[scale,border-color,background-color,color] duration-150 hover:scale-110 hover:border-primary/40 hover:bg-primary-50 hover:text-primary active:scale-95"
                       >
                         <Plus className="h-3.5 w-3.5" />
-                      </button>
+                      </Button>
                     </Tooltip>
                   </div>
                 )}

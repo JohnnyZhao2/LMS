@@ -1,8 +1,7 @@
 import { useMemo, useState } from 'react';
-import { format } from 'date-fns';
 import { BookOpen, Calendar, FileText, Loader2, Send, Type, UserPlus } from 'lucide-react';
 
-import { MicroLabel } from '@/components/common/micro-label';
+import { MicroLabel } from '@/features/tasks/components/micro-label';
 import { UserSelectList, type UserSelectPanelItem } from '@/components/common/user-select-list';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -12,6 +11,7 @@ import { Input } from '@/components/ui/input';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { Textarea } from '@/components/ui/textarea';
 import { Tooltip } from '@/components/ui/tooltip';
+import dayjs from '@/lib/dayjs';
 import { cn } from '@/lib/utils';
 
 import {
@@ -52,10 +52,7 @@ const DEPARTMENT_FILTER_OPTIONS: Array<{ label: string; value: TaskAssigneeDepar
   { label: '二室', value: 'room2' },
 ];
 
-function matchesDepartmentFilter(
-  item: UserSelectPanelItem,
-  filter: TaskAssigneeDepartmentFilter,
-) {
+function matchesDepartmentFilter(item: UserSelectPanelItem, filter: TaskAssigneeDepartmentFilter) {
   const meta = item.meta ?? '';
   if (filter === 'all') {
     return true;
@@ -100,12 +97,17 @@ export function TaskConfigurationPanel({
 
   const handleDepartmentDoubleClick = (value: string) => {
     const targetFilter = value as TaskAssigneeDepartmentFilter;
-    const targetUsers = userPanelItems.filter((item) => matchesDepartmentFilter(item, targetFilter));
+    const targetUsers = userPanelItems.filter((item) =>
+      matchesDepartmentFilter(item, targetFilter),
+    );
     if (targetUsers.length === 0) {
       return;
     }
     const allSelected = targetUsers.every((item) => selectedUserIds.includes(item.id));
-    onToggleUsers(targetUsers.map((item) => item.id), !allSelected);
+    onToggleUsers(
+      targetUsers.map((item) => item.id),
+      !allSelected,
+    );
   };
 
   return (
@@ -146,7 +148,7 @@ export function TaskConfigurationPanel({
                       : 'border-warning-300 bg-warning-50/50 text-warning-700',
                   )}
                 >
-                  <span>{deadline ? format(deadline, 'yyyy-MM-dd HH:mm') : '无效天数'}</span>
+                  <span>{deadline ? dayjs(deadline).format('YYYY-MM-DD HH:mm') : '无效天数'}</span>
                 </div>
 
                 <SegmentedControl
@@ -162,7 +164,7 @@ export function TaskConfigurationPanel({
                     setCustomDaysInput(null);
                     onDeadlineDaysChange(value);
                   }}
-                  trailing={(
+                  trailing={
                     <div className="flex shrink-0 items-center">
                       <div className="mx-1 h-4 w-px bg-border/80" />
                       <div
@@ -194,7 +196,7 @@ export function TaskConfigurationPanel({
                         />
                       </div>
                     </div>
-                  )}
+                  }
                 />
               </div>
             </div>
@@ -219,10 +221,11 @@ export function TaskConfigurationPanel({
 
         <div className="flex min-h-0 flex-1 flex-col border-t border-border/70">
           <div className="flex items-center justify-between px-6 pt-5 pb-3.5">
-            <MicroLabel icon={<UserPlus className="h-3.5 w-3.5" />}>
-              指派人员
-            </MicroLabel>
-            <Badge variant="secondary" className="h-5 border-none bg-muted px-2 text-[11px] font-bold text-text-muted">
+            <MicroLabel icon={<UserPlus className="h-3.5 w-3.5" />}>指派人员</MicroLabel>
+            <Badge
+              variant="secondary"
+              className="h-5 border-none bg-muted px-2 text-[11px] font-bold text-text-muted"
+            >
               已选 {selectedUserIds.length}
             </Badge>
           </div>
@@ -255,7 +258,9 @@ export function TaskConfigurationPanel({
                     <SegmentedControl
                       options={DEPARTMENT_FILTER_OPTIONS}
                       value={departmentFilter}
-                      onChange={(value) => setDepartmentFilter(value as TaskAssigneeDepartmentFilter)}
+                      onChange={(value) =>
+                        setDepartmentFilter(value as TaskAssigneeDepartmentFilter)
+                      }
                       onOptionDoubleClick={handleDepartmentDoubleClick}
                       size="sm"
                       fill
@@ -287,7 +292,11 @@ export function TaskConfigurationPanel({
             disabled={!canSubmit || isSubmitting}
             className="h-9 shrink-0 rounded-lg bg-foreground px-3.5 text-[12px] font-semibold text-background hover:bg-foreground/90"
           >
-            {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />}
+            {isSubmitting ? (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            ) : (
+              <Send className="mr-2 h-4 w-4" />
+            )}
             {isEdit ? '保存修改' : '发布任务'}
           </Button>
         </div>

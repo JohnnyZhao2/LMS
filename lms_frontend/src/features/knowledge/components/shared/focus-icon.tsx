@@ -26,10 +26,7 @@ const ensureFocusOrbKeyframes = () => {
 /**
  * 专注/展开球：固定柔和模糊彩虹环，各处直接导入即可
  */
-export const FocusOrbIcon = ({
-  size = 20,
-  interactive = false,
-}: FocusOrbIconProps) => {
+export const FocusOrbIcon = ({ size = 20, interactive = false }: FocusOrbIconProps) => {
   ensureFocusOrbKeyframes();
   const [hovered, setHovered] = useState(false);
   const lit = interactive && hovered;
@@ -69,7 +66,8 @@ export const FocusOrbIcon = ({
     width: glowSize,
     height: glowSize,
     borderRadius: '50%',
-    background: 'radial-gradient(circle, rgba(255,255,255,0.94) 0%, rgba(255,255,255,0.68) 24%, rgba(255,255,255,0.2) 48%, rgba(255,255,255,0) 74%)',
+    background:
+      'radial-gradient(circle, rgba(255,255,255,0.94) 0%, rgba(255,255,255,0.68) 24%, rgba(255,255,255,0.2) 48%, rgba(255,255,255,0) 74%)',
     filter: 'blur(9px)',
     opacity: lit ? 0.96 : 0.88,
     transform: `scale(${lit ? 1.06 : 0.95})`,

@@ -38,7 +38,9 @@ const createBreadcrumbs = (
 
   const items: BreadcrumbItem[] = [];
   if (matched.activeMenu) {
-    const parentRoute = BUSINESS_ROUTE_META.find((route) => `/${route.path}` === matched.activeMenu);
+    const parentRoute = BUSINESS_ROUTE_META.find(
+      (route) => `/${route.path}` === matched.activeMenu,
+    );
     if (parentRoute?.menu) {
       const canOpenParent = canAccessBusinessRoute(parentRoute, workbench, hasCapability);
       items.push({
@@ -48,9 +50,10 @@ const createBreadcrumbs = (
     }
   }
 
-  const title = typeof matched.breadcrumbTitle === 'function'
-    ? matched.breadcrumbTitle({ workbench, searchParams })
-    : matched.breadcrumbTitle;
+  const title =
+    typeof matched.breadcrumbTitle === 'function'
+      ? matched.breadcrumbTitle({ workbench, searchParams })
+      : matched.breadcrumbTitle;
   items.push({ title });
 
   return items;
@@ -62,10 +65,7 @@ export const GlobalBreadcrumb: React.FC = () => {
   const { hasCapability } = useAuth();
   const homePath = useHomePath();
 
-  const searchParams = React.useMemo(
-    () => new URLSearchParams(location.search),
-    [location.search],
-  );
+  const searchParams = React.useMemo(() => new URLSearchParams(location.search), [location.search]);
   const items = React.useMemo(
     () => createBreadcrumbs(location.pathname, searchParams, workbench, hasCapability),
     [hasCapability, location.pathname, searchParams, workbench],

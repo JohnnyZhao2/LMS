@@ -12,10 +12,10 @@ import { Skeleton } from '@/components/ui/skeleton';
 import dayjs from '@/lib/dayjs';
 import { cn } from '@/lib/utils';
 import type { SpotCheck, SpotCheckItem } from '@/features/spot-checks/types';
-import { showApiError } from '@/utils/error-handler';
-import { useSubmitSpotCheck } from '../api/create-spot-check';
-import { useMySpotChecks, useSpotCheckDetail } from '../api/get-spot-checks';
-import { SPOT_CHECK_STATUS_META } from '../lib/spot-check-status';
+import { showApiError } from '@/lib/error-handler';
+import { useSubmitSpotCheck } from '@/features/spot-checks/api/create-spot-check';
+import { useMySpotChecks, useSpotCheckDetail } from '@/features/spot-checks/api/get-spot-checks';
+import { SPOT_CHECK_STATUS_META } from '@/features/spot-checks/lib/spot-check-status';
 import { SpotCheckItemEditor, SpotCheckStarChip } from './spot-check-item-editor';
 
 const statusFilterOptions = [
@@ -42,7 +42,9 @@ const SpotCheckStudentCard: React.FC<{
       )}
     >
       <div className="mb-3 flex items-start justify-between gap-2">
-        <ListTag size="xs" className={statusMeta.className}>{statusMeta.label}</ListTag>
+        <ListTag size="xs" className={statusMeta.className}>
+          {statusMeta.label}
+        </ListTag>
       </div>
       <h3 className="line-clamp-2 text-[15px] font-semibold leading-snug text-foreground">
         {record.topic_summary || '抽查任务'}
@@ -71,19 +73,26 @@ const StudentSpotCheckFormBody: React.FC<{
   const [draftItems, setDraftItems] = useState<SpotCheckItem[] | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
-  const items = draftItems ?? (data?.items.map((item) => ({
-    id: item.id,
-    topic: item.topic,
-    instruction: item.instruction ?? '',
-    content: item.content ?? '',
-    images: item.images ?? [],
-    score: item.score,
-    comment: item.comment,
-  })) ?? []);
+  const items =
+    draftItems ??
+    data?.items.map((item) => ({
+      id: item.id,
+      topic: item.topic,
+      instruction: item.instruction ?? '',
+      content: item.content ?? '',
+      images: item.images ?? [],
+      score: item.score,
+      comment: item.comment,
+    })) ??
+    [];
 
   const mode = data?.status === 'PENDING' ? 'submit' : 'view';
 
-  const handleItemChange = (index: number, field: keyof SpotCheckItem, value: string | string[]) => {
+  const handleItemChange = (
+    index: number,
+    field: keyof SpotCheckItem,
+    value: string | string[],
+  ) => {
     setDraftItems((prev) => {
       const base = prev ?? items;
       return base.map((item, i) => (i === index ? { ...item, [field]: value } : item));
@@ -272,10 +281,7 @@ export const StudentSpotCheckPanel: React.FC = () => {
         </div>
       )}
 
-      <StudentSpotCheckFormDialog
-        spotCheckId={activeId}
-        onClose={() => setActiveId(null)}
-      />
+      <StudentSpotCheckFormDialog spotCheckId={activeId} onClose={() => setActiveId(null)} />
     </div>
   );
 };

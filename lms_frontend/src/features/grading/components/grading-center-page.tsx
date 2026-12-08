@@ -18,7 +18,7 @@ export const GradingCenterPage: React.FC = () => {
   const preferredTaskId = Number(searchParams.get('task') || 0);
 
   const { data: tasks, isLoading } = usePendingQuizzes();
-  const selectorTasks = tasks ?? [];
+  const selectorTasks = React.useMemo(() => tasks ?? [], [tasks]);
 
   const resolvedTaskId = React.useMemo(() => {
     if (selectorTasks.length === 0) {
@@ -38,7 +38,10 @@ export const GradingCenterPage: React.FC = () => {
       return null;
     }
 
-    if (selectedQuizId !== null && selectedTask.quizzes.some((quiz) => quiz.quiz_id === selectedQuizId)) {
+    if (
+      selectedQuizId !== null &&
+      selectedTask.quizzes.some((quiz) => quiz.quiz_id === selectedQuizId)
+    ) {
       return selectedQuizId;
     }
 
@@ -73,16 +76,17 @@ export const GradingCenterPage: React.FC = () => {
     setSelectedQuizId(quiz.quiz_id);
   };
 
-  const selectorConfig: GradingCenterSelectorConfig | undefined = selectorTasks.length > 0
-    ? {
-      tasks: selectorTasks,
-      selectedTaskId: resolvedTaskId,
-      onTaskSelect: handleTaskSelect,
-      quizzes: selectedTask?.quizzes ?? [],
-      selectedQuizId: resolvedQuizId,
-      onQuizSelect: handleQuizSelect,
-    }
-    : undefined;
+  const selectorConfig: GradingCenterSelectorConfig | undefined =
+    selectorTasks.length > 0
+      ? {
+          tasks: selectorTasks,
+          selectedTaskId: resolvedTaskId,
+          onTaskSelect: handleTaskSelect,
+          quizzes: selectedTask?.quizzes ?? [],
+          selectedQuizId: resolvedQuizId,
+          onQuizSelect: handleQuizSelect,
+        }
+      : undefined;
 
   if (isLoading) {
     return (
@@ -100,20 +104,20 @@ export const GradingCenterPage: React.FC = () => {
   return (
     <PageWorkbench>
       {selectorTasks.length === 0 ? (
-          <div className="flex h-full min-h-[36rem] flex-col rounded-2xl border border-dashed border-border bg-muted">
-            <EmptyState
-              icon={FileCheck}
-              title="暂无可分析任务"
-              description="当前没有可在阅卷中心查看的试卷数据"
-            />
-          </div>
-        ) : (
-          <GradingCenterTab
-            taskId={resolvedTaskId ?? undefined}
-            quizId={resolvedQuizId}
-            selectorConfig={selectorConfig}
+        <div className="flex h-full min-h-[36rem] flex-col rounded-2xl border border-dashed border-border bg-muted">
+          <EmptyState
+            icon={FileCheck}
+            title="暂无可分析任务"
+            description="当前没有可在阅卷中心查看的试卷数据"
           />
-        )}
+        </div>
+      ) : (
+        <GradingCenterTab
+          taskId={resolvedTaskId ?? undefined}
+          quizId={resolvedQuizId}
+          selectorConfig={selectorConfig}
+        />
+      )}
     </PageWorkbench>
   );
 };

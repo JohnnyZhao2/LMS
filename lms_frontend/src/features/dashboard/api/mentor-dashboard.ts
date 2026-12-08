@@ -12,7 +12,9 @@ export const useMentorDashboard = () => {
   return useQuery({
     queryKey: queryKeys.dashboards.mentor(),
     queryFn: () => apiClient.get<MentorDashboard>('/dashboard/mentor/'),
-    enabled: hasCapability('tasks.view_task_analytics') && !hasFullScopeCapability('tasks.view_task_analytics'),
+    enabled:
+      hasCapability('tasks.view_task_analytics') &&
+      !hasFullScopeCapability('tasks.view_task_analytics'),
     staleTime: 0,
     refetchOnMount: 'always',
   });

@@ -10,7 +10,7 @@ import type {
   ActivityLogListResponse,
   ActivityLogPolicy,
   ActivityLogsQuery,
-} from '../types';
+} from '@/features/activity-logs/types';
 
 export const useActivityLogs = (params: ActivityLogsQuery, enabled: boolean = true) => {
   return useQuery({

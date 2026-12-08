@@ -24,20 +24,13 @@ const listTagVariants = cva(
       size: 'sm',
       tone: 'neutral',
     },
-  }
+  },
 );
 
 export interface ListTagProps
-  extends React.HTMLAttributes<HTMLSpanElement>,
-    VariantProps<typeof listTagVariants> {}
+  extends React.HTMLAttributes<HTMLSpanElement>, VariantProps<typeof listTagVariants> {}
 
-export const ListTag: React.FC<ListTagProps> = ({
-  className,
-  size,
-  tone,
-  children,
-  ...props
-}) => (
+export const ListTag: React.FC<ListTagProps> = ({ className, size, tone, children, ...props }) => (
   <span className={cn(listTagVariants({ size, tone }), className)} {...props}>
     {children}
   </span>

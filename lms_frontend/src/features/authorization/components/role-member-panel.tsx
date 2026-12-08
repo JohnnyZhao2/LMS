@@ -52,20 +52,22 @@ export const RoleMemberPanel: React.FC<RoleMemberPanelProps> = ({
     if (!keyword) {
       return candidateUsers;
     }
-    return candidateUsers.filter((candidate) => (
-      candidate.username.toLowerCase().includes(keyword)
-      || candidate.employee_id.toLowerCase().includes(keyword)
-    ));
+    return candidateUsers.filter(
+      (candidate) =>
+        candidate.username.toLowerCase().includes(keyword) ||
+        candidate.employee_id.toLowerCase().includes(keyword),
+    );
   }, [addSearch, candidateUsers]);
 
   const candidateItems = useMemo<UserSelectPanelItem[]>(
-    () => filteredCandidateUsers.map((candidate) => ({
-      id: candidate.id,
-      name: candidate.username,
-      avatarKey: candidate.avatar_key,
-      meta: candidate.department?.name ?? '未分配部门',
-      disabled: isMutating,
-    })),
+    () =>
+      filteredCandidateUsers.map((candidate) => ({
+        id: candidate.id,
+        name: candidate.username,
+        avatarKey: candidate.avatar_key,
+        meta: candidate.department?.name ?? '未分配部门',
+        disabled: isMutating,
+      })),
     [filteredCandidateUsers, isMutating],
   );
 
@@ -73,9 +75,7 @@ export const RoleMemberPanel: React.FC<RoleMemberPanelProps> = ({
     <section className="mb-7 border-b border-border/60 pb-6">
       <div className="mb-3 flex items-center gap-2">
         <h3 className="text-[15px] font-semibold text-foreground">角色成员</h3>
-        <span className="text-xs font-normal tabular-nums text-slate-400">
-          {members.length}
-        </span>
+        <span className="text-xs font-normal tabular-nums text-slate-400">{members.length}</span>
       </div>
 
       {isLoading ? (
@@ -89,9 +89,8 @@ export const RoleMemberPanel: React.FC<RoleMemberPanelProps> = ({
         <TooltipProvider delayDuration={100} skipDelayDuration={300}>
           <div className="flex flex-wrap items-center gap-2.5">
             {members.map((member) => {
-              const canRemoveMember = canManageMembers
-                && !member.is_superuser
-                && (isSuperuser || member.id !== user?.id);
+              const canRemoveMember =
+                canManageMembers && !member.is_superuser && (isSuperuser || member.id !== user?.id);
               const memberTitle = [
                 member.username,
                 member.department?.name ?? '未分配部门',
@@ -173,9 +172,7 @@ export const RoleMemberPanel: React.FC<RoleMemberPanelProps> = ({
                   className="w-[320px] rounded-xl border border-slate-200/90 bg-white/98 p-0 shadow-[0_18px_44px_rgba(15,23,42,0.16),0_4px_14px_rgba(15,23,42,0.08)] ring-1 ring-slate-950/5 backdrop-blur-sm"
                 >
                   <div className="border-b border-border/60 px-3 py-3">
-                    <p className="text-sm font-semibold text-foreground">
-                      添加到{roleName}
-                    </p>
+                    <p className="text-sm font-semibold text-foreground">添加到{roleName}</p>
                     <SearchInput
                       value={addSearch}
                       onChange={setAddSearch}
@@ -192,7 +189,9 @@ export const RoleMemberPanel: React.FC<RoleMemberPanelProps> = ({
                     emptyText="没有可添加的用户"
                     className="max-h-[320px] p-2"
                     onSelect={(selectedId) => {
-                      const target = filteredCandidateUsers.find((candidate) => candidate.id === selectedId);
+                      const target = filteredCandidateUsers.find(
+                        (candidate) => candidate.id === selectedId,
+                      );
                       if (!target) return;
                       void onAddMember(target);
                       setAddOpen(false);

@@ -1,0 +1,1 @@
+cd lms_frontend && npx lint-staged

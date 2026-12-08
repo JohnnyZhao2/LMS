@@ -11,14 +11,11 @@ import type { Workbench } from '@/types/common';
 
 export const useWorkbench = (): Workbench => {
   const { canAccessManage } = useAuth();
-  const workbench = useSyncExternalStore(
-    subscribeWorkbench,
-    getWorkbench,
-    () => DEFAULT_WORKBENCH,
-  );
+  const workbench = useSyncExternalStore(subscribeWorkbench, getWorkbench, () => DEFAULT_WORKBENCH);
   return canAccessManage ? workbench : DEFAULT_WORKBENCH;
 };
 
-export const useSetWorkbench = () => useCallback((next: Workbench) => {
-  writeWorkbench(next);
-}, []);
+export const useSetWorkbench = () =>
+  useCallback((next: Workbench) => {
+    writeWorkbench(next);
+  }, []);

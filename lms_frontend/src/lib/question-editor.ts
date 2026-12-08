@@ -68,7 +68,11 @@ export const buildQuestionPatchPayload = (
 
   return Object.fromEntries(
     fields
-      .filter((field) => JSON.stringify(normalizeCompareValue(baseline[field], field)) !== JSON.stringify(normalizeCompareValue(current[field], field)))
+      .filter(
+        (field) =>
+          JSON.stringify(normalizeCompareValue(baseline[field], field)) !==
+          JSON.stringify(normalizeCompareValue(current[field], field)),
+      )
       .map((field) => [field, current[field]]),
   ) as Partial<QuestionCreateRequest>;
 };
@@ -83,7 +87,10 @@ export const buildQuestionCreatePayload = (item: EditableQuestionItem): Question
   tag_ids: item.tagIds,
 });
 
-export const questionToEditableItem = (question: Question, key = nextQuestionEditorKey()): EditableQuestionItem => {
+export const questionToEditableItem = (
+  question: Question,
+  key = nextQuestionEditorKey(),
+): EditableQuestionItem => {
   const form = buildQuestionForm(question);
 
   return {

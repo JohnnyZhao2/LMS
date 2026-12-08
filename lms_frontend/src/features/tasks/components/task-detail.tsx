@@ -4,20 +4,17 @@ import {
   Activity,
   AlertCircle,
   ArrowLeft,
-  BookOpen,
   CheckCircle2,
-  ClipboardList,
   Ghost,
   GraduationCap,
   Info,
   Layers,
-  Trophy,
-  type LucideIcon,
 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
-import { IconBox } from '@/components/common/icon-box';
-import { MicroLabel } from '@/components/common/micro-label';
+import { EntityBadge, IconBox } from '@/components/common/icon-box';
+import type { EntityVisualKey } from '@/config/entity-visuals';
+import { MicroLabel } from '@/features/tasks/components/micro-label';
 import { PageFillShell, PageShell, PageSplit } from '@/components/ui/page-shell';
 import { ScrollContainer } from '@/components/ui/scroll-container';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -29,7 +26,7 @@ import { formatScore } from '@/lib/score';
 import { TASK_EXECUTION_STATUS_META } from '@/features/tasks/lib/task-status';
 import { cn } from '@/lib/utils';
 import type { TaskStatus } from '@/types/common';
-import type { LearningTaskQuizItem } from '@/types/task';
+import type { LearningTaskQuizItem } from '@/features/tasks/types';
 
 import { useStudentLearningTaskDetail } from '@/features/tasks/api/get-task-detail';
 
@@ -53,32 +50,18 @@ const TaskStatusBadge: React.FC<{
         statusMeta.outlineClassName,
       )}
     >
-      <span
-        className={cn(
-          'h-1.5 w-1.5 rounded-full',
-          statusMeta.dotClassName,
-        )}
-      />
+      <span className={cn('h-1.5 w-1.5 rounded-full', statusMeta.dotClassName)} />
       {label}
     </span>
   );
 };
 
 const TaskSectionHeader: React.FC<{
-  icon: LucideIcon;
+  entity: EntityVisualKey;
   title: string;
-  iconBgClassName: string;
-  iconColorClassName: string;
-}> = ({ icon, title, iconBgClassName, iconColorClassName }) => (
-  <div className="flex items-center gap-3">
-    <IconBox
-      icon={icon}
-      size="sm"
-      bgColor={iconBgClassName}
-      iconColor={iconColorClassName}
-      rounded="lg"
-      hoverScale={false}
-    />
+}> = ({ entity, title }) => (
+  <div className="flex items-center gap-2.5">
+    <EntityBadge entity={entity} size="md" />
     <h3 className="text-sm font-semibold tracking-tight text-foreground">{title}</h3>
   </div>
 );
@@ -116,13 +99,25 @@ const TaskNodeCard: React.FC<{
   onClick?: () => void;
   disabled?: boolean;
   tone?: 'default' | 'success' | 'warning';
-}> = ({ index, title, meta, metaSeparated = false, status, onClick, disabled = false, tone = 'default' }) => {
+}> = ({
+  index,
+  title,
+  meta,
+  metaSeparated = false,
+  status,
+  onClick,
+  disabled = false,
+  tone = 'default',
+}) => {
   const interactive = Boolean(onClick) && !disabled;
 
   const toneClassName = {
-    default: 'border-border/70 bg-background hover:border-primary-200 hover:shadow-[0_12px_28px_rgba(59,130,246,0.08)]',
-    success: 'border-secondary-200/80 bg-secondary-50/30 hover:border-secondary-300 hover:shadow-[0_12px_28px_rgba(22,163,74,0.08)]',
-    warning: 'border-border/70 bg-background hover:border-warning-200 hover:shadow-[0_12px_28px_rgba(245,158,11,0.08)]',
+    default:
+      'border-border/70 bg-background hover:border-primary-200 hover:shadow-[0_12px_28px_rgba(59,130,246,0.08)]',
+    success:
+      'border-secondary-200/80 bg-secondary-50/30 hover:border-secondary-300 hover:shadow-[0_12px_28px_rgba(22,163,74,0.08)]',
+    warning:
+      'border-border/70 bg-background hover:border-warning-200 hover:shadow-[0_12px_28px_rgba(245,158,11,0.08)]',
   }[tone];
 
   const content = (
@@ -146,19 +141,18 @@ const TaskNodeCard: React.FC<{
       </div>
 
       <div className="mt-2 min-w-0 flex-1">
-        <h4 className="line-clamp-2 text-[15px] font-semibold leading-5 text-foreground">{title}</h4>
+        <h4 className="line-clamp-2 text-[15px] font-semibold leading-5 text-foreground">
+          {title}
+        </h4>
 
-        {meta && (
-          metaSeparated ? (
+        {meta &&
+          (metaSeparated ? (
             <div className="mt-3 border-t border-border/60 pt-2.5 text-xs leading-5 text-text-muted">
               {meta}
             </div>
           ) : (
-            <p className="mt-1 truncate text-xs leading-5 text-text-muted">
-              {meta}
-            </p>
-          )
-        )}
+            <p className="mt-1 truncate text-xs leading-5 text-text-muted">{meta}</p>
+          ))}
       </div>
     </div>
   );
@@ -196,12 +190,13 @@ export const TaskDetail: React.FC = () => {
   const isLoading = !isValidTaskId || isDetailLoading;
 
   const knowledgeList: KnowledgeListViewItem[] = useMemo(
-    () => (learningDetail?.knowledge_items ?? []).map((item) => ({
-      id: item.id,
-      knowledgeId: item.knowledge_id,
-      title: item.title || '无标题',
-      isCompleted: item.is_completed,
-    })),
+    () =>
+      (learningDetail?.knowledge_items ?? []).map((item) => ({
+        id: item.id,
+        knowledgeId: item.knowledge_id,
+        title: item.title || '无标题',
+        isCompleted: item.is_completed,
+      })),
     [learningDetail],
   );
 
@@ -214,7 +209,9 @@ export const TaskDetail: React.FC = () => {
               <AlertCircle className="h-8 w-8" />
             </div>
             <h3 className="mb-2 text-xl font-bold tracking-tight text-foreground">任务编号无效</h3>
-            <p className="mb-8 text-sm leading-relaxed text-text-muted">无法找到指定任务，请检查后重试。</p>
+            <p className="mb-8 text-sm leading-relaxed text-text-muted">
+              无法找到指定任务，请检查后重试。
+            </p>
             <Button variant="outline" onClick={() => navigate(-1)} className="w-full">
               返回上一页
             </Button>
@@ -250,7 +247,9 @@ export const TaskDetail: React.FC = () => {
               <Ghost className="h-8 w-8" />
             </div>
             <h3 className="mb-2 text-xl font-bold tracking-tight text-foreground">任务不存在</h3>
-            <p className="mb-8 text-sm leading-relaxed text-text-muted">任务不存在或您没有权限查看。</p>
+            <p className="mb-8 text-sm leading-relaxed text-text-muted">
+              任务不存在或您没有权限查看。
+            </p>
             <Button variant="outline" onClick={() => navigate(ROUTES.TASKS)} className="w-full">
               返回任务中心
             </Button>
@@ -270,9 +269,9 @@ export const TaskDetail: React.FC = () => {
   const isOverdue = studentStatus === 'OVERDUE';
 
   const canStartExam =
-    studentStatus === 'NOT_STARTED'
-    || studentStatus === 'IN_PROGRESS'
-    || studentStatus === 'PENDING_GRADING';
+    studentStatus === 'NOT_STARTED' ||
+    studentStatus === 'IN_PROGRESS' ||
+    studentStatus === 'PENDING_GRADING';
 
   const displayQuizzes = learningDetail.quiz_items ?? [];
   const practiceQuizzes = displayQuizzes.filter((item) => item.allow_retry);
@@ -295,8 +294,12 @@ export const TaskDetail: React.FC = () => {
     [
       `${item.question_count} 题`,
       `总分 ${formatScore(item.total_score)}`,
-      item.allow_retry ? '不限时' : (item.duration ? `参考 ${item.duration} 分钟` : null),
-      item.allow_retry ? '不设及格线' : (item.pass_score != null ? `及格 ${formatScore(item.pass_score)} 分` : null),
+      item.allow_retry ? '不限时' : item.duration ? `参考 ${item.duration} 分钟` : null,
+      item.allow_retry
+        ? '不设及格线'
+        : item.pass_score != null
+          ? `及格 ${formatScore(item.pass_score)} 分`
+          : null,
     ]
       .filter(Boolean)
       .join(' · ');
@@ -338,12 +341,7 @@ export const TaskDetail: React.FC = () => {
             <ScrollContainer as="div" className="min-h-0 flex-1 overflow-y-auto">
               <div className="space-y-7 px-5 py-5">
                 <section className="space-y-3">
-                  <TaskSectionHeader
-                    icon={BookOpen}
-                    title="学习资料"
-                    iconBgClassName="bg-primary-50"
-                    iconColorClassName="text-primary-600"
-                  />
+                  <TaskSectionHeader entity="knowledge" title="学习资料" />
 
                   {!hasKnowledge ? (
                     <TaskEmptyState
@@ -367,23 +365,22 @@ export const TaskDetail: React.FC = () => {
                             ) : null
                           }
                           tone={item.isCompleted ? 'success' : 'default'}
-                          onClick={() => navigate(`${ROUTES.KNOWLEDGE}/${item.knowledgeId ?? item.id}?taskKnowledgeId=${item.id}&task=${taskId}`)}
+                          onClick={() =>
+                            navigate(
+                              `${ROUTES.KNOWLEDGE}/${item.knowledgeId ?? item.id}?taskKnowledgeId=${item.id}&task=${taskId}`,
+                            )
+                          }
                         />
                       ))}
                     </div>
                   )}
                 </section>
 
-                {(hasPractice || hasExam) ? (
+                {hasPractice || hasExam ? (
                   <>
                     {hasPractice && (
                       <section className="space-y-3">
-                        <TaskSectionHeader
-                          icon={ClipboardList}
-                          title="测验"
-                          iconBgClassName="bg-primary-50"
-                          iconColorClassName="text-primary-600"
-                        />
+                        <TaskSectionHeader entity="practice" title="测验" />
 
                         <div className="grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
                           {practiceQuizzes.map((item, index) => {
@@ -400,24 +397,26 @@ export const TaskDetail: React.FC = () => {
                                 meta={getQuizMetaText(item)}
                                 metaSeparated
                                 status={
-                                  isPendingGrading
-                                    ? (
-                                      <span className="inline-flex items-center gap-1 text-warning-700">
-                                        待批改
-                                      </span>
-                                    )
-                                    : isCompleted
-                                      ? (
-                                        <span className="inline-flex items-center gap-1 text-secondary-700">
-                                          <CheckCircle2 className="h-3.5 w-3.5" />
-                                          {`${item.score ?? '--'} 分`}
-                                        </span>
-                                      )
-                                      : null
+                                  isPendingGrading ? (
+                                    <span className="inline-flex items-center gap-1 text-warning-700">
+                                      待批改
+                                    </span>
+                                  ) : isCompleted ? (
+                                    <span className="inline-flex items-center gap-1 text-secondary-700">
+                                      <CheckCircle2 className="h-3.5 w-3.5" />
+                                      {`${item.score ?? '--'} 分`}
+                                    </span>
+                                  ) : null
                                 }
-                                tone={isCompleted ? 'success' : isPendingGrading ? 'warning' : 'default'}
+                                tone={
+                                  isCompleted ? 'success' : isPendingGrading ? 'warning' : 'default'
+                                }
                                 disabled={isOverdue}
-                                onClick={quizId && !isOverdue ? () => handleStartQuiz(quizId, item.allow_retry) : undefined}
+                                onClick={
+                                  quizId && !isOverdue
+                                    ? () => handleStartQuiz(quizId, item.allow_retry)
+                                    : undefined
+                                }
                               />
                             );
                           })}
@@ -427,12 +426,7 @@ export const TaskDetail: React.FC = () => {
 
                     {hasExam && (
                       <section className="space-y-3">
-                        <TaskSectionHeader
-                          icon={Trophy}
-                          title="考试"
-                          iconBgClassName="bg-warning-50"
-                          iconColorClassName="text-warning-600"
-                        />
+                        <TaskSectionHeader entity="exam" title="考试" />
 
                         <div className="grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
                           {examQuizzes.map((item, index) => {
@@ -451,30 +445,32 @@ export const TaskDetail: React.FC = () => {
                                 meta={getQuizMetaText(item)}
                                 metaSeparated
                                 status={
-                                  isPendingGrading
-                                    ? (
-                                      <span className="inline-flex items-center gap-1 text-warning-700">
-                                        待批改
-                                      </span>
-                                    )
-                                    : isCompleted
-                                      ? (
-                                        <span className="inline-flex items-center gap-1 text-secondary-700">
-                                          <CheckCircle2 className="h-3.5 w-3.5" />
-                                          {`${item.score ?? '--'} 分`}
-                                        </span>
-                                      )
-                                      : isDisabled
-                                        ? (
-                                          <span className={isOverdue ? 'text-destructive-600' : 'text-warning-700'}>
-                                            {isOverdue ? '已逾期' : '待解锁'}
-                                          </span>
-                                        )
-                                        : null
+                                  isPendingGrading ? (
+                                    <span className="inline-flex items-center gap-1 text-warning-700">
+                                      待批改
+                                    </span>
+                                  ) : isCompleted ? (
+                                    <span className="inline-flex items-center gap-1 text-secondary-700">
+                                      <CheckCircle2 className="h-3.5 w-3.5" />
+                                      {`${item.score ?? '--'} 分`}
+                                    </span>
+                                  ) : isDisabled ? (
+                                    <span
+                                      className={
+                                        isOverdue ? 'text-destructive-600' : 'text-warning-700'
+                                      }
+                                    >
+                                      {isOverdue ? '已逾期' : '待解锁'}
+                                    </span>
+                                  ) : null
                                 }
                                 tone={isCompleted ? 'success' : 'warning'}
                                 disabled={isDisabled}
-                                onClick={quizId && !isSubmitted && !isDisabled ? () => handleStartQuiz(quizId, item.allow_retry) : undefined}
+                                onClick={
+                                  quizId && !isSubmitted && !isDisabled
+                                    ? () => handleStartQuiz(quizId, item.allow_retry)
+                                    : undefined
+                                }
                               />
                             );
                           })}
@@ -484,12 +480,7 @@ export const TaskDetail: React.FC = () => {
                   </>
                 ) : (
                   <section className="space-y-3">
-                    <TaskSectionHeader
-                      icon={GraduationCap}
-                      title="考核"
-                      iconBgClassName="bg-warning-50"
-                      iconColorClassName="text-warning-600"
-                    />
+                    <TaskSectionHeader entity="quiz" title="考核" />
                     <TaskEmptyState
                       icon={GraduationCap}
                       title="暂无考核内容"
@@ -503,9 +494,7 @@ export const TaskDetail: React.FC = () => {
 
           <aside className="flex min-h-0 flex-col overflow-hidden rounded-2xl border border-border/70 bg-background">
             <div className="shrink-0 border-b border-border/60 px-5 py-5">
-              <MicroLabel icon={<Info className="h-4 w-4 text-text-muted" />}>
-                任务信息
-              </MicroLabel>
+              <MicroLabel icon={<Info className="h-4 w-4 text-text-muted" />}>任务信息</MicroLabel>
               {studentStatus && studentStatusDisplay && (
                 <div className="mt-4">
                   <TaskStatusBadge status={studentStatus} label={studentStatusDisplay} />
@@ -563,14 +552,8 @@ export const TaskDetail: React.FC = () => {
                       label="截止日期"
                       value={dayjs(deadline).format('YYYY-MM-DD HH:mm')}
                     />
-                    <TaskInfoRow
-                      label="最后更新"
-                      value={updatedByLabel}
-                    />
-                    <TaskInfoRow
-                      label="更新时间"
-                      value={formatListDateTime(updatedAt)}
-                    />
+                    <TaskInfoRow label="最后更新" value={updatedByLabel} />
+                    <TaskInfoRow label="更新时间" value={formatListDateTime(updatedAt)} />
                   </div>
                 </section>
               </div>

@@ -73,27 +73,18 @@ const SpotCheckStarRating: React.FC<SpotCheckStarRatingProps> = ({
         const isHalf = !isFull && active >= halfThreshold;
 
         return (
-          <div
-            key={starIndex}
-            className={cn('relative', size === 'sm' ? 'h-3 w-3' : 'h-4 w-4')}
-          >
+          <div key={starIndex} className={cn('relative', size === 'sm' ? 'h-3 w-3' : 'h-4 w-4')}>
             {/* 底星 */}
-            <Star
-              className={cn(iconClass, 'fill-transparent text-border')}
-              strokeWidth={1.75}
-            />
+            <Star className={cn(iconClass, 'fill-transparent text-border')} strokeWidth={1.75} />
             {/* 半星 / 满星填充 */}
-            {(isFull || isHalf) ? (
+            {isFull || isHalf ? (
               <div
                 className={cn(
                   'pointer-events-none absolute inset-0 overflow-hidden',
                   isHalf ? 'w-1/2' : 'w-full',
                 )}
               >
-                <Star
-                  className={cn(iconClass, 'fill-warning text-warning')}
-                  strokeWidth={1.75}
-                />
+                <Star className={cn(iconClass, 'fill-warning text-warning')} strokeWidth={1.75} />
               </div>
             ) : null}
             {!readOnly ? (
@@ -220,7 +211,7 @@ export const SpotCheckItemEditor: React.FC<SpotCheckItemEditorProps> = ({
           ) : null}
         </div>
 
-        {(mode === 'score' || mode === 'view') ? (
+        {mode === 'score' || mode === 'view' ? (
           <div className="md:pt-0">
             <Label className="mb-3 block text-xs font-medium text-text-muted">得分</Label>
             <div className="flex h-10 items-center">
@@ -258,7 +249,7 @@ export const SpotCheckItemEditor: React.FC<SpotCheckItemEditorProps> = ({
         </div>
       ) : null}
 
-      {(mode === 'submit' || mode === 'score' || mode === 'view') ? (
+      {mode === 'submit' || mode === 'score' || mode === 'view' ? (
         <div>
           <Label className="mb-3 block text-xs font-medium text-text-muted">
             {mode === 'submit' ? '填写内容（可 Ctrl/Cmd+V 贴图）' : '学员填写'}
@@ -333,7 +324,7 @@ export const SpotCheckItemEditor: React.FC<SpotCheckItemEditorProps> = ({
         </DialogContent>
       </Dialog>
 
-      {(mode === 'score' || (mode === 'view' && item.comment)) ? (
+      {mode === 'score' || (mode === 'view' && item.comment) ? (
         <div>
           <Label className="mb-3 block text-xs font-medium text-text-muted">评语</Label>
           {mode === 'score' ? (

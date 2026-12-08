@@ -20,9 +20,9 @@ export const KnowledgeItem: React.FC<KnowledgeItemProps> = ({ knowledge }) => {
     <div
       onClick={() => navigate(`${ROUTES.KNOWLEDGE}/${knowledge.id}?from=dashboard`)}
       className={cn(
-        "group relative flex h-full min-h-[156px] cursor-pointer flex-col overflow-hidden rounded-xl p-4 transition-[box-shadow,border-color,background-color] duration-300",
-        "bg-white border border-slate-200/70",
-        "hover:border-slate-300/80 hover:shadow-[0_18px_40px_-28px_rgba(15,23,42,0.22),0_8px_18px_-14px_rgba(15,23,42,0.1)] active:scale-[0.985]"
+        'group relative flex h-full min-h-[156px] cursor-pointer flex-col overflow-hidden rounded-xl p-4 transition-[box-shadow,border-color,background-color] duration-300',
+        'bg-white border border-slate-200/70',
+        'hover:border-slate-300/80 hover:shadow-[0_18px_40px_-28px_rgba(15,23,42,0.22),0_8px_18px_-14px_rgba(15,23,42,0.1)] active:scale-[0.985]',
       )}
     >
       <div className="relative z-10 flex h-full min-h-0 flex-col">
@@ -41,9 +41,7 @@ export const KnowledgeItem: React.FC<KnowledgeItemProps> = ({ knowledge }) => {
 
         <div className="mt-3 flex shrink-0 items-end justify-between border-t border-slate-200/60 pt-2.5">
           <div className="min-w-0">
-            <p className="text-[11px] font-bold tracking-[0.08em] text-slate-400/75">
-              最近更新
-            </p>
+            <p className="text-[11px] font-bold tracking-[0.08em] text-slate-400/75">最近更新</p>
             <div className="mt-1 flex items-baseline gap-1.5">
               <span className="text-[12px] font-mono font-bold tabular-nums tracking-normal text-slate-500/90">
                 {dayjs(knowledge.updated_at).format('MM.DD')}
@@ -86,10 +84,10 @@ export const TaskItem: React.FC<TaskItemProps> = ({ task, isSelected, onSelect, 
     <div
       onClick={onSelect}
       className={cn(
-        "group relative flex h-full min-h-[168px] cursor-pointer flex-col overflow-hidden rounded-xl border p-4 transition-[box-shadow,border-color,background-color] duration-300",
+        'group relative flex h-full min-h-[168px] cursor-pointer flex-col overflow-hidden rounded-xl border p-4 transition-[box-shadow,border-color,background-color] duration-300',
         isSelected
-          ? "bg-white border border-slate-300/70 shadow-[0_16px_32px_-24px_rgba(15,23,42,0.2),0_8px_18px_-16px_rgba(15,23,42,0.12)]"
-          : "bg-white border-slate-200/70 hover:border-slate-300/80 hover:shadow-[0_18px_40px_-28px_rgba(15,23,42,0.22),0_8px_18px_-14px_rgba(15,23,42,0.1)]"
+          ? 'bg-white border border-slate-300/70 shadow-[0_16px_32px_-24px_rgba(15,23,42,0.2),0_8px_18px_-16px_rgba(15,23,42,0.12)]'
+          : 'bg-white border-slate-200/70 hover:border-slate-300/80 hover:shadow-[0_18px_40px_-28px_rgba(15,23,42,0.22),0_8px_18px_-14px_rgba(15,23,42,0.1)]',
       )}
     >
       <button
@@ -98,22 +96,24 @@ export const TaskItem: React.FC<TaskItemProps> = ({ task, isSelected, onSelect, 
           onNavigate();
         }}
         className={cn(
-          "absolute right-3.5 top-3.5 flex h-7 w-7 items-center justify-center rounded-full border transition-all duration-500",
+          'absolute right-3.5 top-3.5 flex h-7 w-7 items-center justify-center rounded-full border transition-all duration-500',
           isSelected
-            ? "border-primary/20 bg-primary/[0.06] text-primary"
-            : "border-slate-200/70 bg-white/75 text-primary/45 opacity-0 group-hover:opacity-100"
+            ? 'border-primary/20 bg-primary/[0.06] text-primary'
+            : 'border-slate-200/70 bg-white/75 text-primary/45 opacity-0 group-hover:opacity-100',
         )}
       >
         <ArrowRight className="h-3.5 w-3.5 stroke-[2.5]" />
       </button>
 
       <div className="min-w-0 flex-1 pr-9">
-        <h5 className={cn(
-          "line-clamp-2 text-[15px] font-bold leading-snug tracking-normal transition-colors duration-300",
-          isMuted ? "text-slate-400" : "text-slate-800",
-          isCompleted && "line-through",
-          isSelected && !isMuted && "text-slate-950"
-        )}>
+        <h5
+          className={cn(
+            'line-clamp-2 text-[15px] font-bold leading-snug tracking-normal transition-colors duration-300',
+            isMuted ? 'text-slate-400' : 'text-slate-800',
+            isCompleted && 'line-through',
+            isSelected && !isMuted && 'text-slate-950',
+          )}
+        >
           {task.task_title}
         </h5>
 
@@ -124,19 +124,19 @@ export const TaskItem: React.FC<TaskItemProps> = ({ task, isSelected, onSelect, 
 
       <div className="mt-4">
         <div className="mb-1.5 flex items-center justify-between">
-          <span className="text-[11px] font-bold tracking-[0.08em] text-slate-400/75">
-            进度
-          </span>
-          <span className={cn(
-            "flex items-center gap-1 text-[11px] font-black tabular-nums tracking-[0.04em]",
-            isCompleted
-              ? "text-emerald-500/80"
-              : isOverdue
-                ? "text-slate-400/80"
-              : isSelected
-                ? "text-primary/80"
-                : "text-slate-400/80"
-          )}>
+          <span className="text-[11px] font-bold tracking-[0.08em] text-slate-400/75">进度</span>
+          <span
+            className={cn(
+              'flex items-center gap-1 text-[11px] font-black tabular-nums tracking-[0.04em]',
+              isCompleted
+                ? 'text-emerald-500/80'
+                : isOverdue
+                  ? 'text-slate-400/80'
+                  : isSelected
+                    ? 'text-primary/80'
+                    : 'text-slate-400/80',
+            )}
+          >
             {isCompleted && <CheckCircle2 className="h-3.5 w-3.5" strokeWidth={2.5} />}
             {Math.round(progress)}%
           </span>
@@ -144,8 +144,14 @@ export const TaskItem: React.FC<TaskItemProps> = ({ task, isSelected, onSelect, 
         <div className="h-1.5 overflow-hidden rounded-full bg-slate-200/60">
           <div
             className={cn(
-              "h-full transition-all duration-1000",
-              isCompleted ? "bg-emerald-500/75" : isOverdue ? "bg-slate-300/60" : isSelected ? "bg-primary" : "bg-slate-300/60"
+              'h-full transition-all duration-1000',
+              isCompleted
+                ? 'bg-emerald-500/75'
+                : isOverdue
+                  ? 'bg-slate-300/60'
+                  : isSelected
+                    ? 'bg-primary'
+                    : 'bg-slate-300/60',
             )}
             style={{ width: `${progress}%` }}
           />
@@ -157,23 +163,21 @@ export const TaskItem: React.FC<TaskItemProps> = ({ task, isSelected, onSelect, 
 
       <div className="mt-auto grid grid-cols-2 gap-3 border-t border-slate-200/60 pt-3">
         <div className="min-w-0">
-          <p className="text-[11px] font-bold tracking-[0.08em] text-slate-400/75">
-            分配人
-          </p>
+          <p className="text-[11px] font-bold tracking-[0.08em] text-slate-400/75">分配人</p>
           <p className="mt-1 truncate text-[13px] font-semibold tracking-normal text-slate-600">
             {task.created_by_name}
           </p>
         </div>
 
         <div className="text-right">
-          <p className="text-[11px] font-bold tracking-[0.08em] text-slate-400/75">
-            截止时间
-          </p>
+          <p className="text-[11px] font-bold tracking-[0.08em] text-slate-400/75">截止时间</p>
           <div className="mt-1 flex items-baseline justify-end gap-1.5">
-            <span className={cn(
-              "text-[13px] font-mono font-bold tabular-nums tracking-normal",
-              isOverdue ? "text-slate-400" : isSelected ? "text-primary/85" : "text-slate-600"
-            )}>
+            <span
+              className={cn(
+                'text-[13px] font-mono font-bold tabular-nums tracking-normal',
+                isOverdue ? 'text-slate-400' : isSelected ? 'text-primary/85' : 'text-slate-600',
+              )}
+            >
               {deadlineLabel}
             </span>
             <span className="text-[10.5px] font-mono font-bold tabular-nums tracking-[0.06em] text-slate-400/70">

@@ -18,7 +18,8 @@ export type Workbench = 'learn' | 'manage';
 /**
  * 任务状态
  */
-export type TaskStatus = 'NOT_STARTED' | 'IN_PROGRESS' | 'PENDING_GRADING' | 'COMPLETED' | 'OVERDUE';
+export type TaskStatus =
+  'NOT_STARTED' | 'IN_PROGRESS' | 'PENDING_GRADING' | 'COMPLETED' | 'OVERDUE';
 export type NodeExecutionStatus = TaskStatus;
 
 /**

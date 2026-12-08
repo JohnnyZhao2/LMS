@@ -52,6 +52,9 @@ _OPERATION_ACTION_SUMMARIES = {
     'submit': '{actor} 提交了《{target}》',
     'submit_quiz': '{actor} 提交了《{target}》',
     'complete_knowledge': '{actor} 完成了知识学习《{target}》',
+    'create_role': '{actor} 新建了角色《{target}》',
+    'update_role': '{actor} 更新了角色《{target}》',
+    'delete_role': '{actor} 删除了角色《{target}》',
 }
 
 

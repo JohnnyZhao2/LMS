@@ -1,6 +1,12 @@
 import React from 'react';
 
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { QUIET_OUTLINE_FIELD_CLASSNAME } from '@/components/ui/interactive-styles';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { TagInput } from '@/components/tags/tag-input';
@@ -11,12 +17,17 @@ import type { QuestionType, SimpleTag, Tag } from '@/types/common';
 
 type MetaSpaceTag = Pick<SimpleTag, 'id' | 'name' | 'color'>;
 
-const META_FIELD_CLASSNAME = 'h-7 rounded-md border-none bg-[color:color-mix(in_oklab,var(--color-primary-50)_68%,white)] text-[11px] font-medium shadow-none';
+const META_FIELD_CLASSNAME =
+  'h-7 rounded-md border-none bg-[color:color-mix(in_oklab,var(--color-primary-50)_68%,white)] text-[11px] font-medium shadow-none';
 const STRIP_TRIGGER_CLASSNAME = `${QUIET_OUTLINE_FIELD_CLASSNAME} ${META_FIELD_CLASSNAME} px-2.5`;
-const TAG_BUTTON_CLASSNAME = 'inline-flex h-7 items-center rounded-full border-[1.5px] border-black/8 bg-white/70 px-3 text-[10.5px] font-semibold tracking-[-0.01em] text-text-muted shadow-none backdrop-blur-[6px] transition-all';
-const META_SELECT_TRIGGER_CLASSNAME = 'relative justify-start gap-0 pr-8 [&>svg]:pointer-events-none [&>svg]:absolute [&>svg]:right-2.5 [&>svg]:top-1/2 [&>svg]:-translate-y-1/2';
-const META_SELECT_VALUE_CLASSNAME = '[&>span]:flex [&>span]:w-full [&>span]:min-w-0 [&>span]:items-center [&>span]:overflow-visible [&>span]:whitespace-nowrap';
-const META_SEGMENT_LAYOUT_CLASSNAME = 'grid w-full grid-cols-[auto_1px_minmax(0,1fr)] items-center gap-2';
+const TAG_BUTTON_CLASSNAME =
+  'inline-flex h-7 items-center rounded-full border-[1.5px] border-black/8 bg-white/70 px-3 text-[10.5px] font-semibold tracking-[-0.01em] text-text-muted shadow-none backdrop-blur-[6px] transition-all';
+const META_SELECT_TRIGGER_CLASSNAME =
+  'relative justify-start gap-0 pr-8 [&>svg]:pointer-events-none [&>svg]:absolute [&>svg]:right-2.5 [&>svg]:top-1/2 [&>svg]:-translate-y-1/2';
+const META_SELECT_VALUE_CLASSNAME =
+  '[&>span]:flex [&>span]:w-full [&>span]:min-w-0 [&>span]:items-center [&>span]:overflow-visible [&>span]:whitespace-nowrap';
+const META_SEGMENT_LAYOUT_CLASSNAME =
+  'grid w-full grid-cols-[auto_1px_minmax(0,1fr)] items-center gap-2';
 const META_SEGMENT_RIGHT_CLASSNAME = 'flex min-w-0 items-center justify-center text-center';
 const TYPE_TRIGGER_WIDTH_CLASSNAME = 'w-[108px]';
 const SCORE_TRIGGER_WIDTH_CLASSNAME = 'w-[96px]';
@@ -33,9 +44,7 @@ const MetaSegmentField: React.FC<{
   <span className={META_SEGMENT_LAYOUT_CLASSNAME}>
     <span className="inline-flex items-center justify-center">{leading}</span>
     <span className="h-3.5 w-px shrink-0 bg-foreground/16" aria-hidden="true" />
-    <span className={META_SEGMENT_RIGHT_CLASSNAME}>
-      {trailing}
-    </span>
+    <span className={META_SEGMENT_RIGHT_CLASSNAME}>{trailing}</span>
   </span>
 );
 
@@ -44,16 +53,16 @@ const TypeValue: React.FC<{ type: QuestionType }> = ({ type }) => {
 
   return (
     <MetaSegmentField
-      leading={(
+      leading={
         <span className={cn('inline-flex h-4 w-4 shrink-0 items-center justify-center', color)}>
           <Icon className="h-3 w-3 shrink-0" strokeWidth={2.2} />
         </span>
-      )}
-      trailing={(
+      }
+      trailing={
         <span className="truncate text-[10.5px] font-semibold leading-[1.1] tracking-[-0.01em] text-text-muted">
           {label}
         </span>
-      )}
+      }
     />
   );
 };
@@ -76,7 +85,7 @@ const TypeItem: React.FC<{ type: QuestionType }> = ({ type }) => {
 
 const SpaceValue: React.FC<{ space?: MetaSpaceTag | null }> = ({ space }) => (
   <MetaSegmentField
-    leading={(
+    leading={
       <span className="inline-flex h-4 w-4 shrink-0 items-center justify-center">
         <span
           className="inline-flex h-3 w-3 shrink-0 rounded-full border-[1.5px]"
@@ -84,16 +93,21 @@ const SpaceValue: React.FC<{ space?: MetaSpaceTag | null }> = ({ space }) => (
           aria-hidden="true"
         />
       </span>
-    )}
-    trailing={space ? (
-      <span className="truncate text-[10.5px] font-semibold leading-[1.1] tracking-[-0.01em] text-text-muted">
-        {space.name}
-      </span>
-    ) : (
-      <span className="text-[10.5px] font-semibold leading-[1.1] tracking-[-0.01em] text-text-muted" aria-hidden="true">
-        ___
-      </span>
-    )}
+    }
+    trailing={
+      space ? (
+        <span className="truncate text-[10.5px] font-semibold leading-[1.1] tracking-[-0.01em] text-text-muted">
+          {space.name}
+        </span>
+      ) : (
+        <span
+          className="text-[10.5px] font-semibold leading-[1.1] tracking-[-0.01em] text-text-muted"
+          aria-hidden="true"
+        >
+          ___
+        </span>
+      )
+    }
   />
 );
 
@@ -112,7 +126,9 @@ const SpaceItem: React.FC<{ space?: MetaSpaceTag | null }> = ({ space }) => (
         </span>
       </>
     ) : (
-      <span className="text-[12px] font-semibold tracking-[-0.01em] text-foreground/88">未设置空间</span>
+      <span className="text-[12px] font-semibold tracking-[-0.01em] text-foreground/88">
+        未设置空间
+      </span>
     )}
   </span>
 );
@@ -153,31 +169,38 @@ export const QuestionMetaToolbar: React.FC<QuestionMetaToolbarProps> = ({
     <div className="flex items-center justify-between gap-3">
       <div className="flex min-w-0 flex-nowrap items-center gap-2 overflow-x-auto">
         {!staticType ? (
-            <Select
-              value={questionType}
-              onValueChange={(value) => onQuestionTypeChange(value as QuestionType)}
-            >
-              <SelectTrigger className={cn(
+          <Select
+            value={questionType}
+            onValueChange={(value) => onQuestionTypeChange(value as QuestionType)}
+          >
+            <SelectTrigger
+              className={cn(
                 STRIP_TRIGGER_CLASSNAME,
                 TYPE_TRIGGER_WIDTH_CLASSNAME,
                 META_SELECT_TRIGGER_CLASSNAME,
                 META_SELECT_VALUE_CLASSNAME,
               )}
-              >
-                <SelectValue>
-                  <TypeValue type={questionType} />
-                </SelectValue>
-              </SelectTrigger>
-              <SelectContent>
-                {QUESTION_TYPE_PICKER_OPTIONS.map(({ value }) => (
-                  <SelectItem key={value} value={value}>
-                    <TypeItem type={value} />
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            >
+              <SelectValue>
+                <TypeValue type={questionType} />
+              </SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              {QUESTION_TYPE_PICKER_OPTIONS.map(({ value }) => (
+                <SelectItem key={value} value={value}>
+                  <TypeItem type={value} />
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         ) : (
-          <div className={cn(STRIP_TRIGGER_CLASSNAME, TYPE_TRIGGER_WIDTH_CLASSNAME, 'flex items-center justify-start gap-0')}>
+          <div
+            className={cn(
+              STRIP_TRIGGER_CLASSNAME,
+              TYPE_TRIGGER_WIDTH_CLASSNAME,
+              'flex items-center justify-start gap-0',
+            )}
+          >
             <TypeValue type={questionType} />
           </div>
         )}
@@ -202,12 +225,13 @@ export const QuestionMetaToolbar: React.FC<QuestionMetaToolbarProps> = ({
           value={spaceTagId == null ? '__none__' : String(spaceTagId)}
           onValueChange={(value) => onSpaceTagIdChange(value === '__none__' ? null : Number(value))}
         >
-          <SelectTrigger className={cn(
-            STRIP_TRIGGER_CLASSNAME,
-            SPACE_TRIGGER_WIDTH_CLASSNAME,
-            META_SELECT_TRIGGER_CLASSNAME,
-            META_SELECT_VALUE_CLASSNAME,
-          )}
+          <SelectTrigger
+            className={cn(
+              STRIP_TRIGGER_CLASSNAME,
+              SPACE_TRIGGER_WIDTH_CLASSNAME,
+              META_SELECT_TRIGGER_CLASSNAME,
+              META_SELECT_VALUE_CLASSNAME,
+            )}
           >
             <SelectValue>
               <SpaceValue space={currentSpace} />
@@ -232,7 +256,8 @@ export const QuestionMetaToolbar: React.FC<QuestionMetaToolbarProps> = ({
               className={cn(
                 TAG_BUTTON_CLASSNAME,
                 'shrink-0 whitespace-nowrap',
-                tagPopoverOpen && 'bg-white/95 text-foreground shadow-[0_2px_10px_rgba(0,0,0,0.05)]',
+                tagPopoverOpen &&
+                  'bg-white/95 text-foreground shadow-[0_2px_10px_rgba(0,0,0,0.05)]',
               )}
             >
               标签{selectedTagIds.length > 0 ? ` (${selectedTagIds.length})` : ''}

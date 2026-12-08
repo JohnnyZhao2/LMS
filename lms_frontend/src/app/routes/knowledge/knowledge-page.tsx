@@ -5,7 +5,7 @@ import { useCompleteLearning } from '@/features/tasks/api/complete-learning';
 import { useStudentLearningTaskDetail } from '@/features/tasks/api/get-task-detail';
 import { KnowledgeCenter } from '@/features/knowledge/components/knowledge-center';
 import { useWorkbench } from '@/hooks/use-workbench';
-import { showApiError } from '@/utils/error-handler';
+import { showApiError } from '@/lib/error-handler';
 
 export const KnowledgeCenterPage = () => {
   const workbench = useWorkbench();
@@ -15,7 +15,9 @@ export const KnowledgeCenterPage = () => {
   const enabled = workbench === 'learn' && taskId > 0 && taskKnowledgeId > 0;
   const { data: learningDetail } = useStudentLearningTaskDetail(taskId, { enabled });
   const completeLearning = useCompleteLearning();
-  const taskKnowledgeItem = learningDetail?.knowledge_items.find((item) => item.id === taskKnowledgeId);
+  const taskKnowledgeItem = learningDetail?.knowledge_items.find(
+    (item) => item.id === taskKnowledgeId,
+  );
 
   const learning = enabled
     ? {

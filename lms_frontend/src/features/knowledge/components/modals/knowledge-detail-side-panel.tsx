@@ -1,25 +1,51 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
-import { Check, ChevronDown, Circle, Link as LinkIcon, Pencil, Plus, Trash2, X } from 'lucide-react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from 'react';
+import {
+  Check,
+  ChevronDown,
+  Circle,
+  Link as LinkIcon,
+  Pencil,
+  Plus,
+  Trash2,
+  X,
+} from 'lucide-react';
 
 import { TagAssignmentSection } from '@/components/tags/tag-assignment-section';
+import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { ScrollContainer } from '@/components/ui/scroll-container';
 import { SearchInput } from '@/components/ui/search-input';
 import { Tooltip } from '@/components/ui/tooltip';
 import dayjs from '@/lib/dayjs';
-import { formatStepsDisplayHtml, parseMultiValueExtraField } from '@/lib/knowledge-content';
+import {
+  formatStepsDisplayHtml,
+  KNOWLEDGE_STEPS_CONTENT_CLASSNAME,
+  parseMultiValueExtraField,
+} from '@/lib/knowledge-content';
 import { cn } from '@/lib/utils';
 import type { SimpleTag } from '@/types/common';
-import type { KnowledgeDetailEditor } from '../../hooks/use-knowledge-detail-editor';
-import { getRelatedLinkDisplayText } from '../../utils/related-links';
-import { GHOST_ICON_BTN_CLASS, RelatedLinksEditor } from '../shared/related-links-editor';
-import { SpacePickerList } from '../shared/space-picker-list';
-import { StepsEditor } from '../shared/steps-editor';
+import type { KnowledgeDetailEditor } from '@/features/knowledge/hooks/use-knowledge-detail-editor';
+import { getRelatedLinkDisplayText } from '@/features/knowledge/utils/related-links';
+import {
+  GHOST_ICON_BTN_CLASS,
+  RelatedLinksEditor,
+} from '@/features/knowledge/components/shared/related-links-editor';
+import { SpacePickerList } from '@/features/knowledge/components/shared/space-picker-list';
+import { StepsEditor } from '@/features/knowledge/components/shared/steps-editor';
 
 export const SIDE_PANEL_SHELL_CLASS =
   'relative flex w-[clamp(320px,20.5vw,390px)] shrink-0 flex-col overflow-hidden bg-[#eef2f6] shadow-[0_10px_24px_rgba(21,38,61,0.08)] max-[1360px]:w-[340px] max-[1100px]:w-[310px] max-[860px]:max-h-[min(340px,44dvh)] max-[860px]:w-full';
 export const SIDE_PANEL_HEADER_BG_CLASS = 'bg-[linear-gradient(160deg,#dce4ee_0%,#eef0f3_100%)]';
-const SECTION_LABEL_CLASS = 'm-0 mb-[8px] text-[12px] font-semibold tracking-[0.04em] text-[#7d8b9a]';
+const SECTION_LABEL_CLASS =
+  'm-0 mb-[8px] text-[12px] font-semibold tracking-[0.04em] text-[#7d8b9a]';
 const SECTION_HEADER_CLASS = 'mb-[6px] flex items-center justify-between gap-3';
 const SECTION_ADD_BTN_CLASS = cn(GHOST_ICON_BTN_CLASS, 'h-[20px] w-[20px] shrink-0');
 const RELATED_LINK_CLASS =
@@ -34,7 +60,10 @@ function relTime(dateStr: string): string {
   return d < 30 ? `${d} 天前` : `${Math.floor(d / 30)} 个月前`;
 }
 
-function useAutoResizeTextarea(ref: RefObject<HTMLTextAreaElement | null>, dep: string | number | undefined) {
+function useAutoResizeTextarea(
+  ref: RefObject<HTMLTextAreaElement | null>,
+  dep: string | number | undefined,
+) {
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -76,7 +105,15 @@ export const KnowledgeDetailSidePanel: React.FC<KnowledgeDetailSidePanelProps> =
   onDelete,
   className,
 }) => {
-  const { knowledge, activeTitle, activeSummary, activeContent, activeTags, activeExternalDocUrl, activeRelatedLinks } = editor;
+  const {
+    knowledge,
+    activeTitle,
+    activeSummary,
+    activeContent,
+    activeTags,
+    activeExternalDocUrl,
+    activeRelatedLinks,
+  } = editor;
   const activeExternalKey = knowledge?.external_key ?? '';
   const supplementFields = [
     { label: '风险级别', value: knowledge?.risk_level ?? '' },
@@ -89,15 +126,17 @@ export const KnowledgeDetailSidePanel: React.FC<KnowledgeDetailSidePanelProps> =
   const [dirFilter, setDirFilter] = useState('');
   const [titleTruncated, setTitleTruncated] = useState(false);
   const [titleFocused, setTitleFocused] = useState(false);
+  const [prevKnowledgeId, setPrevKnowledgeId] = useState(knowledge?.id);
   const titleElRef = useRef<HTMLInputElement | HTMLHeadingElement | null>(null);
   const summaryTextareaRef = useRef<HTMLTextAreaElement | null>(null);
 
-  useEffect(() => {
+  if (knowledge?.id !== prevKnowledgeId) {
+    setPrevKnowledgeId(knowledge?.id);
     setFocusLinkIndex(null);
     setDirectoryOpen(false);
     setDirFilter('');
     setTitleFocused(false);
-  }, [knowledge?.id]);
+  }
 
   useLayoutEffect(() => {
     const el = titleElRef.current;
@@ -106,14 +145,19 @@ export const KnowledgeDetailSidePanel: React.FC<KnowledgeDetailSidePanelProps> =
 
   useAutoResizeTextarea(summaryTextareaRef, `${knowledge?.id}:${activeSummary}`);
 
-  const docSiblings = knowledge?.doc_siblings ?? [];
+  const docSiblings = useMemo(() => knowledge?.doc_siblings ?? [], [knowledge?.doc_siblings]);
   const hasDocSiblings = docSiblings.length > 1 && Boolean(onSelectKnowledge);
 
   const groupedDirectory = useMemo(() => {
     const q = dirFilter.trim().toLowerCase();
     const map = new Map<string, typeof docSiblings>();
     for (const item of docSiblings) {
-      if (q && !item.title.toLowerCase().includes(q) && !(item.section ?? '').toLowerCase().includes(q)) continue;
+      if (
+        q &&
+        !item.title.toLowerCase().includes(q) &&
+        !(item.section ?? '').toLowerCase().includes(q)
+      )
+        continue;
       const key = (item.section || '').trim();
       const bucket = map.get(key);
       if (bucket) bucket.push(item);
@@ -121,22 +165,31 @@ export const KnowledgeDetailSidePanel: React.FC<KnowledgeDetailSidePanelProps> =
     }
     return Array.from(map.entries());
   }, [dirFilter, docSiblings]);
-  const showDirectoryGroupHeaders = groupedDirectory.length > 1 || Boolean(groupedDirectory[0]?.[0]);
+  const showDirectoryGroupHeaders =
+    groupedDirectory.length > 1 || Boolean(groupedDirectory[0]?.[0]);
 
   if (!knowledge) return null;
 
   const hasDocUrl = Boolean(activeExternalDocUrl.trim());
   const showSaveActions = canUpdateKnowledge && (editor.isCreateMode || editor.hasChanges);
-  const showFooter = Boolean(showSaveActions || learningAction || canUpdateKnowledge || canDeleteKnowledge);
+  const showFooter = Boolean(
+    showSaveActions || learningAction || canUpdateKnowledge || canDeleteKnowledge,
+  );
   const authorName = knowledge.updated_by_name || knowledge.created_by_name;
 
   const spaceSwitchButton = (
     <Popover open={editor.showSpaceTags} onOpenChange={editor.setShowSpaceTags}>
       <Tooltip title="切换空间">
         <PopoverTrigger asChild>
-          <button type="button" className={CIRCLE_ACTION_BTN_CLASS} aria-label="切换空间">
+          <Button
+            type="button"
+            variant="ghost"
+            size="none"
+            className={CIRCLE_ACTION_BTN_CLASS}
+            aria-label="切换空间"
+          >
             <Circle className="h-[17px] w-[17px]" strokeWidth={1.8} />
-          </button>
+          </Button>
         </PopoverTrigger>
       </Tooltip>
       <PopoverContent
@@ -149,36 +202,66 @@ export const KnowledgeDetailSidePanel: React.FC<KnowledgeDetailSidePanelProps> =
           spaces={spaces}
           selectedSpaceId={editor.activeSpaceTagId}
           disabled={editor.isSaving}
-          onSelect={(spaceId) => { if (spaceId !== null) void editor.selectSpaceTag(spaceId); }}
+          onSelect={(spaceId) => {
+            if (spaceId !== null) void editor.selectSpaceTag(spaceId);
+          }}
         />
       </PopoverContent>
     </Popover>
   );
 
   return (
-    <div className={cn(SIDE_PANEL_SHELL_CLASS, isFocusMode ? 'rounded-none' : 'rounded-[6px]', className)}>
+    <div
+      className={cn(
+        SIDE_PANEL_SHELL_CLASS,
+        isFocusMode ? 'rounded-none' : 'rounded-[6px]',
+        className,
+      )}
+    >
       <div className={cn(SIDE_PANEL_HEADER_BG_CLASS, 'relative shrink-0 px-6 pt-5 pb-3.5')}>
         <Tooltip
-          title={titleTruncated && !titleFocused && activeTitle ? <span className="block max-w-xs break-words leading-relaxed">{activeTitle}</span> : undefined}
+          title={
+            titleTruncated && !titleFocused && activeTitle ? (
+              <span className="block max-w-xs break-words leading-relaxed">{activeTitle}</span>
+            ) : undefined
+          }
           side="bottom"
         >
           {canUpdateKnowledge ? (
             <input
-              ref={(el) => { titleElRef.current = el; }}
+              ref={(el) => {
+                titleElRef.current = el;
+              }}
               type="text"
               value={activeTitle}
               onChange={(e) => editor.setTitle(e.target.value)}
               onFocus={() => setTitleFocused(true)}
-              onBlur={() => { setTitleFocused(false); editor.blurTitle(); }}
-              onPointerEnter={() => { const el = titleElRef.current; if (el) setTitleTruncated(el.scrollWidth > el.clientWidth); }}
-              onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } }}
+              onBlur={() => {
+                setTitleFocused(false);
+                editor.blurTitle();
+              }}
+              onPointerEnter={() => {
+                const el = titleElRef.current;
+                if (el) setTitleTruncated(el.scrollWidth > el.clientWidth);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  e.currentTarget.blur();
+                }
+              }}
               placeholder="标题"
               className="block w-full truncate border-0 bg-transparent p-0 font-inherit text-[20px] leading-[1.38] font-medium text-[#465566] outline-none placeholder:text-[#b4bcc6]"
             />
           ) : (
             <h2
-              ref={(el) => { titleElRef.current = el; }}
-              onPointerEnter={() => { const el = titleElRef.current; if (el) setTitleTruncated(el.scrollWidth > el.clientWidth); }}
+              ref={(el) => {
+                titleElRef.current = el;
+              }}
+              onPointerEnter={() => {
+                const el = titleElRef.current;
+                if (el) setTitleTruncated(el.scrollWidth > el.clientWidth);
+              }}
               className="m-0 truncate text-[20px] leading-[1.38] font-medium text-[#465566]"
             >
               {activeTitle || '未命名知识'}
@@ -193,8 +276,12 @@ export const KnowledgeDetailSidePanel: React.FC<KnowledgeDetailSidePanelProps> =
             <div className="flex min-w-0 flex-wrap items-center gap-[5px] text-[12.5px] leading-[1.4] text-[#94a0ae]">
               {activeExternalKey ? (
                 <>
-                  <span className="font-mono text-[11.5px] font-medium text-[#64748b]">{activeExternalKey}</span>
-                  <span className="text-[#c0c8d2]" aria-hidden="true">·</span>
+                  <span className="font-mono text-[11.5px] font-medium text-[#64748b]">
+                    {activeExternalKey}
+                  </span>
+                  <span className="text-[#c0c8d2]" aria-hidden="true">
+                    ·
+                  </span>
                 </>
               ) : null}
               {authorName ? (
@@ -202,13 +289,20 @@ export const KnowledgeDetailSidePanel: React.FC<KnowledgeDetailSidePanelProps> =
                   <Tooltip title={authorName} side="bottom">
                     <span className="max-w-[96px] truncate">{authorName}</span>
                   </Tooltip>
-                  <span className="text-[#c0c8d2]" aria-hidden="true">·</span>
+                  <span className="text-[#c0c8d2]" aria-hidden="true">
+                    ·
+                  </span>
                 </>
               ) : null}
-              <Tooltip title={`更新于 ${dayjs(knowledge.updated_at).format('YYYY-MM-DD HH:mm')}`} side="bottom">
+              <Tooltip
+                title={`更新于 ${dayjs(knowledge.updated_at).format('YYYY-MM-DD HH:mm')}`}
+                side="bottom"
+              >
                 <span>{relTime(knowledge.updated_at)}</span>
               </Tooltip>
-              <span className="text-[#c0c8d2]" aria-hidden="true">·</span>
+              <span className="text-[#c0c8d2]" aria-hidden="true">
+                ·
+              </span>
               <span>{knowledge.view_count ?? 0} 次阅读</span>
             </div>
           )}
@@ -221,11 +315,18 @@ export const KnowledgeDetailSidePanel: React.FC<KnowledgeDetailSidePanelProps> =
                     type="button"
                     className={cn(
                       'inline-flex h-6 shrink-0 cursor-pointer items-center gap-1 rounded-full border-0 bg-transparent px-2 text-[12px] leading-none font-medium text-[#5c6b7c] transition-all hover:bg-black/[0.05] hover:text-[#2c3846]',
-                      directoryOpen && 'bg-white text-[#2c3846] shadow-[0_1px_4px_rgba(15,23,42,0.08)] hover:bg-white',
+                      directoryOpen &&
+                        'bg-white text-[#2c3846] shadow-[0_1px_4px_rgba(15,23,42,0.08)] hover:bg-white',
                     )}
                   >
                     <span>同文档 · {docSiblings.length}</span>
-                    <ChevronDown className={cn('h-3 w-3 text-[#8a96a5] transition-transform duration-150', directoryOpen && 'rotate-180 text-[#334155]')} strokeWidth={2} />
+                    <ChevronDown
+                      className={cn(
+                        'h-3 w-3 text-[#8a96a5] transition-transform duration-150',
+                        directoryOpen && 'rotate-180 text-[#334155]',
+                      )}
+                      strokeWidth={2}
+                    />
                   </button>
                 </PopoverTrigger>
               </Tooltip>
@@ -264,14 +365,24 @@ export const KnowledgeDetailSidePanel: React.FC<KnowledgeDetailSidePanelProps> =
                                 <button
                                   key={row.id}
                                   type="button"
-                                  onClick={() => { setDirectoryOpen(false); onSelectKnowledge?.(row.id); }}
+                                  onClick={() => {
+                                    setDirectoryOpen(false);
+                                    onSelectKnowledge?.(row.id);
+                                  }}
                                   className={cn(
                                     'flex w-full cursor-pointer items-start justify-between gap-2 rounded-[7px] border-0 px-2.5 py-2 text-left text-[13px] leading-[1.45] transition-colors',
-                                    isCurrent ? 'bg-[#eef2f6] font-medium text-[#1f2937]' : 'bg-transparent text-[#4b5868] hover:bg-[#f4f6f9]',
+                                    isCurrent
+                                      ? 'bg-[#eef2f6] font-medium text-[#1f2937]'
+                                      : 'bg-transparent text-[#4b5868] hover:bg-[#f4f6f9]',
                                   )}
                                 >
                                   <span className="min-w-0 flex-1 break-words">{row.title}</span>
-                                  {isCurrent && <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#e87040]" strokeWidth={2.2} />}
+                                  {isCurrent && (
+                                    <Check
+                                      className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#e87040]"
+                                      strokeWidth={2.2}
+                                    />
+                                  )}
                                 </button>
                               );
                             })}
@@ -328,7 +439,10 @@ export const KnowledgeDetailSidePanel: React.FC<KnowledgeDetailSidePanelProps> =
                     />
                   ) : activeContent ? (
                     <div
-                      className="card-rich text-[14px] leading-[1.72] text-[#637182] break-words whitespace-pre-wrap"
+                      className={cn(
+                        KNOWLEDGE_STEPS_CONTENT_CLASSNAME,
+                        'text-[14px] leading-[1.72] text-text-muted break-words whitespace-pre-wrap',
+                      )}
                       dangerouslySetInnerHTML={{ __html: formatStepsDisplayHtml(activeContent) }}
                     />
                   ) : (
@@ -354,7 +468,12 @@ export const KnowledgeDetailSidePanel: React.FC<KnowledgeDetailSidePanelProps> =
               className="mb-0"
               labelClassName={cn(SECTION_LABEL_CLASS, 'mb-0')}
               headerClassName="mb-[2px] flex items-center justify-between gap-3"
-              addButtonClassName={cn(SECTION_ADD_BTN_CLASS, activeTags.length > 0 ? 'opacity-0 transition-opacity duration-150 group-hover/section:opacity-100 group-focus-within/section:opacity-100' : 'opacity-70 hover:opacity-100')}
+              addButtonClassName={cn(
+                SECTION_ADD_BTN_CLASS,
+                activeTags.length > 0
+                  ? 'opacity-0 transition-opacity duration-150 group-hover/section:opacity-100 group-focus-within/section:opacity-100'
+                  : 'opacity-70 hover:opacity-100',
+              )}
               tagsWrapClassName="flex flex-wrap items-center gap-[6px]"
               tagClassName="inline-flex max-w-full items-center gap-[5px] rounded-full bg-[#e2e7ee] px-3 py-[5.5px] text-[12.5px] leading-[1.2] text-[#566577]"
             />
@@ -368,8 +487,13 @@ export const KnowledgeDetailSidePanel: React.FC<KnowledgeDetailSidePanelProps> =
               {supplementFields.map((field) => {
                 const multiItems = parseMultiValueExtraField(field.value);
                 return (
-                  <div key={field.label} className="grid grid-cols-[64px_minmax(0,1fr)] items-baseline gap-3">
-                    <dt className="truncate text-[12.5px] leading-[1.5] text-[#95a0ae]">{field.label}</dt>
+                  <div
+                    key={field.label}
+                    className="grid grid-cols-[64px_minmax(0,1fr)] items-baseline gap-3"
+                  >
+                    <dt className="truncate text-[12.5px] leading-[1.5] text-[#95a0ae]">
+                      {field.label}
+                    </dt>
                     <dd className="m-0 text-[13px] leading-[1.5] break-words text-[#566577]">
                       {multiItems ? multiItems.join(' · ') : field.value}
                     </dd>
@@ -382,12 +506,19 @@ export const KnowledgeDetailSidePanel: React.FC<KnowledgeDetailSidePanelProps> =
 
         {(canUpdateKnowledge || activeRelatedLinks.length > 0) && (
           <div className="group/section" ref={relatedLinksSectionRef}>
-            <div className={cn(SECTION_HEADER_CLASS, activeRelatedLinks.length === 0 && !editor.editingLinks && 'mb-0')}>
+            <div
+              className={cn(
+                SECTION_HEADER_CLASS,
+                activeRelatedLinks.length === 0 && !editor.editingLinks && 'mb-0',
+              )}
+            >
               <p className={cn(SECTION_LABEL_CLASS, 'mb-0')}>相关链接</p>
               {canUpdateKnowledge && (
                 <Tooltip title="添加相关链接">
-                  <button
+                  <Button
                     type="button"
+                    variant="ghost"
+                    size="none"
                     onClick={() => {
                       setFocusLinkIndex(activeRelatedLinks.length);
                       if (editor.editingLinks) editor.addRelatedLink();
@@ -402,7 +533,7 @@ export const KnowledgeDetailSidePanel: React.FC<KnowledgeDetailSidePanelProps> =
                     aria-label="添加相关链接"
                   >
                     <Plus className="h-3.5 w-3.5" />
-                  </button>
+                  </Button>
                 </Tooltip>
               )}
             </div>
@@ -420,7 +551,10 @@ export const KnowledgeDetailSidePanel: React.FC<KnowledgeDetailSidePanelProps> =
             ) : activeRelatedLinks.length > 0 ? (
               <div className="flex flex-col gap-2">
                 {activeRelatedLinks.map((link, index) => (
-                  <div key={`detail-link-view-${index}`} className="group/link flex items-center justify-between gap-2">
+                  <div
+                    key={`detail-link-view-${index}`}
+                    className="group/link flex items-center justify-between gap-2"
+                  >
                     <a
                       href={link.url}
                       target="_blank"
@@ -428,12 +562,16 @@ export const KnowledgeDetailSidePanel: React.FC<KnowledgeDetailSidePanelProps> =
                       className={cn(RELATED_LINK_CLASS, 'flex-1')}
                     >
                       <LinkIcon className="h-[14.5px] w-[14.5px] shrink-0 text-[#9aa3af]" />
-                      <span className="min-w-0 truncate text-[13.5px] leading-[1.45] text-inherit">{getRelatedLinkDisplayText(link)}</span>
+                      <span className="min-w-0 truncate text-[13.5px] leading-[1.45] text-inherit">
+                        {getRelatedLinkDisplayText(link)}
+                      </span>
                     </a>
                     {canUpdateKnowledge && (
                       <Tooltip title="编辑相关链接">
-                        <button
+                        <Button
                           type="button"
+                          variant="ghost"
+                          size="none"
                           onClick={() => {
                             setFocusLinkIndex(index);
                             editor.openRelatedLinksEditor(false);
@@ -445,7 +583,7 @@ export const KnowledgeDetailSidePanel: React.FC<KnowledgeDetailSidePanelProps> =
                           aria-label="编辑相关链接"
                         >
                           <Pencil className="h-3 w-3" />
-                        </button>
+                        </Button>
                       </Tooltip>
                     )}
                   </div>
@@ -464,26 +602,35 @@ export const KnowledgeDetailSidePanel: React.FC<KnowledgeDetailSidePanelProps> =
             <div className="flex items-center gap-7 max-[860px]:gap-[18px]">
               {spaceSwitchButton}
               <Tooltip title={editor.isCreateMode ? '取消' : '取消编辑'}>
-                <button
+                <Button
                   type="button"
+                  variant="ghost"
+                  size="none"
                   onClick={editor.cancelOrClose}
                   disabled={editor.isSaving}
                   className={cn(CIRCLE_ACTION_BTN_CLASS, 'text-[#9aa3af]')}
                   aria-label={editor.isCreateMode ? '取消' : '取消编辑'}
                 >
                   <X className="h-[17px] w-[17px]" strokeWidth={1.9} />
-                </button>
+                </Button>
               </Tooltip>
               <Tooltip title={editor.isSaving ? '保存中…' : '保存'}>
-                <button
+                <Button
                   type="button"
-                  onClick={() => { void editor.save(); }}
+                  variant="ghost"
+                  size="none"
+                  onClick={() => {
+                    void editor.save();
+                  }}
                   disabled={!editor.hasChanges || editor.isSaving}
-                  className={cn(CIRCLE_ACTION_BTN_CLASS, 'text-[#9aa3af] disabled:cursor-not-allowed disabled:opacity-50')}
+                  className={cn(
+                    CIRCLE_ACTION_BTN_CLASS,
+                    'text-[#9aa3af] disabled:cursor-not-allowed disabled:opacity-50',
+                  )}
                   aria-label={editor.isSaving ? '保存中…' : '保存'}
                 >
                   <Check className="h-[17px] w-[17px]" strokeWidth={1.9} />
-                </button>
+                </Button>
               </Tooltip>
             </div>
           ) : learningAction ? (
@@ -493,9 +640,16 @@ export const KnowledgeDetailSidePanel: React.FC<KnowledgeDetailSidePanelProps> =
               {canUpdateKnowledge && spaceSwitchButton}
               {canDeleteKnowledge && (
                 <Tooltip title="删除">
-                  <button type="button" onClick={onDelete} className={cn(CIRCLE_ACTION_BTN_CLASS, 'hover:text-[#e44]')} aria-label="删除">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="none"
+                    onClick={onDelete}
+                    className={cn(CIRCLE_ACTION_BTN_CLASS, 'hover:text-[#e44]')}
+                    aria-label="删除"
+                  >
                     <Trash2 className="h-[17px] w-[17px]" />
-                  </button>
+                  </Button>
                 </Tooltip>
               )}
             </div>

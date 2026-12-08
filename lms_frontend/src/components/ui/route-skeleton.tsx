@@ -1,6 +1,6 @@
-import * as React from "react"
+import * as React from 'react';
 
-import { Skeleton } from "./skeleton"
+import { Skeleton } from './skeleton';
 
 export const RouteSkeleton: React.FC = () => {
   return (
@@ -16,7 +16,7 @@ export const RouteSkeleton: React.FC = () => {
       </div>
       <Skeleton className="h-[420px] w-full" />
     </div>
-  )
-}
+  );
+};
 
-export default RouteSkeleton
+export default RouteSkeleton;

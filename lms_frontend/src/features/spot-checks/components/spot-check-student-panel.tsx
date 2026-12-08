@@ -51,7 +51,7 @@ export const SpotCheckStudentPanel: React.FC<SpotCheckStudentPanelProps> = ({
     avatarKey: student.avatar_key,
     meta: student.department_name
       ? `${student.employee_id || '未填写工号'} · ${student.department_name}`
-      : (student.employee_id || '未填写工号'),
+      : student.employee_id || '未填写工号',
   }));
 
   const total = students.length;

@@ -2,13 +2,7 @@ import * as React from 'react';
 import { ChevronLeft, ChevronRight, MoreHorizontal } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from './button';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from './select';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './select';
 
 export interface PaginationProps {
   current: number;
@@ -45,7 +39,8 @@ export const Pagination: React.FC<PaginationProps> = ({
   const totalPages = Math.ceil(total / pageSize);
   const shouldShowPager = totalPages > 1;
   const resolvedDefaultPageSize = defaultPageSize ?? pageSize;
-  const shouldRenderPagination = shouldShowPager || (showSizeChanger && pageSize !== resolvedDefaultPageSize);
+  const shouldRenderPagination =
+    shouldShowPager || (showSizeChanger && pageSize !== resolvedDefaultPageSize);
   const startItem = (current - 1) * pageSize + 1;
   const endItem = Math.min(current * pageSize, total);
   const isCompact = variant === 'compact';
@@ -108,7 +103,7 @@ export const Pagination: React.FC<PaginationProps> = ({
         'flex items-center',
         isCompact ? 'gap-2.5' : 'gap-4',
         showTotal ? 'justify-between' : 'justify-end',
-        className
+        className,
       )}
     >
       {/* Total info */}
@@ -140,7 +135,9 @@ export const Pagination: React.FC<PaginationProps> = ({
                     isCompact ? 'h-7 w-7' : 'h-8 w-8',
                   )}
                 >
-                  <MoreHorizontal className={cn('text-text-muted', isCompact ? 'h-3.5 w-3.5' : 'h-4 w-4')} />
+                  <MoreHorizontal
+                    className={cn('text-text-muted', isCompact ? 'h-3.5 w-3.5' : 'h-4 w-4')}
+                  />
                 </span>
               ) : (
                 <Button
@@ -149,14 +146,14 @@ export const Pagination: React.FC<PaginationProps> = ({
                   size="sm"
                   className={cn(
                     isCompact ? 'h-7 w-7 rounded-md p-0 text-[12px]' : 'h-8 w-8 p-0',
-                    current === page && 'bg-primary text-white hover:bg-primary-hover'
+                    current === page && 'bg-primary text-white hover:bg-primary-hover',
                   )}
                   onClick={() => handlePageChange(page)}
                   disabled={disabled}
                 >
                   {page}
                 </Button>
-              )
+              ),
             )}
 
             <Button
@@ -172,13 +169,22 @@ export const Pagination: React.FC<PaginationProps> = ({
         )}
 
         {showSizeChanger && (
-          <div className={cn(isCompact ? 'w-[96px]' : 'w-[110px]', shouldShowPager && (isCompact ? 'ml-1.5' : 'ml-2'))}>
+          <div
+            className={cn(
+              isCompact ? 'w-[96px]' : 'w-[110px]',
+              shouldShowPager && (isCompact ? 'ml-1.5' : 'ml-2'),
+            )}
+          >
             <Select
               value={pageSize.toString()}
               onValueChange={handlePageSizeChange}
               disabled={disabled}
             >
-              <SelectTrigger className={cn(isCompact ? 'h-7 rounded-md px-2.5 text-xs' : 'h-8 rounded-md px-3 text-sm')}>
+              <SelectTrigger
+                className={cn(
+                  isCompact ? 'h-7 rounded-md px-2.5 text-xs' : 'h-8 rounded-md px-3 text-sm',
+                )}
+              >
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

@@ -2,13 +2,13 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams, useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { ROUTES } from '@/config/routes';
-import { useStartQuiz, useSubmitQuiz } from '../api/start-quiz';
-import { useQuizAutosave } from '../hooks/use-quiz-autosave';
-import { useQuestionScrollSync } from '../hooks/use-question-scroll-sync';
+import { useStartQuiz, useSubmitQuiz } from '@/features/quiz-attempts/api/start-quiz';
+import { useQuizAutosave } from '@/features/quiz-attempts/hooks/use-quiz-autosave';
+import { useQuestionScrollSync } from '@/features/quiz-attempts/hooks/use-question-scroll-sync';
 import { PageShell, PageWorkbench } from '@/components/ui/page-shell';
 import { Spinner } from '@/components/ui/spinner';
 import { buildQuestionSections } from '@/lib/question-sections';
-import { showApiError } from '@/utils/error-handler';
+import { showApiError } from '@/lib/error-handler';
 import type { SaveAnswerRequest, SubmissionDetail } from '@/features/quiz-attempts/types';
 
 import { QuizAbandonDialog, QuizSubmitDialog } from './quiz-player-dialogs';
@@ -23,7 +23,8 @@ export const QuizPlayer: React.FC = () => {
   const assignmentId = Number(searchParams.get('assignment') ?? NaN);
   const taskId = Number(searchParams.get('task') ?? NaN);
   const quizId = Number(quizIdStr ?? NaN);
-  const returnPath = Number.isInteger(taskId) && taskId > 0 ? `${ROUTES.TASKS}/${taskId}` : ROUTES.TASKS;
+  const returnPath =
+    Number.isInteger(taskId) && taskId > 0 ? `${ROUTES.TASKS}/${taskId}` : ROUTES.TASKS;
 
   const [submission, setSubmission] = useState<SubmissionDetail | null>(null);
   const [answers, setAnswers] = useState<Record<number, string | string[]>>({});
@@ -40,17 +41,12 @@ export const QuizPlayer: React.FC = () => {
   const startAttemptKeyRef = useRef<string | null>(null);
   const submissionLoadedRef = useRef(false);
 
-  const {
-    restoreDraft,
-    queueAnswerUpdate,
-    flushPending,
-    beginSubmit,
-    finishSubmit,
-    cancelSubmit,
-  } = useQuizAutosave(submission?.id ?? null);
+  const { restoreDraft, queueAnswerUpdate, flushPending, beginSubmit, finishSubmit, cancelSubmit } =
+    useQuizAutosave(submission?.id ?? null);
 
   const questionSections = useMemo(
-    () => (submission ? buildQuestionSections(submission.answers, (answer) => answer.question_type) : []),
+    () =>
+      submission ? buildQuestionSections(submission.answers, (answer) => answer.question_type) : [],
     [submission],
   );
   const displayQuestionEntries = useMemo(
@@ -72,7 +68,12 @@ export const QuizPlayer: React.FC = () => {
       return;
     }
 
-    if (!Number.isInteger(assignmentId) || assignmentId <= 0 || !Number.isInteger(quizId) || quizId <= 0) {
+    if (
+      !Number.isInteger(assignmentId) ||
+      assignmentId <= 0 ||
+      !Number.isInteger(quizId) ||
+      quizId <= 0
+    ) {
       toast.error('缺少必要的任务参数');
       navigate(returnPath, { replace: true });
       return;
@@ -107,7 +108,11 @@ export const QuizPlayer: React.FC = () => {
         const restoredPending = restoreDraft(result.id, validQuestionIds);
         for (const item of Object.values(restoredPending)) {
           if ('user_answer' in item) {
-            if (item.user_answer === null || item.user_answer === undefined || isAnswerEmpty(item.user_answer)) {
+            if (
+              item.user_answer === null ||
+              item.user_answer === undefined ||
+              isAnswerEmpty(item.user_answer)
+            ) {
               delete existingAnswers[item.question_id];
             } else {
               existingAnswers[item.question_id] = item.user_answer;
@@ -141,7 +146,15 @@ export const QuizPlayer: React.FC = () => {
         startAttemptKeyRef.current = null;
       }
     };
-  }, [assignmentId, navigate, quizId, restoreDraft, returnPath, setActiveQuestionIndex, startQuizMutation]);
+  }, [
+    assignmentId,
+    navigate,
+    quizId,
+    restoreDraft,
+    returnPath,
+    setActiveQuestionIndex,
+    startQuizMutation,
+  ]);
 
   const handleAnswerChange = (questionId: number, value: string | string[]) => {
     if (!submission || isSubmitBusy) {
@@ -238,12 +251,11 @@ export const QuizPlayer: React.FC = () => {
   const totalQuestions = submission.answers.length;
   const answeredCount = submission.answers.reduce(
     (count, answer) => count + (isAnswerEmpty(answers[answer.question]) ? 0 : 1),
-    0
+    0,
   );
   const markedCount = Object.keys(markedQuestions).length;
-  const progressPercent = totalQuestions === 0
-    ? 0
-    : Math.round((answeredCount / totalQuestions) * 100);
+  const progressPercent =
+    totalQuestions === 0 ? 0 : Math.round((answeredCount / totalQuestions) * 100);
   const unansweredCount = totalQuestions - answeredCount;
 
   return (

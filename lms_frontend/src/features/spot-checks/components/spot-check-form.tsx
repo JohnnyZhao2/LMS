@@ -7,24 +7,22 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { UserAvatar } from '@/components/users/user-avatar';
 import { Button } from '@/components/ui/button';
 import { ScrollContainer } from '@/components/ui/scroll-container';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-} from '@/components/ui/select';
+import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select';
 import { ROUTES } from '@/config/routes';
 import { useAssignableUsers } from '@/api/users/get-assignable-users';
 import { ApiError } from '@/lib/api-client';
 import { invalidateAfterSpotCheckMutation } from '@/lib/cache-invalidation';
 import type { SpotCheck, SpotCheckItem } from '@/features/spot-checks/types';
-import { showApiError } from '@/utils/error-handler';
+import { showApiError } from '@/lib/error-handler';
 import {
   useCreateSpotCheck,
   useScoreSpotCheck,
-} from '../api/create-spot-check';
-import { useSpotCheckBatchPeers, useSpotCheckDetail } from '../api/get-spot-checks';
-import { SPOT_CHECK_STATUS_META } from '../lib/spot-check-status';
+} from '@/features/spot-checks/api/create-spot-check';
+import {
+  useSpotCheckBatchPeers,
+  useSpotCheckDetail,
+} from '@/features/spot-checks/api/get-spot-checks';
+import { SPOT_CHECK_STATUS_META } from '@/features/spot-checks/lib/spot-check-status';
 import { SpotCheckItemEditor, SpotCheckStarChip } from './spot-check-item-editor';
 
 const isVersionMismatch = (error: unknown) =>
@@ -121,7 +119,11 @@ const PeerSwitcher: React.FC<{
     >
       <SelectTrigger className="h-auto w-full gap-2 rounded-xl border-transparent bg-white/72 p-4 shadow-none hover:bg-white data-[state=open]:border-transparent data-[state=open]:shadow-none">
         <div className="flex min-w-0 flex-1 items-center gap-3 text-left">
-          <UserAvatar avatarKey={current.student_avatar_key} name={current.student_name} size="md" />
+          <UserAvatar
+            avatarKey={current.student_avatar_key}
+            name={current.student_name}
+            size="md"
+          />
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-semibold text-foreground">{current.student_name}</p>
             <p className="truncate text-xs text-text-muted">
@@ -169,25 +171,24 @@ const StatBlock: React.FC<{ label: string; value: React.ReactNode }> = ({ label,
 /**
  * 内层表单：以 recordKey 重建，避免在 Effect 中同步 setState 重置草稿。
  */
-const SpotCheckFormInner: React.FC<SpotCheckFormProps & {
-  resolvedSpotCheckId: number | null;
-  isEdit: boolean;
-}> = ({
-  resolvedSpotCheckId,
-  isEdit,
-  studentIds = [],
-  onCancel,
-  onSuccess,
-  onSwitchRecord,
-}) => {
+const SpotCheckFormInner: React.FC<
+  SpotCheckFormProps & {
+    resolvedSpotCheckId: number | null;
+    isEdit: boolean;
+  }
+> = ({ resolvedSpotCheckId, isEdit, studentIds = [], onCancel, onSuccess, onSwitchRecord }) => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const createSpotCheck = useCreateSpotCheck();
   const scoreSpotCheck = useScoreSpotCheck();
-  const { data: spotCheckDetail, isLoading: detailLoading } = useSpotCheckDetail(resolvedSpotCheckId ?? 0);
+  const { data: spotCheckDetail, isLoading: detailLoading } = useSpotCheckDetail(
+    resolvedSpotCheckId ?? 0,
+  );
   const { data: users } = useAssignableUsers();
 
-  const [draftItems, setDraftItems] = useState<SpotCheckItem[] | null>(isEdit ? null : [createEmptyItem()]);
+  const [draftItems, setDraftItems] = useState<SpotCheckItem[] | null>(
+    isEdit ? null : [createEmptyItem()],
+  );
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const latestScoreItemsRef = useRef<SpotCheckItem[] | null>(null);
@@ -200,14 +201,12 @@ const SpotCheckFormInner: React.FC<SpotCheckFormProps & {
   const canScore = spotCheckDetail?.actions?.score === true;
 
   // 已创建记录不再编辑主题：已提交/已评分 → 评分；待填写 → 只读（布局同评分）
-  const mode: 'issue' | 'score' | 'view' = !isEdit
-    ? 'issue'
-    : canScore
-      ? 'score'
-      : 'view';
+  const mode: 'issue' | 'score' | 'view' = !isEdit ? 'issue' : canScore ? 'score' : 'view';
 
-  modeRef.current = mode;
-  idRef.current = resolvedSpotCheckId;
+  useEffect(() => {
+    modeRef.current = mode;
+    idRef.current = resolvedSpotCheckId;
+  }, [mode, resolvedSpotCheckId]);
 
   // 取本地与服务端较大 revision，避免保存成功后缓存未刷新时把版本打回旧值
   useEffect(() => {
@@ -222,10 +221,14 @@ const SpotCheckFormInner: React.FC<SpotCheckFormProps & {
   };
 
   const canSwitchPeers = Boolean(onSwitchRecord) && isEdit && Boolean(spotCheckDetail?.batch_id);
-  const { data: peerList = [] } = useSpotCheckBatchPeers(canSwitchPeers ? spotCheckDetail?.batch_id : null);
+  const { data: peerList = [] } = useSpotCheckBatchPeers(
+    canSwitchPeers ? spotCheckDetail?.batch_id : null,
+  );
 
   const baseItems = isEdit
-    ? (spotCheckDetail ? normalizeItems(spotCheckDetail.items) : [])
+    ? spotCheckDetail
+      ? normalizeItems(spotCheckDetail.items)
+      : []
     : [createEmptyItem()];
   const items = draftItems ?? baseItems;
   const averageScore = averageScoreOf(items);
@@ -299,9 +302,13 @@ const SpotCheckFormInner: React.FC<SpotCheckFormProps & {
     void runScoreSaveLoop();
   };
 
-  const handleItemChange = (index: number, field: keyof SpotCheckItem, value: string | string[]) => {
+  const handleItemChange = (
+    index: number,
+    field: keyof SpotCheckItem,
+    value: string | string[],
+  ) => {
     const next = (draftItems ?? baseItems).map((item, i) =>
-      (i === index ? { ...item, [field]: value } : item),
+      i === index ? { ...item, [field]: value } : item,
     );
     setDraftItems(next);
     if (mode === 'score' && field === 'score') persistScore(next);
@@ -378,8 +385,13 @@ const SpotCheckFormInner: React.FC<SpotCheckFormProps & {
 
             {isEdit ? (
               detailLoading && !spotCheckDetail ? (
-                <div className="rounded-xl bg-white/70 px-4 py-3 text-sm text-text-muted">加载中...</div>
-              ) : canSwitchPeers && onSwitchRecord && scorePeers.length > 0 && resolvedSpotCheckId ? (
+                <div className="rounded-xl bg-white/70 px-4 py-3 text-sm text-text-muted">
+                  加载中...
+                </div>
+              ) : canSwitchPeers &&
+                onSwitchRecord &&
+                scorePeers.length > 0 &&
+                resolvedSpotCheckId ? (
                 <PeerSwitcher
                   currentId={resolvedSpotCheckId}
                   peers={scorePeers}
@@ -415,7 +427,9 @@ const SpotCheckFormInner: React.FC<SpotCheckFormProps & {
                     请先在左侧选择或勾选学员
                   </div>
                 )}
-                {errors.student ? <p className="text-sm text-destructive-500">{errors.student}</p> : null}
+                {errors.student ? (
+                  <p className="text-sm text-destructive-500">{errors.student}</p>
+                ) : null}
               </div>
             )}
           </div>
@@ -492,7 +506,9 @@ export const SpotCheckForm: React.FC<SpotCheckFormProps> = (props) => {
         ? null
         : routeSpotCheckId;
   const isEdit = resolvedSpotCheckId !== null;
-  const formKey = isEdit ? `edit-${resolvedSpotCheckId}` : `create-${(props.studentIds ?? []).join(',')}`;
+  const formKey = isEdit
+    ? `edit-${resolvedSpotCheckId}`
+    : `create-${(props.studentIds ?? []).join(',')}`;
 
   return (
     <SpotCheckFormInner

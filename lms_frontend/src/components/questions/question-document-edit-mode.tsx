@@ -8,7 +8,10 @@ import { cn } from '@/lib/utils';
 import { QuestionDocumentAnswerEditor } from './question-document-answer-panels';
 import type { QuestionDocumentBodyProps } from './question-document-types';
 
-type QuestionDocumentEditModeProps = Omit<QuestionDocumentBodyProps, 'mode' | 'response' | 'score' | 'questionNumber'>;
+type QuestionDocumentEditModeProps = Omit<
+  QuestionDocumentBodyProps,
+  'mode' | 'response' | 'score' | 'questionNumber'
+>;
 
 export const QuestionDocumentEditMode: React.FC<QuestionDocumentEditModeProps> = ({
   className,
@@ -68,7 +71,10 @@ export const QuestionDocumentEditMode: React.FC<QuestionDocumentEditModeProps> =
   ) : null;
 
   const explanationTrigger = showExplanation ? (
-    <Popover open={showExplanation && isExplanationPopoverOpen} onOpenChange={setIsExplanationPopoverOpen}>
+    <Popover
+      open={showExplanation && isExplanationPopoverOpen}
+      onOpenChange={setIsExplanationPopoverOpen}
+    >
       <PopoverTrigger asChild>
         <button
           type="button"
@@ -99,13 +105,14 @@ export const QuestionDocumentEditMode: React.FC<QuestionDocumentEditModeProps> =
 
   return (
     <div
-      className={cn('@container overflow-hidden rounded-xl border border-border bg-background', className)}
+      className={cn(
+        '@container overflow-hidden rounded-xl border border-border bg-background',
+        className,
+      )}
     >
       {metaBar ? <div className="border-b border-border px-5 py-3">{metaBar}</div> : null}
 
-      <div
-        className="relative grid grid-cols-1 gap-4 px-5 py-3 @min-[700px]:grid-cols-[46%_minmax(0,1fr)] @min-[700px]:gap-0"
-      >
+      <div className="relative grid grid-cols-1 gap-4 px-5 py-3 @min-[700px]:grid-cols-[46%_minmax(0,1fr)] @min-[700px]:gap-0">
         <div className="min-w-0 @min-[700px]:pr-5">
           <div className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-text-muted">
             题干
@@ -135,7 +142,10 @@ export const QuestionDocumentEditMode: React.FC<QuestionDocumentEditModeProps> =
           />
         </div>
 
-        <div className="absolute inset-y-0 left-[46%] hidden w-px bg-border @min-[700px]:block" aria-hidden="true" />
+        <div
+          className="absolute inset-y-0 left-[46%] hidden w-px bg-border @min-[700px]:block"
+          aria-hidden="true"
+        />
       </div>
 
       <div className="border-t border-border px-5 py-1.5">

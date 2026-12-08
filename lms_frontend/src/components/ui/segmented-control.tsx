@@ -102,7 +102,7 @@ export const SegmentedControl: React.FC<SegmentedControlProps> = ({
                 ? activeOptionClassName
                 : opt.disabled
                   ? disabledOptionClassName
-                  : inactiveOptionClassName
+                  : inactiveOptionClassName,
             )}
           >
             <span>{opt.label}</span>

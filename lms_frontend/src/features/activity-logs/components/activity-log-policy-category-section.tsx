@@ -1,7 +1,7 @@
 import React from 'react';
 import { cn } from '@/lib/utils';
 import { ToggleSwitch } from '@/components/ui/toggle-switch';
-import type { ActivityLogPolicy } from '../types';
+import type { ActivityLogPolicy } from '@/features/activity-logs/types';
 
 const PolicyToggle: React.FC<{
   policy: ActivityLogPolicy;
@@ -18,12 +18,21 @@ const PolicyToggle: React.FC<{
     )}
   >
     <div className="min-w-0">
-      <span className={cn('text-sm font-medium', policy.enabled ? 'text-foreground' : 'text-text-muted')}>
+      <span
+        className={cn(
+          'text-sm font-medium',
+          policy.enabled ? 'text-foreground' : 'text-text-muted',
+        )}
+      >
         {policy.label}
       </span>
     </div>
 
-    <ToggleSwitch checked={policy.enabled} disabled={disabled} onCheckedChange={() => onToggle(policy)} />
+    <ToggleSwitch
+      checked={policy.enabled}
+      disabled={disabled}
+      onCheckedChange={() => onToggle(policy)}
+    />
   </button>
 );
 
@@ -51,11 +60,7 @@ export const ActivityLogPolicyCategorySection: React.FC<ActivityLogPolicyCategor
         <div className="bg-white/75">
           {items.map((policy, itemIndex) => (
             <div key={policy.key} className={cn(itemIndex > 0 && 'border-t border-border/60')}>
-              <PolicyToggle
-                policy={policy}
-                disabled={isUpdating}
-                onToggle={onTogglePolicy}
-              />
+              <PolicyToggle policy={policy} disabled={isUpdating} onToggle={onTogglePolicy} />
             </div>
           ))}
         </div>

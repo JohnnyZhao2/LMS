@@ -1,13 +1,16 @@
 import type { TaskStatus } from '@/types/common';
 
-export const TASK_EXECUTION_STATUS_META: Record<TaskStatus, {
-  label: string;
-  textClassName: string;
-  bgClassName: string;
-  badgeClassName: string;
-  outlineClassName: string;
-  dotClassName: string;
-}> = {
+export const TASK_EXECUTION_STATUS_META: Record<
+  TaskStatus,
+  {
+    label: string;
+    textClassName: string;
+    bgClassName: string;
+    badgeClassName: string;
+    outlineClassName: string;
+    dotClassName: string;
+  }
+> = {
   NOT_STARTED: {
     label: '未开始',
     textClassName: 'text-text-muted',

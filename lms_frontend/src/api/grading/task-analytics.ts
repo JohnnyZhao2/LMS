@@ -30,7 +30,7 @@ export const useStudentExecutions = (
   taskId: number,
   nodeType: TaskNodeCategory | null = null,
   nodeId: number | null = null,
-  options: { enabled?: boolean } = {}
+  options: { enabled?: boolean } = {},
 ) => {
   const { enabled = true } = options;
   const hasSelectedNode = Boolean(nodeType) && Boolean(nodeId);
@@ -44,7 +44,7 @@ export const useStudentExecutions = (
       }
       const queryString = search.toString();
       return apiClient.get<StudentExecution[]>(
-        `/tasks/${taskId}/student-executions/${queryString ? `?${queryString}` : ''}`
+        `/tasks/${taskId}/student-executions/${queryString ? `?${queryString}` : ''}`,
       );
     },
     enabled: Boolean(taskId) && hasSelectedNode && enabled,
@@ -57,12 +57,13 @@ export const useStudentExecutions = (
 export const useGradingQuestions = (
   taskId: number,
   quizId: number | null,
-  options: { enabled?: boolean } = {}
+  options: { enabled?: boolean } = {},
 ) => {
   const { enabled = true } = options;
   return useQuery({
     queryKey: queryKeys.grading.questions({ taskId, quizId }),
-    queryFn: () => apiClient.get<GradingQuestion[]>(`/grading/tasks/${taskId}/questions/?quiz_id=${quizId}`),
+    queryFn: () =>
+      apiClient.get<GradingQuestion[]>(`/grading/tasks/${taskId}/questions/?quiz_id=${quizId}`),
     enabled: Boolean(taskId) && Boolean(quizId) && enabled,
   });
 };
@@ -74,14 +75,14 @@ export const useGradingAnswers = (
   taskId: number,
   questionId: number | null,
   quizId: number | null,
-  options: { enabled?: boolean } = {}
+  options: { enabled?: boolean } = {},
 ) => {
   const { enabled = true } = options;
   return useQuery({
     queryKey: queryKeys.grading.answers({ taskId, quizId, questionId }),
     queryFn: () =>
       apiClient.get<GradingAnswerResponse>(
-        `/grading/tasks/${taskId}/answers/?question_id=${questionId}&quiz_id=${quizId}`
+        `/grading/tasks/${taskId}/answers/?question_id=${questionId}&quiz_id=${quizId}`,
       ),
     enabled: Boolean(taskId) && Boolean(quizId) && Boolean(questionId) && enabled,
   });

@@ -10,9 +10,19 @@ import { Input } from '@/components/ui/input';
 import { ScrollContainer } from '@/components/ui/scroll-container';
 import { SegmentedControl, type SegmentedOption } from '@/components/ui/segmented-control';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { UserAvatar } from '@/components/users/user-avatar';
-import { DATA_SCOPE_LABELS, LEARNER_ROLE_VALUE, USER_ROLE_ASSIGN_PERMISSION } from '@/config/authorization';
+import {
+  DATA_SCOPE_LABELS,
+  LEARNER_ROLE_VALUE,
+  USER_ROLE_ASSIGN_PERMISSION,
+} from '@/config/authorization';
 import { ROUTES } from '@/config/routes';
 import { useAuth } from '@/lib/auth';
 import {
@@ -23,9 +33,19 @@ import {
   type PrimaryIdentityValue,
 } from '@/lib/user-role-assignment';
 import { cn } from '@/lib/utils';
-import { useDepartments, useMentorCandidates, useRoles, useUserDetail } from '@/api/users/get-users';
-import { useAssignMentor, useAssignRoles, useCreateUser, useUpdateUser } from '@/api/users/manage-users';
-import { showApiError } from '@/utils/error-handler';
+import {
+  useDepartments,
+  useMentorCandidates,
+  useRoles,
+  useUserDetail,
+} from '@/api/users/get-users';
+import {
+  useAssignMentor,
+  useAssignRoles,
+  useCreateUser,
+  useUpdateUser,
+} from '@/api/users/manage-users';
+import { showApiError } from '@/lib/error-handler';
 import type { Role, RoleCode, UserList as UserDetail } from '@/types/common';
 
 interface UserFormProps {
@@ -57,7 +77,11 @@ interface FormErrors {
 const FIELD_INPUT_CLASS = 'h-10 text-sm';
 const FIELD_LABEL_CLASS = 'text-xs font-semibold text-text-muted';
 
-const FormField: React.FC<{ label: string; error?: string; children: React.ReactNode }> = ({ label, error, children }) => (
+const FormField: React.FC<{ label: string; error?: string; children: React.ReactNode }> = ({
+  label,
+  error,
+  children,
+}) => (
   <div>
     <label className={cn('mb-1.5 block', FIELD_LABEL_CLASS)}>{label}</label>
     {children}
@@ -80,7 +104,12 @@ export const UserForm: React.FC<UserFormProps> = ({
     : `new-${initialDepartmentId ?? 'none'}-${initialMentorId ?? 'none'}`;
 
   return (
-    <Dialog open={open} onOpenChange={(nextOpen) => { if (!nextOpen) onClose(); }}>
+    <Dialog
+      open={open}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen) onClose();
+      }}
+    >
       <DrawerContent className="max-w-[460px]">
         <DialogTitle className="sr-only">{isEdit ? '编辑用户' : '新建用户'}</DialogTitle>
         <DialogDescription className="sr-only">用户资料与角色配置</DialogDescription>
@@ -89,7 +118,9 @@ export const UserForm: React.FC<UserFormProps> = ({
             isUserDetailError ? (
               <div className="flex h-full flex-col items-center justify-center gap-3 px-7 text-sm text-text-muted">
                 <p>加载用户信息失败，请关闭重试</p>
-                <Button type="button" variant="outline" size="sm" onClick={onClose}>关闭</Button>
+                <Button type="button" variant="outline" size="sm" onClick={onClose}>
+                  关闭
+                </Button>
               </div>
             ) : (
               <div className="flex h-full flex-col gap-6 px-7 py-6">
@@ -142,7 +173,11 @@ const UserDrawerBody: React.FC<UserDrawerBodyProps> = ({
   const isEdit = Boolean(userId);
   const navigate = useNavigate();
   const { hasCapability, user } = useAuth();
-  const { data: mentors = [], isLoading: isMentorsLoading, isError: isMentorsError } = useMentorCandidates();
+  const {
+    data: mentors = [],
+    isLoading: isMentorsLoading,
+    isError: isMentorsError,
+  } = useMentorCandidates();
   const { data: departments = [] } = useDepartments();
   const { data: roles = [] } = useRoles();
 
@@ -152,21 +187,22 @@ const UserDrawerBody: React.FC<UserDrawerBodyProps> = ({
   const canEditBaseInfo = isEdit ? canUpdateUser : canCreateUser;
   const canAssignUserRole = isSuperuser || hasCapability(USER_ROLE_ASSIGN_PERMISSION);
   const canAssignRole = (role: Role) => role.code !== 'ADMIN' || isSuperuser;
-  const canSubmitForm = isEdit ? (canUpdateUser || canAssignUserRole) : canCreateUser;
+  const canSubmitForm = isEdit ? canUpdateUser || canAssignUserRole : canCreateUser;
 
   const createUser = useCreateUser();
   const updateUser = useUpdateUser();
   const assignRoles = useAssignRoles();
   const assignMentor = useAssignMentor();
 
-  const getDeptManager = (deptId?: number) => (
-    deptId ? departments.find((d) => d.id === deptId && d.manager_id && d.manager_name) : undefined
-  );
+  const getDeptManager = (deptId?: number) =>
+    deptId ? departments.find((d) => d.id === deptId && d.manager_id && d.manager_name) : undefined;
 
-  const initialSavedRoleCodes: RoleCode[] = isEdit && userDetail && !userDetail.is_superuser
-    ? userDetail.roles.map((role) => role.code)
-    : [];
-  const initialSavedMentorId: number | null = isEdit && userDetail ? (userDetail.mentor?.id || null) : null;
+  const initialSavedRoleCodes: RoleCode[] =
+    isEdit && userDetail && !userDetail.is_superuser
+      ? userDetail.roles.map((role) => role.code)
+      : [];
+  const initialSavedMentorId: number | null =
+    isEdit && userDetail ? userDetail.mentor?.id || null : null;
 
   const savedRef = useRef({
     username: userDetail?.username ?? '',
@@ -176,27 +212,27 @@ const UserDrawerBody: React.FC<UserDrawerBodyProps> = ({
     mentor_id: initialSavedMentorId,
   });
 
-  const [formData, setFormData] = useState<FormData>(() => (
+  const [formData, setFormData] = useState<FormData>(() =>
     isEdit && userDetail
       ? {
-        username: userDetail.username,
-        employee_id: userDetail.employee_id,
-        password: '',
-        department_id: userDetail.department?.id,
-        primary_identity: getPrimaryIdentity(initialSavedRoleCodes),
-        specialty_role_codes: getSpecialtyRoleCodes(initialSavedRoleCodes),
-        mentor_id: initialSavedMentorId,
-      }
+          username: userDetail.username,
+          employee_id: userDetail.employee_id,
+          password: '',
+          department_id: userDetail.department?.id,
+          primary_identity: getPrimaryIdentity(initialSavedRoleCodes),
+          specialty_role_codes: getSpecialtyRoleCodes(initialSavedRoleCodes),
+          mentor_id: initialSavedMentorId,
+        }
       : {
-        username: '',
-        employee_id: '',
-        password: '',
-        department_id: initialDepartmentId,
-        primary_identity: LEARNER_ROLE_VALUE,
-        specialty_role_codes: [],
-        mentor_id: initialMentorId ?? null,
-      }
-  ));
+          username: '',
+          employee_id: '',
+          password: '',
+          department_id: initialDepartmentId,
+          primary_identity: LEARNER_ROLE_VALUE,
+          specialty_role_codes: [],
+          mentor_id: initialMentorId ?? null,
+        },
+  );
 
   const [mentorTouched, setMentorTouched] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -207,20 +243,36 @@ const UserDrawerBody: React.FC<UserDrawerBodyProps> = ({
     : (formData.department_id ?? initialDepartmentId ?? departments[0]?.id);
   const isSuperuserAccount = Boolean(isEdit && userDetail?.is_superuser);
   const roleByCode = new Map(roles.map((role) => [role.code, role]));
-  const activeSpecialtyRoles = roles.filter((role) => !role.is_builtin && !isBuiltinPrimaryRole(role.code) && role.is_active !== false);
+  const activeSpecialtyRoles = roles.filter(
+    (role) => !role.is_builtin && !isBuiltinPrimaryRole(role.code) && role.is_active !== false,
+  );
   const activeSpecialtyCodes = new Set(activeSpecialtyRoles.map((role) => role.code));
   const assignedInactiveSpecialtyRoles = (userDetail?.roles ?? [])
-    .filter((role) => !role.is_builtin && !isBuiltinPrimaryRole(role.code) && role.is_active === false && !activeSpecialtyCodes.has(role.code))
+    .filter(
+      (role) =>
+        !role.is_builtin &&
+        !isBuiltinPrimaryRole(role.code) &&
+        role.is_active === false &&
+        !activeSpecialtyCodes.has(role.code),
+    )
     .map((role) => ({ ...role, is_active: false }));
   const specialtyRoles = [...activeSpecialtyRoles, ...assignedInactiveSpecialtyRoles];
   const selectableMentors = mentors.filter((m) => !userId || m.id !== userId);
 
   const existingDeptManagerDept = getDeptManager(effectiveDepartmentId);
-  const deptManagerOccupiedByOther = Boolean(existingDeptManagerDept && existingDeptManagerDept.manager_id !== userDetail?.id);
+  const deptManagerOccupiedByOther = Boolean(
+    existingDeptManagerDept && existingDeptManagerDept.manager_id !== userDetail?.id,
+  );
 
   const isSelfAccount = Boolean(isEdit && userDetail?.id && user?.id && userDetail.id === user.id);
-  const isAdminAccountLocked = Boolean(isEdit && !isSuperuser && initialSavedRoleCodes.includes('ADMIN'));
-  const roleControlDisabled = !canAssignUserRole || isSuperuserAccount || isAdminAccountLocked || (!isSuperuser && isSelfAccount);
+  const isAdminAccountLocked = Boolean(
+    isEdit && !isSuperuser && initialSavedRoleCodes.includes('ADMIN'),
+  );
+  const roleControlDisabled =
+    !canAssignUserRole ||
+    isSuperuserAccount ||
+    isAdminAccountLocked ||
+    (!isSuperuser && isSelfAccount);
 
   const primaryOptions: SegmentedOption[] = [
     { value: LEARNER_ROLE_VALUE, label: '普通学员', disabled: roleControlDisabled },
@@ -228,8 +280,13 @@ const UserDrawerBody: React.FC<UserDrawerBodyProps> = ({
       .filter((code) => roleByCode.has(code))
       .map((code) => {
         const role = roleByCode.get(code)!;
-        const deptBlocked = code === 'DEPT_MANAGER' && (!effectiveDepartmentId || deptManagerOccupiedByOther);
-        return { value: code, label: role.name, disabled: roleControlDisabled || !canAssignRole(role) || deptBlocked };
+        const deptBlocked =
+          code === 'DEPT_MANAGER' && (!effectiveDepartmentId || deptManagerOccupiedByOther);
+        return {
+          value: code,
+          label: role.name,
+          disabled: roleControlDisabled || !canAssignRole(role) || deptBlocked,
+        };
       }),
   ];
 
@@ -266,9 +323,10 @@ const UserDrawerBody: React.FC<UserDrawerBodyProps> = ({
     setFormData((prev) => ({
       ...prev,
       department_id: deptId,
-      primary_identity: !roleControlDisabled && occupied && prev.primary_identity === 'DEPT_MANAGER'
-        ? LEARNER_ROLE_VALUE
-        : prev.primary_identity,
+      primary_identity:
+        !roleControlDisabled && occupied && prev.primary_identity === 'DEPT_MANAGER'
+          ? LEARNER_ROLE_VALUE
+          : prev.primary_identity,
     }));
   };
 
@@ -294,13 +352,15 @@ const UserDrawerBody: React.FC<UserDrawerBodyProps> = ({
         const saved = savedRef.current;
         const nextSet = new Set(resolvedRoleCodes);
         const initialSet = new Set(saved.role_codes);
-        const rolesChanged = nextSet.size !== initialSet.size || [...nextSet].some((code) => !initialSet.has(code));
-        const baseInfoChanged = canEditBaseInfo && (
-          trimmedUsername !== saved.username
-          || trimmedEmployeeId !== saved.employee_id
-          || (effectiveDepartmentId ?? null) !== saved.department_id
-        );
-        const mentorChanged = canEditBaseInfo && mentorTouched && formData.mentor_id !== saved.mentor_id;
+        const rolesChanged =
+          nextSet.size !== initialSet.size || [...nextSet].some((code) => !initialSet.has(code));
+        const baseInfoChanged =
+          canEditBaseInfo &&
+          (trimmedUsername !== saved.username ||
+            trimmedEmployeeId !== saved.employee_id ||
+            (effectiveDepartmentId ?? null) !== saved.department_id);
+        const mentorChanged =
+          canEditBaseInfo && mentorTouched && formData.mentor_id !== saved.mentor_id;
 
         if (baseInfoChanged) {
           await updateUser.mutateAsync({
@@ -351,9 +411,16 @@ const UserDrawerBody: React.FC<UserDrawerBodyProps> = ({
       <header className="shrink-0 border-b border-border/60 px-7 py-5 pr-16">
         {isEdit && userDetail ? (
           <div className="flex items-center gap-3.5">
-            <UserAvatar avatarKey={userDetail.avatar_key} name={userDetail.username} size="md" className="h-11 w-11 shrink-0" />
+            <UserAvatar
+              avatarKey={userDetail.avatar_key}
+              name={userDetail.username}
+              size="md"
+              className="h-11 w-11 shrink-0"
+            />
             <div className="min-w-0">
-              <h2 className="truncate text-lg font-bold tracking-tight text-foreground">{userDetail.username}</h2>
+              <h2 className="truncate text-lg font-bold tracking-tight text-foreground">
+                {userDetail.username}
+              </h2>
               <p className="mt-0.5 truncate text-xs font-medium text-text-muted">
                 <span className="font-mono">{userDetail.employee_id}</span>
                 {userDetail.department?.name ? ` · ${userDetail.department.name}` : ''}
@@ -404,7 +471,13 @@ const UserDrawerBody: React.FC<UserDrawerBodyProps> = ({
 
           <div className="grid grid-cols-2 gap-4">
             <FormField label="所属部门" error={errors.department_id}>
-              <SegmentedControl options={departmentOptions} value={effectiveDepartmentId?.toString() ?? null} onChange={handleDepartmentChange} fill className="w-full" />
+              <SegmentedControl
+                options={departmentOptions}
+                value={effectiveDepartmentId?.toString() ?? null}
+                onChange={handleDepartmentChange}
+                fill
+                className="w-full"
+              />
             </FormField>
 
             <FormField label="带教导师">
@@ -423,14 +496,27 @@ const UserDrawerBody: React.FC<UserDrawerBodyProps> = ({
                   </SelectTrigger>
                   <SelectContent className="max-h-60 z-[9999]">
                     {isMentorsLoading || isMentorsError || selectableMentors.length === 0 ? (
-                      <div className={cn('px-3 py-3 text-sm', isMentorsError ? 'text-destructive' : 'text-text-muted')}>
-                        {isMentorsLoading ? '加载中...' : isMentorsError ? '加载失败' : '无可选导师'}
+                      <div
+                        className={cn(
+                          'px-3 py-3 text-sm',
+                          isMentorsError ? 'text-destructive' : 'text-text-muted',
+                        )}
+                      >
+                        {isMentorsLoading
+                          ? '加载中...'
+                          : isMentorsError
+                            ? '加载失败'
+                            : '无可选导师'}
                       </div>
                     ) : (
                       selectableMentors.map((mentor) => (
                         <SelectItem key={mentor.id} value={mentor.id.toString()}>
                           <div className="flex items-center gap-2.5 py-0.5">
-                            <UserAvatar avatarKey={mentor.avatar_key} name={mentor.username} size="sm" />
+                            <UserAvatar
+                              avatarKey={mentor.avatar_key}
+                              name={mentor.username}
+                              size="sm"
+                            />
                             <span className="text-sm font-medium">{mentor.username}</span>
                           </div>
                         </SelectItem>
@@ -439,8 +525,10 @@ const UserDrawerBody: React.FC<UserDrawerBodyProps> = ({
                   </SelectContent>
                 </Select>
                 {formData.mentor_id && canEditBaseInfo ? (
-                  <button
+                  <Button
                     type="button"
+                    variant="ghost"
+                    size="none"
                     aria-label="清除导师"
                     className="absolute right-9 top-1/2 z-20 -translate-y-1/2 rounded-md p-1 text-slate-400 transition-colors hover:bg-slate-100 hover:text-destructive"
                     onClick={() => {
@@ -449,7 +537,7 @@ const UserDrawerBody: React.FC<UserDrawerBodyProps> = ({
                     }}
                   >
                     <X className="h-3.5 w-3.5" />
-                  </button>
+                  </Button>
                 ) : null}
               </div>
             </FormField>
@@ -461,7 +549,9 @@ const UserDrawerBody: React.FC<UserDrawerBodyProps> = ({
             <div className="mb-2 flex items-center justify-between gap-2">
               <label className={FIELD_LABEL_CLASS}>常规身份</label>
               {deptManagerOccupiedByOther && formData.primary_identity !== 'DEPT_MANAGER' ? (
-                <span className="text-xs font-medium text-amber-600">室经理：{existingDeptManagerDept?.manager_name}</span>
+                <span className="text-xs font-medium text-amber-600">
+                  室经理：{existingDeptManagerDept?.manager_name}
+                </span>
               ) : null}
             </div>
             <SegmentedControl
@@ -486,16 +576,18 @@ const UserDrawerBody: React.FC<UserDrawerBodyProps> = ({
               <div className="mb-1.5 flex items-center justify-between gap-2">
                 <label className={FIELD_LABEL_CLASS}>专项角色</label>
                 {canAssignUserRole ? (
-                  <button
+                  <Button
                     type="button"
+                    variant="link"
+                    size="none"
                     onClick={() => {
                       onClose();
                       navigate(ROUTES.AUTHORIZATION);
                     }}
-                    className="text-xs font-semibold text-primary transition-opacity hover:opacity-80"
+                    className="text-xs font-semibold text-primary transition-opacity hover:text-primary hover:opacity-80"
                   >
                     管理角色
-                  </button>
+                  </Button>
                 ) : null}
               </div>
 
@@ -508,7 +600,8 @@ const UserDrawerBody: React.FC<UserDrawerBodyProps> = ({
                   {specialtyRoles.map((role) => {
                     const checked = formData.specialty_role_codes.includes(role.code);
                     const isInactiveRole = role.is_active === false;
-                    const disabled = roleControlDisabled || !canAssignRole(role) || (isInactiveRole && !checked);
+                    const disabled =
+                      roleControlDisabled || !canAssignRole(role) || (isInactiveRole && !checked);
 
                     return (
                       <label
@@ -516,21 +609,31 @@ const UserDrawerBody: React.FC<UserDrawerBodyProps> = ({
                         className={cn(
                           'flex h-11 items-center justify-between gap-3 rounded-lg border px-3.5 transition-colors',
                           disabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer',
-                          checked ? 'border-primary/40 bg-primary/5' : 'border-border bg-background hover:bg-muted/40',
+                          checked
+                            ? 'border-primary/40 bg-primary/5'
+                            : 'border-border bg-background hover:bg-muted/40',
                         )}
                       >
                         <div className="flex min-w-0 items-center gap-3">
                           <Checkbox
                             checked={checked}
                             disabled={disabled}
-                            onCheckedChange={() => { if (!disabled) toggleSpecialtyRole(role.code); }}
+                            onCheckedChange={() => {
+                              if (!disabled) toggleSpecialtyRole(role.code);
+                            }}
                           />
-                          <span className="truncate text-sm font-medium text-foreground">{role.name}</span>
+                          <span className="truncate text-sm font-medium text-foreground">
+                            {role.name}
+                          </span>
                           {isInactiveRole ? (
-                            <span className="shrink-0 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700">已停用</span>
+                            <span className="shrink-0 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700">
+                              已停用
+                            </span>
                           ) : null}
                         </div>
-                        <span className="shrink-0 text-xs text-text-muted">{DATA_SCOPE_LABELS[role.data_scope]}</span>
+                        <span className="shrink-0 text-xs text-text-muted">
+                          {DATA_SCOPE_LABELS[role.data_scope]}
+                        </span>
                       </label>
                     );
                   })}
@@ -542,7 +645,9 @@ const UserDrawerBody: React.FC<UserDrawerBodyProps> = ({
       </ScrollContainer>
 
       <footer className="flex shrink-0 items-center justify-end gap-3 border-t border-border bg-background px-7 py-4">
-        <Button type="button" variant="outline" onClick={onClose} disabled={isSubmitting}>取消</Button>
+        <Button type="button" variant="outline" onClick={onClose} disabled={isSubmitting}>
+          取消
+        </Button>
         <Button type="submit" disabled={isSubmitting || !canSubmitForm}>
           {isSubmitting ? '保存中...' : isEdit ? '保存' : '创建'}
         </Button>

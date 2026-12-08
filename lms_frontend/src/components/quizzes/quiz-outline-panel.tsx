@@ -1,9 +1,5 @@
 import React, { useMemo } from 'react';
-import {
-  DndContext,
-  DragOverlay,
-  closestCenter,
-} from '@dnd-kit/core';
+import { DndContext, DragOverlay, closestCenter } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
 
 import { ScrollContainer } from '@/components/ui/scroll-container';
@@ -70,24 +66,29 @@ export const QuizOutlinePanel: React.FC<QuizOutlinePanelProps> = ({
     onReorderItems: handleGroupedReorder,
   });
   const totalScore = useMemo(
-    () => items.reduce((sum, item) => {
-      const score = Number(item.score);
-      return sum + (Number.isFinite(score) ? score : 0);
-    }, 0),
+    () =>
+      items.reduce((sum, item) => {
+        const score = Number(item.score);
+        return sum + (Number.isFinite(score) ? score : 0);
+      }, 0),
     [items],
   );
 
-  const distribution = useMemo(() => groupedSections.map((section) => {
-    const percent = items.length > 0 ? (section.entries.length / items.length) * 100 : 0;
-    return {
-      type: section.type,
-      label: section.label,
-      count: section.entries.length,
-      barClassName: QUESTION_TYPE_CONFIG[section.type].accent,
-      percent,
-      percentText: `${percent.toFixed(1).replace(/\.0$/, '')}%`,
-    };
-  }), [groupedSections, items.length]);
+  const distribution = useMemo(
+    () =>
+      groupedSections.map((section) => {
+        const percent = items.length > 0 ? (section.entries.length / items.length) * 100 : 0;
+        return {
+          type: section.type,
+          label: section.label,
+          count: section.entries.length,
+          barClassName: QUESTION_TYPE_CONFIG[section.type].accent,
+          percent,
+          percentText: `${percent.toFixed(1).replace(/\.0$/, '')}%`,
+        };
+      }),
+    [groupedSections, items.length],
+  );
 
   return (
     <div className="flex h-full w-full min-w-0 flex-col bg-background">
@@ -130,7 +131,10 @@ export const QuizOutlinePanel: React.FC<QuizOutlinePanelProps> = ({
             onDragCancel={clearDragState}
             onDragEnd={handleDragEnd}
           >
-            <SortableContext items={groupedItems.map((item) => item.key)} strategy={verticalListSortingStrategy}>
+            <SortableContext
+              items={groupedItems.map((item) => item.key)}
+              strategy={verticalListSortingStrategy}
+            >
               <div className="space-y-5 px-4 py-4">
                 {groupedSections.map((section) => (
                   <div key={section.type} className="space-y-2.5">
@@ -174,14 +178,20 @@ export const QuizOutlinePanel: React.FC<QuizOutlinePanelProps> = ({
         {showScoreSummary ? (
           <div className="mb-3.5 flex items-end justify-between">
             <div className="flex items-baseline gap-1">
-              <span className="text-[15px] font-bold tabular-nums leading-none text-foreground">{formatScore(totalScore)}</span>
+              <span className="text-[15px] font-bold tabular-nums leading-none text-foreground">
+                {formatScore(totalScore)}
+              </span>
               <span className="text-[11px] font-semibold tracking-wide text-text-muted/50">分</span>
             </div>
-            <span className="text-[11px] font-semibold tracking-wide text-text-muted/50">{items.length} 题</span>
+            <span className="text-[11px] font-semibold tracking-wide text-text-muted/50">
+              {items.length} 题
+            </span>
           </div>
         ) : (
           <div className="mb-3.5 flex items-center justify-end">
-            <span className="text-[11px] font-semibold tracking-wide text-text-muted/50">{items.length} 题</span>
+            <span className="text-[11px] font-semibold tracking-wide text-text-muted/50">
+              {items.length} 题
+            </span>
           </div>
         )}
 
@@ -191,9 +201,7 @@ export const QuizOutlinePanel: React.FC<QuizOutlinePanelProps> = ({
               {distribution.map((item, index) => (
                 <React.Fragment key={item.type}>
                   {index > 0 && <div className="w-px bg-background" />}
-                  <Tooltip
-                    title={`${item.label} ${item.count}题 · ${item.percentText}`}
-                  >
+                  <Tooltip title={`${item.label} ${item.count}题 · ${item.percentText}`}>
                     <div
                       className={cn('h-full transition-[width] duration-200', item.barClassName)}
                       style={{ width: `${item.percent}%` }}

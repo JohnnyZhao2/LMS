@@ -2,9 +2,12 @@ import React, { useMemo } from 'react';
 import { Activity, BookOpenText, ShieldCheck, UserRound, Zap } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/lib/auth';
-import { showApiError } from '@/utils/error-handler';
-import { useActivityLogPolicies, useUpdateActivityLogPolicy } from '../api/use-activity-logs';
-import type { ActivityLogPolicy, ActivityLogType } from '../types';
+import { showApiError } from '@/lib/error-handler';
+import {
+  useActivityLogPolicies,
+  useUpdateActivityLogPolicy,
+} from '@/features/activity-logs/api/use-activity-logs';
+import type { ActivityLogPolicy, ActivityLogType } from '@/features/activity-logs/types';
 import { ActivityLogPolicyCategorySection } from './activity-log-policy-category-section';
 
 const CATEGORY_LABELS: Record<ActivityLogType, string> = {
@@ -38,10 +41,12 @@ export const ActivityLogPolicyPanel: React.FC = () => {
       if (!categoryGroups) return [];
 
       const groups = Object.entries(categoryGroups) as [string, ActivityLogPolicy[]][];
-      return [{
-        category,
-        groups,
-      }];
+      return [
+        {
+          category,
+          groups,
+        },
+      ];
     });
   }, [policies]);
 
@@ -70,38 +75,39 @@ export const ActivityLogPolicyPanel: React.FC = () => {
           <Zap className="animate-spin duration-1000" size={16} />
           正在同步审计策略架构...
         </div>
-      ) : (
-        categorySummaries.length > 0 ? (
-          <section className="space-y-5">
-            {categorySummaries.map((summary) => {
-              const Icon = CATEGORY_ICONS[summary.category];
+      ) : categorySummaries.length > 0 ? (
+        <section className="space-y-5">
+          {categorySummaries.map((summary) => {
+            const Icon = CATEGORY_ICONS[summary.category];
 
-              return (
-                <div key={summary.category} className="rounded-[20px] border border-border/70 bg-white px-4 py-5">
-                  <div className="mb-4 flex items-center gap-3 px-1">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-600">
-                      <Icon className="h-4.5 w-4.5" />
-                    </span>
-                    <h3 className="text-sm font-semibold text-foreground">
-                      {CATEGORY_LABELS[summary.category]}
-                    </h3>
-                  </div>
-
-                  <ActivityLogPolicyCategorySection
-                    groups={summary.groups}
-                    isUpdating={isUpdating}
-                    onTogglePolicy={handleTogglePolicy}
-                  />
+            return (
+              <div
+                key={summary.category}
+                className="rounded-[20px] border border-border/70 bg-white px-4 py-5"
+              >
+                <div className="mb-4 flex items-center gap-3 px-1">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-600">
+                    <Icon className="h-4.5 w-4.5" />
+                  </span>
+                  <h3 className="text-sm font-semibold text-foreground">
+                    {CATEGORY_LABELS[summary.category]}
+                  </h3>
                 </div>
-              );
-            })}
-          </section>
-        ) : (
-          <div className="rounded-[22px] border border-dashed border-border/60 bg-muted/50 px-6 py-14 text-center">
-            <ShieldCheck size={32} className="mx-auto mb-4 text-text-muted/40" />
-            <div className="text-sm font-semibold text-text-muted">暂无可配置的日志策略</div>
-          </div>
-        )
+
+                <ActivityLogPolicyCategorySection
+                  groups={summary.groups}
+                  isUpdating={isUpdating}
+                  onTogglePolicy={handleTogglePolicy}
+                />
+              </div>
+            );
+          })}
+        </section>
+      ) : (
+        <div className="rounded-[22px] border border-dashed border-border/60 bg-muted/50 px-6 py-14 text-center">
+          <ShieldCheck size={32} className="mx-auto mb-4 text-text-muted/40" />
+          <div className="text-sm font-semibold text-text-muted">暂无可配置的日志策略</div>
+        </div>
       )}
     </div>
   );

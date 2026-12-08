@@ -4,7 +4,11 @@ import { Users } from 'lucide-react';
 import { UserSelectList } from '@/components/common/user-select-list';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { SearchInput } from '@/components/ui/search-input';
-import type { ActivityLogActor, ActivityLogMember, ActivityLogType } from '../types';
+import type {
+  ActivityLogActor,
+  ActivityLogMember,
+  ActivityLogType,
+} from '@/features/activity-logs/types';
 
 interface ActivityLogMemberListProps {
   members: ActivityLogMember[];
@@ -21,13 +25,12 @@ const TYPE_LABELS: Record<ActivityLogType, string> = {
 
 type ActivityLogDepartmentFilter = 'all' | 'room1' | 'room2';
 
-const resolveDepartmentLabel = (user: ActivityLogActor) => (
+const resolveDepartmentLabel = (user: ActivityLogActor) =>
   user.department_code === 'DEPT1'
     ? '一室'
     : user.department_code === 'DEPT2'
       ? '二室'
-      : (user.department_name ?? '未分组')
-);
+      : (user.department_name ?? '未分组');
 
 const matchesDepartmentFilter = (user: ActivityLogActor, filter: ActivityLogDepartmentFilter) => {
   if (filter === 'all') {
@@ -71,9 +74,11 @@ export const ActivityLogMemberList: React.FC<ActivityLogMemberListProps> = ({
   const normalizedSearch = search.trim().toLowerCase();
 
   const filteredMembers = useMemo(
-    () => members.filter(({ user }) => (
-      matchesDepartmentFilter(user, departmentFilter) && matchesSearch(user, normalizedSearch)
-    )),
+    () =>
+      members.filter(
+        ({ user }) =>
+          matchesDepartmentFilter(user, departmentFilter) && matchesSearch(user, normalizedSearch),
+      ),
     [departmentFilter, members, normalizedSearch],
   );
 
@@ -88,13 +93,14 @@ export const ActivityLogMemberList: React.FC<ActivityLogMemberListProps> = ({
     };
   });
 
-  const resolvedEmptyText = members.length === 0
-    ? `当前"${TYPE_LABELS[activeType]}"下没有成员记录`
-    : normalizedSearch
-      ? '没有匹配的成员'
-      : departmentFilter === 'all'
-        ? '暂无可筛选成员'
-        : '当前分组下没有成员';
+  const resolvedEmptyText =
+    members.length === 0
+      ? `当前"${TYPE_LABELS[activeType]}"下没有成员记录`
+      : normalizedSearch
+        ? '没有匹配的成员'
+        : departmentFilter === 'all'
+          ? '暂无可筛选成员'
+          : '当前分组下没有成员';
 
   return (
     <aside className="flex h-full min-h-[38rem] flex-col overflow-hidden rounded-xl border border-border/60 bg-background xl:max-h-full">

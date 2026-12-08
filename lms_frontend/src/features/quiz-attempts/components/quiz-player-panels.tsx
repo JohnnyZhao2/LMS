@@ -32,9 +32,7 @@ interface QuizInfoPanelProps {
 }
 
 const InfoSectionLabel: React.FC<{ label: string }> = ({ label }) => (
-  <p className="text-[10px] font-bold uppercase tracking-[0.1em] text-text-muted">
-    {label}
-  </p>
+  <p className="text-[10px] font-bold uppercase tracking-[0.1em] text-text-muted">{label}</p>
 );
 
 const MetaItem: React.FC<{
@@ -198,25 +196,21 @@ export const QuizInfoPanel: React.FC<QuizInfoPanelProps> = ({
           <section className="mb-[18px]">
             <InfoSectionLabel label="详细信息" />
             <div className="mt-[10px] flex flex-col gap-2">
-              <MetaItem
-                label="所属任务"
-                value={submission.task_title}
-              />
+              <MetaItem label="所属任务" value={submission.task_title} />
               <MetaItem
                 label="开始时间"
                 value={dayjs(submission.started_at).format('YYYY-MM-DD HH:mm')}
               />
-              <MetaItem
-                label="总分"
-                value={formatScore(submission.total_score)}
-              />
+              <MetaItem label="总分" value={formatScore(submission.total_score)} />
               <MetaItem
                 label="参考时间"
                 value={submission.quiz_duration ? `${submission.quiz_duration} 分钟` : '不限时'}
               />
               <MetaItem
                 label="及格分"
-                value={submission.pass_score != null ? formatScore(submission.pass_score) : '不设及格线'}
+                value={
+                  submission.pass_score != null ? formatScore(submission.pass_score) : '不设及格线'
+                }
               />
             </div>
           </section>

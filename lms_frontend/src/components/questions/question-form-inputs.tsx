@@ -11,7 +11,12 @@ import {
   useSensors,
   type DragEndEvent,
 } from '@dnd-kit/core';
-import { arrayMove, SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy } from '@dnd-kit/sortable';
+import {
+  arrayMove,
+  SortableContext,
+  sortableKeyboardCoordinates,
+  verticalListSortingStrategy,
+} from '@dnd-kit/sortable';
 import { Plus } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
@@ -73,20 +78,14 @@ export const OptionsInput: React.FC<OptionsInputProps> = ({
 }) => {
   const [optionIds, setOptionIds] = React.useState<string[]>(() => value.map(() => nextOptionId()));
 
-  React.useEffect(() => {
-    setOptionIds((current) => {
-      if (current.length === value.length) {
-        return current;
-      }
-      if (current.length < value.length) {
-        return [
-          ...current,
-          ...Array.from({ length: value.length - current.length }, () => nextOptionId()),
-        ];
-      }
-      return current.slice(0, value.length);
-    });
-  }, [value.length]);
+  if (optionIds.length < value.length) {
+    setOptionIds((current) => [
+      ...current,
+      ...Array.from({ length: value.length - current.length }, () => nextOptionId()),
+    ]);
+  } else if (optionIds.length > value.length) {
+    setOptionIds((current) => current.slice(0, value.length));
+  }
 
   const sensors = useSensors(
     useSensor(PointerSensor, {

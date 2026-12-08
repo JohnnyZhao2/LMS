@@ -58,11 +58,7 @@ export const SortableSpaceTagItem: React.FC<SortableSpaceTagItemProps> = ({
       )}
       {...interactiveProps}
     >
-      <SelectionIndicator
-        color={accentColor}
-        selected={isSelected}
-        className="transition-all"
-      />
+      <SelectionIndicator color={accentColor} selected={isSelected} className="transition-all" />
 
       <div className="flex min-w-0 flex-wrap items-center gap-1.5">
         <h3 className="max-w-[14rem] truncate pr-1 text-[13px] font-semibold text-foreground">
@@ -70,10 +66,7 @@ export const SortableSpaceTagItem: React.FC<SortableSpaceTagItemProps> = ({
         </h3>
         {tag.color && (
           <span className="inline-flex items-center gap-1.5 rounded-full bg-white/85 px-2 py-1 text-[10px] font-semibold leading-none text-text-muted">
-            <span
-              className="h-2 w-2 rounded-full"
-              style={{ backgroundColor: tag.color }}
-            />
+            <span className="h-2 w-2 rounded-full" style={{ backgroundColor: tag.color }} />
             {tag.color}
           </span>
         )}

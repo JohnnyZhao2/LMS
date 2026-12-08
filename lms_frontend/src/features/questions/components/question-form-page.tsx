@@ -3,7 +3,11 @@ import { useNavigate, useParams } from 'react-router-dom';
 
 import { EditorPageShell, PageWorkbench } from '@/components/ui/page-shell';
 import { useTags } from '@/api/tags';
-import { useCreateQuestion, useDeleteQuestion, useUpdateQuestion } from '@/api/questions/create-question';
+import {
+  useCreateQuestion,
+  useDeleteQuestion,
+  useUpdateQuestion,
+} from '@/api/questions/create-question';
 import { useQuestionDetail } from '@/api/questions/get-questions';
 import { QuestionBatchEditor } from '@/features/questions/components/question-batch-editor';
 import { createBlankEditableQuestion, questionToEditableItem } from '@/lib/question-editor';
@@ -35,7 +39,9 @@ export const QuestionFormPage: React.FC = () => {
               spaceTags={spaceTags}
               allowAdd={!isEdit}
               onCreateQuestion={(data) => createQuestion.mutateAsync(data)}
-              onUpdateQuestion={(targetId, data) => updateQuestion.mutateAsync({ id: targetId, data })}
+              onUpdateQuestion={(targetId, data) =>
+                updateQuestion.mutateAsync({ id: targetId, data })
+              }
               onDeleteQuestion={async (targetId) => {
                 await deleteQuestion.mutateAsync(targetId);
               }}

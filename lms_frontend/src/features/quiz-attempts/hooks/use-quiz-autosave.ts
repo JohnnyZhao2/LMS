@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react';
-import { useSaveAnswer } from '../api/save-answer';
-import { showApiError } from '@/utils/error-handler';
+import { useSaveAnswer } from '@/features/quiz-attempts/api/save-answer';
+import { showApiError } from '@/lib/error-handler';
 import type { SaveAnswerRequest } from '@/features/quiz-attempts/types';
 
 const AUTOSAVE_DELAY_MS = 3000;
@@ -36,7 +36,9 @@ const readDraft = (submissionId: number): Record<number, SaveAnswerRequest> => {
     const parsed = JSON.parse(raw) as Record<string, SaveAnswerRequest>;
     return Object.fromEntries(
       Object.values(parsed)
-        .filter((item): item is SaveAnswerRequest => Boolean(item && typeof item.question_id === 'number'))
+        .filter((item): item is SaveAnswerRequest =>
+          Boolean(item && typeof item.question_id === 'number'),
+        )
         .map((item) => [item.question_id, item]),
     );
   } catch {
@@ -64,7 +66,11 @@ const clearTimer = (s: AutosaveState) => {
   }
 };
 
-const scheduleSaveTimer = (s: AutosaveState, saveRef: { current: SaveMutation }, delay = AUTOSAVE_DELAY_MS) => {
+const scheduleSaveTimer = (
+  s: AutosaveState,
+  saveRef: { current: SaveMutation },
+  delay = AUTOSAVE_DELAY_MS,
+) => {
   if (s.submitting) return;
   clearTimer(s);
   s.timer = window.setTimeout(() => {
@@ -86,9 +92,17 @@ async function runFlush(
   if (s.inFlight) {
     s.flushQueued = true;
     const entries = Object.values(s.pending);
-    if (options.keepalive && options.forceKeepalive && s.lastKeepaliveVersion < s.version && s.submissionId !== null && entries.length > 0) {
+    if (
+      options.keepalive &&
+      options.forceKeepalive &&
+      s.lastKeepaliveVersion < s.version &&
+      s.submissionId !== null &&
+      entries.length > 0
+    ) {
       s.lastKeepaliveVersion = s.version;
-      void saveRef.current({ submissionId: s.submissionId, data: { answers: entries }, keepalive: true }).catch(() => undefined);
+      void saveRef
+        .current({ submissionId: s.submissionId, data: { answers: entries }, keepalive: true })
+        .catch(() => undefined);
     }
     return s.inFlight;
   }
@@ -125,7 +139,12 @@ async function runFlush(
             s.errorNotified = true;
             showApiError(error, '部分答案暂未保存到服务器，已暂存本地');
           }
-          if (!s.unmounted && !s.submitting && Object.keys(s.pending).length > 0 && s.timer === null) {
+          if (
+            !s.unmounted &&
+            !s.submitting &&
+            Object.keys(s.pending).length > 0 &&
+            s.timer === null
+          ) {
             scheduleSaveTimer(s, saveRef, AUTOSAVE_DELAY_MS * 2);
           }
           break;
@@ -177,7 +196,8 @@ export const useQuizAutosave = (submissionId: number | null) => {
       if (!s.submitting) void runFlush(s, saveRef, { keepalive: true, forceKeepalive: true });
     };
     const onVisibilityChange = () => {
-      if (document.visibilityState === 'hidden' && !s.submitting) void runFlush(s, saveRef, { keepalive: true });
+      if (document.visibilityState === 'hidden' && !s.submitting)
+        void runFlush(s, saveRef, { keepalive: true });
     };
     window.addEventListener('pagehide', onPageHide);
     document.addEventListener('visibilitychange', onVisibilityChange);
@@ -190,31 +210,37 @@ export const useQuizAutosave = (submissionId: number | null) => {
     };
   }, []);
 
-  const restoreDraft = useCallback((targetId: number, validIds: Set<number>): Record<number, SaveAnswerRequest> => {
-    const s = stateRef.current;
-    s.submissionId = targetId;
-    s.submitting = false;
-    s.skipUnmountFlush = false;
-    s.errorNotified = false;
-    const restored: Record<number, SaveAnswerRequest> = {};
-    for (const item of Object.values(readDraft(targetId))) {
-      if (validIds.has(item.question_id)) restored[item.question_id] = item;
-    }
-    s.pending = restored;
-    s.version += 1;
-    if (Object.keys(restored).length > 0) scheduleSaveTimer(s, saveRef);
-    return restored;
-  }, []);
+  const restoreDraft = useCallback(
+    (targetId: number, validIds: Set<number>): Record<number, SaveAnswerRequest> => {
+      const s = stateRef.current;
+      s.submissionId = targetId;
+      s.submitting = false;
+      s.skipUnmountFlush = false;
+      s.errorNotified = false;
+      const restored: Record<number, SaveAnswerRequest> = {};
+      for (const item of Object.values(readDraft(targetId))) {
+        if (validIds.has(item.question_id)) restored[item.question_id] = item;
+      }
+      s.pending = restored;
+      s.version += 1;
+      if (Object.keys(restored).length > 0) scheduleSaveTimer(s, saveRef);
+      return restored;
+    },
+    [],
+  );
 
-  const queueAnswerUpdate = useCallback((questionId: number, patch: Omit<SaveAnswerRequest, 'question_id'>) => {
-    const s = stateRef.current;
-    if (s.submissionId === null || s.submitting) return;
-    s.skipUnmountFlush = false;
-    s.pending[questionId] = { ...s.pending[questionId], ...patch, question_id: questionId };
-    s.version += 1;
-    writeDraft(s.submissionId, s.pending);
-    scheduleSaveTimer(s, saveRef);
-  }, []);
+  const queueAnswerUpdate = useCallback(
+    (questionId: number, patch: Omit<SaveAnswerRequest, 'question_id'>) => {
+      const s = stateRef.current;
+      if (s.submissionId === null || s.submitting) return;
+      s.skipUnmountFlush = false;
+      s.pending[questionId] = { ...s.pending[questionId], ...patch, question_id: questionId };
+      s.version += 1;
+      writeDraft(s.submissionId, s.pending);
+      scheduleSaveTimer(s, saveRef);
+    },
+    [],
+  );
 
   const beginSubmit = useCallback(async (): Promise<boolean> => {
     const s = stateRef.current;
