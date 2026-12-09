@@ -11,7 +11,8 @@ interface GetQuestionsParams {
   questionType?: QuestionType;
   search?: string;
   spaceTagId?: number;
-  tagId?: number;
+  tagIds?: number[];
+  excludeIds?: number[];
   enabled?: boolean;
 }
 
@@ -25,9 +26,14 @@ export const useQuestions = (params: GetQuestionsParams = {}) => {
     questionType,
     search,
     spaceTagId,
-    tagId,
+    tagIds,
+    excludeIds,
     enabled = true,
   } = params;
+  const normalizedTagIds =
+    tagIds && tagIds.length > 0 ? [...tagIds].sort((a, b) => a - b) : undefined;
+  const normalizedExcludeIds =
+    excludeIds && excludeIds.length > 0 ? [...excludeIds].sort((a, b) => a - b) : undefined;
 
   return useQuery({
     queryKey: queryKeys.questions.list({
@@ -36,7 +42,8 @@ export const useQuestions = (params: GetQuestionsParams = {}) => {
       questionType,
       search,
       spaceTagId,
-      tagId,
+      tagIds: normalizedTagIds,
+      excludeIds: normalizedExcludeIds,
     }),
     queryFn: () => {
       const queryParams = {
@@ -44,7 +51,8 @@ export const useQuestions = (params: GetQuestionsParams = {}) => {
         ...(questionType && { question_type: questionType }),
         ...(search && { search }),
         ...(spaceTagId && { space_tag_id: String(spaceTagId) }),
-        ...(tagId && { tag_id: String(tagId) }),
+        ...(normalizedTagIds && { tag_ids: normalizedTagIds.join(',') }),
+        ...(normalizedExcludeIds && { exclude_ids: normalizedExcludeIds.join(',') }),
       };
       const queryString = buildQueryString(queryParams);
       return apiClient.get<PaginatedResponse<Question>>(`/questions/${queryString}`);
@@ -52,16 +60,5 @@ export const useQuestions = (params: GetQuestionsParams = {}) => {
     enabled,
     // 保持之前的数据，避免翻页时闪烁
     placeholderData: (previousData) => previousData,
-  });
-};
-
-/**
- * 获取题目详情
- */
-export const useQuestionDetail = (id: number) => {
-  return useQuery({
-    queryKey: queryKeys.questions.detail({ id }),
-    queryFn: () => apiClient.get<Question>(`/questions/${id}/`),
-    enabled: !!id,
   });
 };

@@ -6,7 +6,8 @@ import { toast } from 'sonner';
 
 import { useTags } from '@/api/tags';
 import { SelectionIndicator } from '@/components/common/selection-indicator';
-import { getTagCategoryIcon } from '@/components/tags/tag-category-meta';
+import { getTagCategoryIcon, groupTagsByCategory } from '@/components/tags/tag-category-meta';
+import { TagFilterChip } from '@/components/tags/tag-filter-chip';
 import { TagInput } from '@/components/tags/tag-input';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
@@ -65,25 +66,6 @@ const SPACE_PILL_BTN_CLASS =
   'inline-flex h-8 max-w-full shrink-0 cursor-pointer items-center gap-2 rounded-[7px] border border-black/[0.05] bg-white px-2.5 text-[12.5px] font-medium shadow-[0_1px_3px_rgba(15,23,42,0.04)] outline-none transition-all duration-150 hover:border-black/[0.1] hover:shadow-[0_4px_12px_rgba(15,23,42,0.08)]';
 const BULK_ACTION_BTN_CLASS =
   'inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap text-[13px] font-medium text-foreground transition-colors hover:text-primary disabled:opacity-50';
-const CAT_RANK_KEYS = ['系统', '类别', '分类', '平台', '对象'];
-
-function groupTagsByCategory(list: TagType[]): Array<[string, TagType[]]> {
-  const map = new Map<string, TagType[]>();
-  for (const tag of list) {
-    const cat = (tag.category || '').trim() || '其他';
-    const bucket = map.get(cat);
-    if (bucket) bucket.push(tag);
-    else map.set(cat, [tag]);
-  }
-  const rank = (c: string) => {
-    if (!c || c === '其他') return 5;
-    const idx = CAT_RANK_KEYS.findIndex((k) => c.includes(k));
-    return idx >= 0 ? (idx > 1 ? idx - 1 : idx) : 4;
-  };
-  return Array.from(map.entries()).sort(
-    ([a], [b]) => rank(a) - rank(b) || a.localeCompare(b, 'zh-Hans-CN'),
-  );
-}
 
 function estimateMasonryCardHeight(item: KnowledgeListItem): number {
   const titleLen = (item.title || '').length;
@@ -192,7 +174,7 @@ export const KnowledgeCenter: React.FC<{ learning?: KnowledgeLearning }> = ({ le
   const { data: spaceTags = [] } = useTags({ tag_type: 'SPACE' });
   const { data: knowledgeTags = [] } = useTags({
     tag_type: 'TAG',
-    applicable_to: 'knowledge',
+    used_by: 'knowledge',
     space_tag_id: selectedSpaceTagId,
     tag_ids: selectedTagIds.length > 0 ? selectedTagIds : undefined,
     knowledge_search: search || undefined,
@@ -523,7 +505,6 @@ export const KnowledgeCenter: React.FC<{ learning?: KnowledgeLearning }> = ({ le
                         className="w-72 rounded-[6px] bg-[#f4f6f9] p-3 pb-0 shadow-[0_12px_32px_rgba(15,23,42,0.14)]"
                       >
                         <TagInput
-                          applicableTo="knowledge"
                           selectedTags={[]}
                           hideChips
                           onAdd={async (tag) => {
@@ -757,34 +738,15 @@ export const KnowledgeCenter: React.FC<{ learning?: KnowledgeLearning }> = ({ le
                         const active = selectedTagSet.has(tag.id);
                         const disabled = !active && tag.knowledge_count === 0;
                         return (
-                          <button
+                          <TagFilterChip
                             key={tag.id}
-                            type="button"
+                            name={tag.name}
+                            active={active}
                             disabled={disabled}
+                            count={tag.knowledge_count}
+                            accentColor={activeSpaceColor}
                             onClick={() => handleToggleTag(tag.id)}
-                            className={cn(
-                              'inline-flex h-7 max-w-full items-center gap-1 rounded-[6px] px-2.5 text-[12px] font-medium whitespace-nowrap transition-colors duration-150',
-                              active
-                                ? 'cursor-pointer bg-white font-semibold text-foreground shadow-[0_1px_4px_rgba(15,23,42,0.08)]'
-                                : disabled
-                                  ? 'cursor-not-allowed bg-black/[0.015] text-text-muted/35'
-                                  : 'cursor-pointer bg-black/[0.025] text-text-muted hover:bg-black/[0.055] hover:text-gray-900',
-                            )}
-                          >
-                            <span className="truncate">{tag.name}</span>
-                            {typeof tag.knowledge_count === 'number' && (
-                              <span
-                                style={active ? { color: activeSpaceColor } : undefined}
-                                className={
-                                  active
-                                    ? 'shrink-0 text-[11px] font-semibold tabular-nums'
-                                    : 'shrink-0 text-[11px] font-normal tabular-nums opacity-55'
-                                }
-                              >
-                                {tag.knowledge_count}
-                              </span>
-                            )}
-                          </button>
+                          />
                         );
                       })}
                     </div>

@@ -48,7 +48,7 @@ export const SortableOptionItem: React.FC<SortableOptionItemProps> = ({
       ref={setNodeRef}
       style={style}
       className={cn(
-        'group flex items-stretch gap-2.5 will-change-transform',
+        'group/option flex items-center gap-2.5 will-change-transform',
         isDragging && 'relative z-10',
       )}
     >
@@ -58,17 +58,14 @@ export const SortableOptionItem: React.FC<SortableOptionItemProps> = ({
         disabled={disabled}
         aria-label={`${selected ? '取消' : '设为'}${isSingleChoice ? '正确答案' : '正确选项'} ${optionKey}`}
         className={cn(
-          'flex w-[18px] shrink-0 items-center justify-center self-stretch p-0 leading-none',
+          'flex h-[14px] w-[14px] shrink-0 items-center justify-center p-0 leading-none',
           disabled ? 'cursor-default' : 'cursor-pointer',
         )}
       >
         <QuestionChoiceIndicator
           selected={selected}
           shape={isSingleChoice ? 'circle' : 'square'}
-          className={cn(
-            'h-[14px] w-[14px] border transition-colors duration-150',
-            selected && 'shadow-[0_0_0_2px_var(--theme-interaction-outline)]',
-          )}
+          className="h-[14px] w-[14px] border transition-colors duration-150"
           selectedClassName="border-primary-500 bg-primary-500"
           unselectedClassName="border-gray-300 bg-transparent"
           iconClassName="h-[8px] w-[8px]"
@@ -78,8 +75,8 @@ export const SortableOptionItem: React.FC<SortableOptionItemProps> = ({
 
       <div
         className={cn(
-          'flex min-h-[42px] flex-1 items-start gap-1.5 rounded-xl border px-3.5 py-2.5',
-          selected ? 'border-primary-300 bg-primary-50/70' : 'border-border bg-background',
+          'flex min-h-[28px] flex-1 items-center gap-1.5 rounded-md bg-transparent py-1 transition-colors',
+          !disabled && '-mx-1.5 px-1.5 hover:bg-muted/45 focus-within:bg-muted/45',
         )}
       >
         <Textarea
@@ -87,17 +84,17 @@ export const SortableOptionItem: React.FC<SortableOptionItemProps> = ({
           rows={1}
           value={optionValue}
           onChange={(e) => onChange(e.target.value)}
-          placeholder=""
+          placeholder={`选项 ${optionKey}`}
           interactionStyle="minimal"
           className={cn(
-            'min-h-[20px] min-w-0 flex-1 rounded-lg border border-transparent bg-transparent px-1 py-0 text-[14px] leading-5 break-all shadow-none placeholder:text-text-muted/35 transition-[border-color,box-shadow,background-color,color] duration-200 focus-visible:ring-0',
+            'min-h-[21px] min-w-0 flex-1 resize-none border-0 bg-transparent px-0 py-0 text-[14px] leading-[1.5] break-words shadow-none placeholder:text-text-muted/35 focus-visible:ring-0',
             'hover:border-transparent hover:bg-transparent focus:border-transparent focus:bg-transparent focus:shadow-none',
-            'resize-none',
+            selected ? 'font-medium text-foreground' : 'text-foreground/75',
           )}
           readOnly={disabled}
         />
 
-        <div className="flex shrink-0 items-center gap-0.5 self-center">
+        <div className="flex shrink-0 items-center gap-0.5 self-center opacity-0 transition-opacity group-hover/option:opacity-100 group-focus-within/option:opacity-100">
           {canRemove && !disabled && (
             <button
               type="button"

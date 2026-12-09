@@ -6,11 +6,15 @@ from rest_framework.permissions import IsAuthenticated
 from apps.authorization.engine import get_engine
 from core.base_view import BaseAPIView
 from core.pagination import StandardResultsSetPagination
-from core.query_params import parse_int_query_param
+from core.query_params import parse_int_list_query_param, parse_int_query_param
 from core.responses import created_response, no_content_response, success_response
 
 from .serializers import (
+    QuestionBulkImportSerializer,
+    QuestionBulkUpdateSerializer,
     QuestionCreateSerializer,
+    QuestionIdsSerializer,
+    QuestionRandomPickSerializer,
     QuestionSerializer,
     QuestionUpdateSerializer,
 )
@@ -27,7 +31,8 @@ class QuestionListCreateView(BaseAPIView):
         description='获取所有题目，支持类型、标签筛选',
         parameters=[
             OpenApiParameter(name='question_type', type=str, description='题目类型'),
-            OpenApiParameter(name='tag_id', type=int, description='题目标签ID'),
+            OpenApiParameter(name='tag_ids', type=str, description='标签 ID 列表（逗号分隔）'),
+            OpenApiParameter(name='exclude_ids', type=str, description='排除的题目 ID 列表（逗号分隔）'),
             OpenApiParameter(name='search', type=str, description='搜索题目内容'),
             OpenApiParameter(name='created_by', type=int, description='创建者ID'),
             OpenApiParameter(name='space_tag_id', type=int, description='space ID'),
@@ -48,9 +53,12 @@ class QuestionListCreateView(BaseAPIView):
         space_tag_id = parse_int_query_param(request=request, name='space_tag_id', minimum=1)
         if space_tag_id is not None:
             filters['space_tag_id'] = space_tag_id
-        tag_id = parse_int_query_param(request=request, name='tag_id', minimum=1)
-        if tag_id is not None:
-            filters['tag_id'] = tag_id
+        tag_ids = parse_int_list_query_param(request=request, name='tag_ids', minimum=1, strict=True)
+        if tag_ids:
+            filters['tag_ids'] = tag_ids
+        exclude_ids = parse_int_list_query_param(request=request, name='exclude_ids', minimum=1, strict=False)
+        if exclude_ids:
+            filters['exclude_ids'] = exclude_ids
         search = request.query_params.get('search')
 
         queryset = self.service.get_queryset(
@@ -80,6 +88,61 @@ class QuestionListCreateView(BaseAPIView):
         serializer.is_valid(raise_exception=True)
         question = self.service.create(data=serializer.validated_data)
         return created_response(QuestionSerializer(question).data)
+
+
+class QuestionBulkImportView(BaseAPIView):
+    permission_classes = [IsAuthenticated]
+    service_class = QuestionService
+
+    @extend_schema(summary='批量导入题目', request=QuestionBulkImportSerializer, tags=['题库管理'])
+    def post(self, request):
+        get_engine(request).enforce('questions.add_question', error_message='无权导入题目')
+        serializer = QuestionBulkImportSerializer(data=request.data, context={'request': request})
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        if data.get('dry_run'):
+            return success_response(self.service.preview_bulk_import(items=data['items']))
+        return success_response(self.service.bulk_import(items=data['items']))
+
+
+class QuestionBulkUpdateView(BaseAPIView):
+    permission_classes = [IsAuthenticated]
+    service_class = QuestionService
+
+    @extend_schema(summary='批量更新题目', request=QuestionBulkUpdateSerializer, tags=['题库管理'])
+    def post(self, request):
+        get_engine(request).require_permission('questions.change_question', error_message='无权批量更新题目')
+        serializer = QuestionBulkUpdateSerializer(data=request.data, context={'request': request})
+        serializer.is_valid(raise_exception=True)
+        return success_response(self.service.bulk_update(**serializer.validated_data))
+
+
+class QuestionBulkDeleteView(BaseAPIView):
+    permission_classes = [IsAuthenticated]
+    service_class = QuestionService
+
+    @extend_schema(summary='批量删除题目', request=QuestionIdsSerializer, tags=['题库管理'])
+    def post(self, request):
+        get_engine(request).require_permission('questions.delete_question', error_message='无权批量删除题目')
+        serializer = QuestionIdsSerializer(data=request.data, context={'request': request})
+        serializer.is_valid(raise_exception=True)
+        return success_response(self.service.bulk_delete(**serializer.validated_data))
+
+
+class QuestionRandomPickView(BaseAPIView):
+    permission_classes = [IsAuthenticated]
+    service_class = QuestionService
+
+    @extend_schema(summary='按规则随机抽题', request=QuestionRandomPickSerializer, tags=['题库管理'])
+    def post(self, request):
+        get_engine(request).require_permission('questions.view_question', error_message='无权查看题目')
+        serializer = QuestionRandomPickSerializer(data=request.data, context={'request': request})
+        serializer.is_valid(raise_exception=True)
+        result = self.service.random_pick(**serializer.validated_data)
+        return success_response({
+            'available': result['available'],
+            'questions': QuestionSerializer(result['questions'], many=True).data,
+        })
 
 
 class QuestionDetailView(BaseAPIView):

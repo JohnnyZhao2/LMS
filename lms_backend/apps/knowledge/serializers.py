@@ -2,7 +2,7 @@
 
 from rest_framework import serializers
 
-from apps.tags.serializers import TagSimpleSerializer
+from apps.tags.serializers import ImportTagItemSerializer, TagSimpleSerializer
 
 from .models import Knowledge, sanitize_steps_html
 
@@ -165,18 +165,6 @@ class KnowledgeCreateSerializer(KnowledgeUpdateSerializer):
         attrs.setdefault('content', '')
         attrs.setdefault('external_doc_url', '')
         return _normalize_knowledge_payload(attrs, normalize_missing_title=True)
-
-
-class ImportTagItemSerializer(serializers.Serializer):
-    name = serializers.CharField(max_length=100, trim_whitespace=True)
-    category = serializers.CharField(
-        required=False,
-        allow_blank=True,
-        allow_null=True,
-        max_length=50,
-        default='',
-        trim_whitespace=True,
-    )
 
 
 class KnowledgeImportItemSerializer(serializers.Serializer):

@@ -7,31 +7,26 @@ import { useTags } from '@/api/tags';
 import { useCreateTag } from '@/api/tags';
 
 interface TagInputProps {
-  applicableTo: 'knowledge' | 'question';
   selectedTags: { id: number; name?: string }[];
   onAdd: (tag: { id: number; name: string }) => void;
   onRemove: (tagId: number) => void;
   /** 不显示已选标签 chips（由外部渲染） */
   hideChips?: boolean;
-  extendScope?: boolean;
   /** 输入区失焦（焦点离开整个组件）时回调 */
   onDismiss?: () => void;
 }
 
 export const TagInput: React.FC<TagInputProps> = ({
-  applicableTo,
   selectedTags,
   onAdd,
   onRemove,
   hideChips = false,
-  extendScope = true,
   onDismiss,
 }) => {
   const [input, setInput] = React.useState('');
   const trimmedInput = input.trim();
   const { data: scopedTags = [] } = useTags({
     tag_type: 'TAG',
-    applicable_to: applicableTo,
     search: trimmedInput || undefined,
     limit: 30,
   });
@@ -69,13 +64,11 @@ export const TagInput: React.FC<TagInputProps> = ({
       return;
     }
 
-    // 统一入口：新建 / 同名复用 / 扩展范围
+    // 统一入口：新建或同名复用
     try {
       const resolvedTag = await createTag.mutateAsync({
         name,
         tag_type: 'TAG',
-        current_module: applicableTo,
-        extend_scope: extendScope,
       });
       if (selectedTags.some((s) => s.id === resolvedTag.id)) {
         toast.info('标签已添加');

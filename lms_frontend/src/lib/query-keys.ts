@@ -90,17 +90,43 @@ export const queryKeys = {
       questionType,
       search,
       spaceTagId,
-      tagId,
+      tagIds,
+      excludeIds,
     }: {
       page: number;
       pageSize: number;
       questionType?: string;
       search?: string;
       spaceTagId?: number;
-      tagId?: number;
-    }) => ['questions', page, pageSize, questionType, search, spaceTagId, tagId] as const,
-    detailRoot: () => ['question-detail'] as const,
-    detail: ({ id }: { id: number }) => ['question-detail', id] as const,
+      tagIds?: number[];
+      excludeIds?: number[];
+    }) =>
+      [
+        'questions',
+        page,
+        pageSize,
+        questionType,
+        search,
+        spaceTagId,
+        tagIds?.join(',') ?? '',
+        excludeIds?.join(',') ?? '',
+      ] as const,
+    randomAvailable: ({
+      spaceTagId,
+      tagIds,
+      excludeIds,
+    }: {
+      spaceTagId?: number;
+      tagIds?: number[];
+      excludeIds?: number[];
+    }) =>
+      [
+        'questions',
+        'random-available',
+        spaceTagId ?? null,
+        tagIds?.join(',') ?? '',
+        excludeIds?.join(',') ?? '',
+      ] as const,
   },
   quizzes: {
     all: () => ['quizzes'] as const,
@@ -141,7 +167,7 @@ export const queryKeys = {
       tagType,
       search,
       limit,
-      applicableTo,
+      usedBy,
       spaceTagId,
       tagIds,
       knowledgeSearch,
@@ -151,7 +177,7 @@ export const queryKeys = {
       tagType?: string;
       search?: string;
       limit?: number;
-      applicableTo?: string;
+      usedBy?: string;
       spaceTagId?: number;
       tagIds?: number[];
       knowledgeSearch?: string;
@@ -163,7 +189,7 @@ export const queryKeys = {
         tagType,
         search,
         limit,
-        applicableTo,
+        usedBy,
         spaceTagId,
         tagIds?.join(',') ?? '',
         knowledgeSearch ?? '',

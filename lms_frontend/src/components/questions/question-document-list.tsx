@@ -19,10 +19,7 @@ interface QuestionDocumentListProps {
   lockQuestionType?: boolean;
   onChangeItem: (key: string, patch: Partial<QuestionEditCardValue>) => void;
   onSelectItem: (key: string) => void;
-  onSaveItem?: (key: string) => void;
   onDeleteItem?: (key: string) => void;
-  itemSavingKey?: string | null;
-  itemDeletingKey?: string | null;
   addMenuOpen?: boolean;
   onAddMenuOpenChange?: (open: boolean) => void;
   onAddQuestion?: (questionType: QuestionType) => void;
@@ -36,10 +33,7 @@ export const QuestionDocumentList: React.FC<QuestionDocumentListProps> = ({
   lockQuestionType,
   onChangeItem,
   onSelectItem,
-  onSaveItem,
   onDeleteItem,
-  itemSavingKey = null,
-  itemDeletingKey = null,
   addMenuOpen = false,
   onAddMenuOpenChange,
   onAddQuestion,
@@ -70,8 +64,11 @@ export const QuestionDocumentList: React.FC<QuestionDocumentListProps> = ({
   }, [activeKey]);
 
   return (
-    <div ref={containerRef} className="relative flex h-full min-w-0 flex-1 flex-col bg-background">
-      <ScrollContainer className="flex-1 overflow-y-auto px-8 py-8">
+    <div
+      ref={containerRef}
+      className="relative flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background"
+    >
+      <ScrollContainer className="min-h-0 flex-1 overflow-y-auto px-8 py-8">
         {items.length > 0 ? (
           <div className="mx-auto flex w-full max-w-[860px] flex-col gap-6 pb-28">
             {items.map((item) => (
@@ -88,10 +85,7 @@ export const QuestionDocumentList: React.FC<QuestionDocumentListProps> = ({
                   lockQuestionType={lockQuestionType}
                   onChange={(patch) => onChangeItem(item.key, patch)}
                   onFocus={() => onSelectItem(item.key)}
-                  onSave={onSaveItem ? () => onSaveItem(item.key) : undefined}
                   onDelete={onDeleteItem ? () => onDeleteItem(item.key) : undefined}
-                  isSaving={itemSavingKey === item.key}
-                  isDeleting={itemDeletingKey === item.key}
                 />
               </div>
             ))}

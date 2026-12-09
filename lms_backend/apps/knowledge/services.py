@@ -9,38 +9,18 @@ from apps.activity_logs.decorators import log_content_action
 from django.db import transaction
 from django.utils import timezone
 
-from apps.authorization.engine import get_engine
-from apps.tags.models import Tag
 from apps.tags.resource_sync import (
+    BulkImportTagResolver,
     apply_resource_tag_changes,
+    bulk_update_resource_tags,
+    make_enforce_once,
     pop_resource_tag_payload,
 )
 from apps.tags.services import TagService
-from apps.tags.validators import get_scoped_tag_ids_or_error, get_space_tag_or_error
 from core.base_service import BaseService
 
 from .models import Knowledge, KnowledgeRevision
 from .selectors import get_knowledge_by_id
-
-
-SPACE_IMPORT_COLORS = (
-    '#FFE45C',
-    '#7A38D6',
-    '#F0444F',
-    '#63EEB1',
-    '#BDC0CF',
-    '#FF86A3',
-    '#0A0A0A',
-    '#28A3D1',
-    '#23BE73',
-    '#F6D4C8',
-    '#2A6CE5',
-    '#C8FF00',
-    '#FF9966',
-    '#B8A9DB',
-    '#9DD3DC',
-    '#C89AAA',
-)
 
 
 def _row_fail(row_number: int, reason: str) -> dict:
@@ -127,7 +107,7 @@ class KnowledgeService(BaseService):
         payload = dict(data)
         payload['created_by'] = self.user
         payload['updated_by'] = self.user
-        tag_payload = pop_resource_tag_payload(payload, scope='knowledge')
+        tag_payload = pop_resource_tag_payload(payload)
         knowledge = Knowledge.objects.create(**payload)
         apply_resource_tag_changes(
             knowledge,
@@ -150,7 +130,6 @@ class KnowledgeService(BaseService):
         current_tag_ids = list(knowledge.tags.values_list('id', flat=True))
         payload = pop_resource_tag_payload(
             data,
-            scope='knowledge',
             default_space_tag_id=knowledge.space_tag_id,
             default_tag_ids=current_tag_ids,
         )
@@ -215,8 +194,6 @@ class KnowledgeService(BaseService):
         def is_mapped(field: str) -> bool:
             return mapped_set is None or field in mapped_set
 
-        space_by_name = {t.name.strip(): t for t in Tag.objects.filter(tag_type='SPACE')}
-        tag_by_name = {t.name.strip(): t for t in Tag.objects.filter(tag_type='TAG')}
         by_external_key: dict[str, int] = {}
         by_natural_key: dict[tuple[Optional[int], str], list[int]] = defaultdict(list)
         by_natural_key_no_ext: dict[tuple[Optional[int], str], list[int]] = defaultdict(list)
@@ -230,16 +207,15 @@ class KnowledgeService(BaseService):
                 if not ext_key:
                     by_natural_key_no_ext[(space_id, ttl)].append(kid)
 
-        space_color_idx = len(space_by_name)
         tag_service = TagService(self.request)
-        checked_perms: set[str] = set()
         seen_ext_keys: dict[str, int] = {}
         seen_keys: dict[tuple[str, str], int] = {}
 
-        def enforce_once(perm: str, error_message: str) -> None:
-            if perm not in checked_perms:
-                get_engine(self.request).enforce(perm, error_message=error_message)
-                checked_perms.add(perm)
+        enforce_once = make_enforce_once(self.request)
+        tag_resolver = BulkImportTagResolver(
+            tag_service=tag_service,
+            enforce_once=enforce_once,
+        )
 
         for item in items:
             row_number = item['row_number']
@@ -274,20 +250,7 @@ class KnowledgeService(BaseService):
 
             # 2. 解析空间（仅当新建或本次映射了空间列时）
             if is_mapped('space') or target_id is None:
-                if not space_name:
-                    payload['space_tag_id'] = None
-                else:
-                    space_tag = space_by_name.get(space_name)
-                    if not space_tag:
-                        enforce_once('tags.add_tag', '无权创建标签')
-                        space_tag = tag_service.create({
-                            'name': space_name,
-                            'tag_type': 'SPACE',
-                            'color': SPACE_IMPORT_COLORS[space_color_idx % len(SPACE_IMPORT_COLORS)],
-                        })
-                        space_color_idx += 1
-                        space_by_name[space_name] = space_tag
-                    payload['space_tag_id'] = space_tag.id
+                payload['space_tag_id'] = tag_resolver.resolve_space_id(space_name)
 
             # 自然键匹配：未命中业务编号时，允许回填到库中尚未设置业务编号的同名同空间记录
             if target_id is None and title:
@@ -301,35 +264,7 @@ class KnowledgeService(BaseService):
 
             # 3. 解析标签（仅当新建或本次映射了标签列时）
             if is_mapped('tags') or target_id is None:
-                resolved_tag_specs: list[tuple[str, str]] = []
-                seen_tag_names: set[str] = set()
-                for spec in raw_tag_items:
-                    t_name = str(spec.get('name') or '').strip()
-                    t_cat = str(spec.get('category') or '').strip()
-                    if t_name and t_name not in seen_tag_names:
-                        seen_tag_names.add(t_name)
-                        resolved_tag_specs.append((t_name, t_cat))
-
-                tag_ids: list[int] = []
-                for name, category in resolved_tag_specs:
-                    tag = tag_by_name.get(name)
-                    if not tag or not tag.allow_knowledge:
-                        enforce_once('tags.add_tag', '无权创建标签')
-                        tag = tag_service.create({
-                            'name': name,
-                            'tag_type': 'TAG',
-                            'category': category,
-                            'current_module': 'knowledge',
-                            'allow_knowledge': True,
-                            'extend_scope': True,
-                        })
-                        tag_by_name[name] = tag
-                    elif category and not tag.category:
-                        enforce_once('tags.change_tag', '无权修改标签分类')
-                        tag.category = category
-                        tag.save(update_fields=['category'])
-                    tag_ids.append(tag.id)
-                payload['tag_ids'] = tag_ids
+                payload['tag_ids'] = tag_resolver.resolve_tag_ids(raw_tag_items)
 
             if target_id is not None:
                 enforce_once('knowledge.change_knowledge', '无权更新已有知识文档')
@@ -413,38 +348,16 @@ class KnowledgeService(BaseService):
     ) -> dict:
         """批量更新选中知识的空间与标签。"""
         unique_ids = list(dict.fromkeys(ids))
-        if update_space and space_tag_id is not None:
-            get_space_tag_or_error(space_tag_id)
-        validated_add_tag_ids = get_scoped_tag_ids_or_error(
-            add_tag_ids or [],
-            scope='knowledge',
-        )
-        valid_add_tags = (
-            list(Tag.objects.filter(id__in=validated_add_tag_ids))
-            if validated_add_tag_ids
-            else []
-        )
         knowledge_list = list(
             Knowledge.objects.filter(id__in=unique_ids).prefetch_related('tags')
         )
-        updated_count = 0
-        for knowledge in knowledge_list:
-            update_fields: list[str] = []
-            if update_space and knowledge.space_tag_id != space_tag_id:
-                knowledge.space_tag_id = space_tag_id
-                update_fields.append('space_tag')
-            tags_added = False
-            if valid_add_tags:
-                existing_ids = {t.id for t in knowledge.tags.all()}
-                new_tags = [tag for tag in valid_add_tags if tag.id not in existing_ids]
-                if new_tags:
-                    knowledge.tags.add(*new_tags)
-                    tags_added = True
-            if update_fields or tags_added:
-                knowledge.updated_by = self.user
-                update_fields.extend(['updated_by', 'updated_at'])
-                knowledge.save(update_fields=update_fields)
-                updated_count += 1
+        updated_count = bulk_update_resource_tags(
+            knowledge_list,
+            user=self.user,
+            update_space=update_space,
+            space_tag_id=space_tag_id,
+            add_tag_ids=add_tag_ids,
+        )
         return {'updated': updated_count}
 
     @transaction.atomic

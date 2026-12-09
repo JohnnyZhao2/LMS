@@ -26,7 +26,7 @@ from apps.tasks.models import KnowledgeLearningProgress, TaskAssignment, TaskKno
 from core.base_view import BaseAPIView
 from core.exceptions import BusinessError, ErrorCodes
 from core.pagination import StandardResultsSetPagination
-from core.query_params import parse_int_query_param
+from core.query_params import parse_int_list_query_param, parse_int_query_param
 from core.responses import (
     created_response,
     no_content_response,
@@ -51,21 +51,9 @@ def _build_knowledge_filters(request):
     if space_tag_id is not None:
         filters['space_tag_id'] = space_tag_id
 
-    tag_ids_raw = (request.query_params.get('tag_ids') or '').strip()
-    if tag_ids_raw:
-        parsed_ids = []
-        for part in tag_ids_raw.split(','):
-            part = part.strip()
-            if not part:
-                continue
-            if not part.isdigit() or int(part) < 1:
-                raise BusinessError(
-                    code=ErrorCodes.VALIDATION_ERROR,
-                    message='无效的 tag_ids 参数',
-                )
-            parsed_ids.append(int(part))
-        if parsed_ids:
-            filters['tag_ids'] = list(dict.fromkeys(parsed_ids))
+    tag_ids = parse_int_list_query_param(request=request, name='tag_ids', minimum=1, strict=True)
+    if tag_ids:
+        filters['tag_ids'] = tag_ids
 
     pinned = (request.query_params.get('pinned') or '').strip().lower()
     if pinned in ('true', '1'):

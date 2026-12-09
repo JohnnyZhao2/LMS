@@ -12,7 +12,6 @@ export interface TagChipItem {
 }
 
 interface TagAssignmentSectionProps {
-  applicableTo: 'knowledge' | 'question';
   title?: string;
   canEdit?: boolean;
   selectedTags: TagChipItem[];
@@ -29,7 +28,6 @@ interface TagAssignmentSectionProps {
 }
 
 export const TagAssignmentSection: React.FC<TagAssignmentSectionProps> = ({
-  applicableTo,
   title = '标签',
   canEdit = true,
   selectedTags,
@@ -69,7 +67,6 @@ export const TagAssignmentSection: React.FC<TagAssignmentSectionProps> = ({
       {canEdit && expanded && (
         <div className="mb-2">
           <TagInput
-            applicableTo={applicableTo}
             selectedTags={selectedTags}
             onAdd={onAdd}
             onRemove={onRemove}

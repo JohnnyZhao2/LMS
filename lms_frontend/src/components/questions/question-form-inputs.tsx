@@ -23,6 +23,8 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
 import type { QuestionType } from '@/types/common';
+import { QuestionChoiceRow } from './question-document-shared';
+import { QUESTION_TRUE_FALSE_ITEMS } from './question-document-utils';
 import { SortableOptionItem } from './sortable-option-item';
 
 /* ─────────────────────────────────────────────
@@ -154,21 +156,23 @@ export const OptionsInput: React.FC<OptionsInputProps> = ({
     <div className="space-y-2">
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
         <SortableContext items={optionIds} strategy={verticalListSortingStrategy}>
-          {value.map((opt, index) => (
-            <SortableOptionItem
-              key={optionIds[index]}
-              id={optionIds[index]}
-              questionType={questionType}
-              optionKey={opt.key}
-              optionValue={opt.value}
-              selected={isSelected(opt.key)}
-              disabled={disabled}
-              canRemove={value.length > 2}
-              onToggleAnswer={() => handleToggleAnswer(opt.key)}
-              onChange={(nextValue) => handleChange(index, nextValue)}
-              onRemove={() => handleRemove(index)}
-            />
-          ))}
+          <div className="space-y-1.5">
+            {value.map((opt, index) => (
+              <SortableOptionItem
+                key={optionIds[index]}
+                id={optionIds[index]}
+                questionType={questionType}
+                optionKey={opt.key}
+                optionValue={opt.value}
+                selected={isSelected(opt.key)}
+                disabled={disabled}
+                canRemove={value.length > 2}
+                onToggleAnswer={() => handleToggleAnswer(opt.key)}
+                onChange={(nextValue) => handleChange(index, nextValue)}
+                onRemove={() => handleRemove(index)}
+              />
+            ))}
+          </div>
         </SortableContext>
       </DndContext>
 
@@ -179,7 +183,7 @@ export const OptionsInput: React.FC<OptionsInputProps> = ({
           size="sm"
           onClick={handleAdd}
           className={cn(
-            'mt-1 flex h-5 w-[14px] items-center justify-center p-0 text-[12px] font-medium text-primary-600 hover:bg-transparent hover:text-primary-700',
+            'mt-1.5 flex h-5 w-[14px] items-center justify-center p-0 text-[12px] font-medium text-primary-600 hover:bg-transparent hover:text-primary-700',
           )}
         >
           <Plus className="w-3.5 h-3.5" />
@@ -208,28 +212,18 @@ export const AnswerInput: React.FC<AnswerInputProps> = ({
   if (questionType === 'TRUE_FALSE') {
     const current = value as string;
     return (
-      <div className="flex gap-2">
-        {[
-          { val: 'TRUE', label: '✓ 正确' },
-          { val: 'FALSE', label: '✗ 错误' },
-        ].map(({ val, label }) => (
-          <button
-            key={val}
-            type="button"
+      <div className="space-y-1.5">
+        {QUESTION_TRUE_FALSE_ITEMS.map((item) => (
+          <QuestionChoiceRow
+            key={item.key}
+            optionKey={item.key}
+            label={item.label}
+            selected={current === item.key}
+            indicatorShape="circle"
+            interactive
             disabled={disabled}
-            onClick={() => !disabled && onChange(val)}
-            className={cn(
-              'flex-1 h-9 rounded-lg border text-[13px] font-medium transition-all duration-150',
-              disabled ? 'cursor-default' : 'cursor-pointer',
-              current === val
-                ? val === 'TRUE'
-                  ? 'border-primary-200 bg-primary-50 text-primary-700'
-                  : 'border-destructive/30 bg-destructive/5 text-destructive/80'
-                : 'border-border bg-background text-text-muted hover:border-primary-200 hover:bg-primary-50/40',
-            )}
-          >
-            {label}
-          </button>
+            onClick={() => onChange(item.key)}
+          />
         ))}
       </div>
     );

@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import { DndContext, DragOverlay, closestCenter } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
 
+import { CompactNumberInput } from '@/components/ui/compact-number-input';
 import { ScrollContainer } from '@/components/ui/scroll-container';
 import { Tooltip } from '@/components/ui/tooltip';
 import { QuestionTypeBadge } from '@/components/questions/question-type-badge';
@@ -11,6 +12,7 @@ import { useSortableListDnd } from '@/hooks/use-sortable-list-dnd';
 import { formatScore } from '@/lib/score';
 import { cn } from '@/lib/utils';
 import type { EditableQuestionItem } from '@/lib/question-editor';
+import type { QuestionType } from '@/types/common';
 import { SortableOutlineItem } from './sortable-outline-item';
 
 interface QuizOutlinePanelProps {
@@ -22,6 +24,7 @@ interface QuizOutlinePanelProps {
   readOnly?: boolean;
   onSelectItem: (key: string) => void;
   onReorderItems?: (activeKey: string, overKey: string) => void;
+  onBatchScoreChange?: (questionType: QuestionType, score: string) => void;
 }
 
 export const QuizOutlinePanel: React.FC<QuizOutlinePanelProps> = ({
@@ -33,6 +36,7 @@ export const QuizOutlinePanel: React.FC<QuizOutlinePanelProps> = ({
   readOnly = false,
   onSelectItem,
   onReorderItems,
+  onBatchScoreChange,
 }) => {
   const groupedSections = useMemo(
     () => buildQuestionSections(items, (item) => item.questionType),
@@ -91,13 +95,13 @@ export const QuizOutlinePanel: React.FC<QuizOutlinePanelProps> = ({
   );
 
   return (
-    <div className="flex h-full w-full min-w-0 flex-col bg-background">
+    <div className="flex h-full min-h-0 w-full min-w-0 flex-col overflow-hidden bg-background">
       <div className="flex h-12 items-center justify-between gap-3 border-b border-border px-5">
         <div className="min-w-0">
           <div className="text-[13px] font-semibold tracking-[0.01em] text-foreground">{title}</div>
         </div>
       </div>
-      <ScrollContainer className="flex-1 overflow-y-auto">
+      <ScrollContainer className="min-h-0 flex-1 overflow-y-auto">
         {items.length === 0 ? (
           <div className="h-full" />
         ) : readOnly ? (
@@ -136,25 +140,52 @@ export const QuizOutlinePanel: React.FC<QuizOutlinePanelProps> = ({
               strategy={verticalListSortingStrategy}
             >
               <div className="space-y-5 px-4 py-4">
-                {groupedSections.map((section) => (
-                  <div key={section.type} className="space-y-2.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="min-w-0 flex-1">
-                        <QuestionTypeBadge type={section.type} size="sm" variant="plain" />
+                {groupedSections.map((section) => {
+                  const firstScore = section.entries[0]?.item.score ?? '';
+                  const allSameScore = section.entries.every(
+                    ({ item }) => String(item.score) === String(firstScore),
+                  );
+                  return (
+                    <div key={section.type} className="space-y-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="min-w-0 flex-1">
+                          <QuestionTypeBadge type={section.type} size="sm" variant="plain" />
+                        </div>
+                        {showScoreSummary && onBatchScoreChange && (
+                          <CompactNumberInput
+                            mode="integer"
+                            value={allSameScore ? firstScore : ''}
+                            placeholder="混合"
+                            unit="分"
+                            min={1}
+                            max={100}
+                            step={1}
+                            onChange={(raw) => {
+                              if (!raw) return;
+                              const num = Math.max(1, Math.min(100, Math.round(Number(raw))));
+                              if (Number.isFinite(num)) {
+                                onBatchScoreChange(section.type, String(num));
+                              }
+                            }}
+                            inputWidthClassName="w-8"
+                            inputClassName="text-[11px]"
+                            className="h-6 shrink-0 gap-1 px-2 py-0"
+                          />
+                        )}
                       </div>
+                      {section.entries.map(({ item, number }) => (
+                        <SortableOutlineItem
+                          key={item.key}
+                          item={item}
+                          index={number - 1}
+                          isActive={item.key === activeKey}
+                          onSelect={() => onSelectItem(item.key)}
+                          displayMode={itemDisplayMode}
+                        />
+                      ))}
                     </div>
-                    {section.entries.map(({ item, number }) => (
-                      <SortableOutlineItem
-                        key={item.key}
-                        item={item}
-                        index={number - 1}
-                        isActive={item.key === activeKey}
-                        onSelect={() => onSelectItem(item.key)}
-                        displayMode={itemDisplayMode}
-                      />
-                    ))}
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </SortableContext>
             <DragOverlay>

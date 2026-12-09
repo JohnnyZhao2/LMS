@@ -52,25 +52,11 @@ const TAG_TYPE_SEGMENT_OPTIONS: { label: string; value: TagType }[] = [
   { label: '普通标签', value: 'TAG' },
 ];
 
-type ApplicableScope = 'all' | 'knowledge' | 'question';
-
-const TAG_SCOPE_SEGMENT_OPTIONS: { label: string; value: ApplicableScope }[] = [
-  { label: '全部范围', value: 'all' },
-  { label: '知识', value: 'knowledge' },
-  { label: '题目', value: 'question' },
-];
-
 const getTagRingColor = (tag: Tag) => {
   if (tag.tag_type === 'SPACE') {
     return tag.color || 'var(--theme-primary)';
   }
-  if (tag.allow_knowledge && tag.allow_question) {
-    return '#111827';
-  }
-  if (tag.allow_knowledge) {
-    return '#16a34a';
-  }
-  return '#2563eb';
+  return '#64748b';
 };
 
 export const TagManagementPage: React.FC = () => {
@@ -80,7 +66,6 @@ export const TagManagementPage: React.FC = () => {
   const canDelete = hasCapability('tags.delete_tag');
 
   const [activeTab, setActiveTab] = React.useState<TagType>('SPACE');
-  const [applicableScope, setApplicableScope] = React.useState<ApplicableScope>('all');
   const [searchInput, setSearchInput] = React.useState('');
   const [search, setSearch] = React.useState('');
   const [dialogMode, setDialogMode] = React.useState<'create' | 'edit'>('create');
@@ -98,15 +83,11 @@ export const TagManagementPage: React.FC = () => {
 
   const handleActiveTabChange = (nextTab: TagType) => {
     setActiveTab(nextTab);
-    if (nextTab === 'SPACE') {
-      setApplicableScope('all');
-    }
   };
 
   const { data: tags = EMPTY_TAGS, isLoading } = useTags({
     tag_type: activeTab,
     search: search || undefined,
-    applicable_to: activeTab === 'TAG' && applicableScope !== 'all' ? applicableScope : undefined,
   });
   const createTag = useCreateTag();
   const updateTag = useUpdateTag();
@@ -125,13 +106,7 @@ export const TagManagementPage: React.FC = () => {
     [selectedTagIds, tags],
   );
 
-  const handleSubmit = async (payload: {
-    name: string;
-    tag_type: TagType;
-    color?: string;
-    allow_knowledge: boolean;
-    allow_question: boolean;
-  }) => {
+  const handleSubmit = async (payload: { name: string; tag_type: TagType; color?: string }) => {
     try {
       if (dialogMode === 'create') {
         await createTag.mutateAsync({
@@ -257,14 +232,6 @@ export const TagManagementPage: React.FC = () => {
             value={activeTab}
             onChange={(v) => handleActiveTabChange(v as TagType)}
           />
-          {activeTab === 'TAG' && (
-            <SegmentedControl
-              className="w-full max-w-sm shrink-0 sm:w-auto"
-              options={TAG_SCOPE_SEGMENT_OPTIONS}
-              value={applicableScope}
-              onChange={(v) => setApplicableScope(v as ApplicableScope)}
-            />
-          )}
         </div>
         <div className="flex min-w-0 flex-1 flex-col gap-3 sm:flex-row sm:items-center sm:justify-end">
           <SearchInput

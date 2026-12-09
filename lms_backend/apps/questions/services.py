@@ -1,18 +1,23 @@
 """题目应用服务。"""
 
 import json
+import random
 from typing import Optional
 
 from django.db import transaction
-from django.db.models import ProtectedError
+from django.db.models import Count, ProtectedError
 
 from apps.activity_logs.decorators import log_content_action
 from apps.activity_logs.text import preview_text
 from apps.authorization.engine import get_engine
 from apps.tags.resource_sync import (
+    BulkImportTagResolver,
     apply_resource_tag_changes,
+    bulk_update_resource_tags,
+    make_enforce_once,
     pop_resource_tag_payload,
 )
+from apps.tags.services import TagService
 from core.base_service import BaseService
 from core.exceptions import BusinessError, ErrorCodes
 
@@ -85,9 +90,13 @@ class QuestionService(BaseService):
     )
     def create(self, data: dict) -> Question:
         get_engine(self.request).enforce('questions.add_question', error_message='无权创建题目')
+        return self._create_record(data)
+
+    def _create_record(self, data: dict, *, validate: bool = True) -> Question:
         payload = dict(data)
-        self.validate_question_payload(payload)
-        tag_payload = pop_resource_tag_payload(payload, scope='question')
+        if validate:
+            self.validate_question_payload(payload)
+        tag_payload = pop_resource_tag_payload(payload)
         question_data, option_defs = self._build_storage_payload(
             self._build_merged_question_payload(payload)
         )
@@ -105,6 +114,160 @@ class QuestionService(BaseService):
             tag_ids_provided=True,
         )
         return question
+
+    def _execute_bulk_import(self, items: list[dict]) -> dict:
+        created = 0
+        failures: list[dict] = []
+        tag_service = TagService(self.request)
+        tag_resolver = BulkImportTagResolver(
+            tag_service=tag_service,
+            enforce_once=make_enforce_once(self.request),
+        )
+
+        for item in items:
+            row_number = item['row_number']
+            payload = {k: v for k, v in item.items() if k != 'row_number'}
+            content = str(payload.get('content') or '').strip()
+            if not content:
+                failures.append({'row_number': row_number, 'reason': '题干不能为空'})
+                continue
+            payload['content'] = content
+            space_name = payload.pop('space_name', '')
+            raw_tag_items = payload.pop('tag_items', [])
+
+            try:
+                self.validate_question_payload(payload)
+                payload['space_tag_id'] = tag_resolver.resolve_space_id(space_name)
+                payload['tag_ids'] = tag_resolver.resolve_tag_ids(raw_tag_items)
+                self._create_record(payload, validate=False)
+                created += 1
+            except BusinessError as error:
+                failures.append({'row_number': row_number, 'reason': error.message})
+
+        return {
+            'created': created,
+            'updated': 0,
+            'unchanged': 0,
+            'failures': failures,
+        }
+
+    @transaction.atomic
+    def preview_bulk_import(self, items: list[dict]) -> dict:
+        """在回滚事务内预演批量导入。"""
+        sid = transaction.savepoint()
+        try:
+            return self._execute_bulk_import(items=items)
+        finally:
+            transaction.savepoint_rollback(sid)
+
+    @transaction.atomic
+    @log_content_action('question', 'import', '', group='题目', label='批量导入题目')
+    def bulk_import(self, items: list[dict]) -> dict:
+        return self._execute_bulk_import(items=items)
+
+    @transaction.atomic
+    @log_content_action('question', 'bulk_update', '', group='题目', label='批量更新题目')
+    def bulk_update(
+        self,
+        *,
+        ids: list[int],
+        update_space: bool = False,
+        space_tag_id: Optional[int] = None,
+        add_tag_ids: Optional[list[int]] = None,
+    ) -> dict:
+        unique_ids = list(dict.fromkeys(ids))
+        questions = list(
+            self.get_queryset(ordering=None).filter(id__in=unique_ids).prefetch_related('tags')
+        )
+        updated_count = bulk_update_resource_tags(
+            questions,
+            user=self.user,
+            update_space=update_space,
+            space_tag_id=space_tag_id,
+            add_tag_ids=add_tag_ids,
+            before_update=lambda question: get_engine(self.request).enforce(
+                'questions.change_question',
+                resource=question,
+                error_message='无权编辑部分选中题目',
+            ),
+        )
+        return {'updated': updated_count}
+
+    @transaction.atomic
+    @log_content_action('question', 'bulk_delete', '', group='题目', label='批量删除题目')
+    def bulk_delete(self, *, ids: list[int]) -> dict:
+        unique_ids = list(dict.fromkeys(ids))
+        questions = list(self.get_queryset(ordering=None).filter(id__in=unique_ids))
+        deleted = 0
+        skipped: list[dict] = []
+        for question in questions:
+            get_engine(self.request).enforce(
+                'questions.delete_question',
+                resource=question,
+                error_message='无权删除部分选中题目',
+            )
+            try:
+                question.delete()
+                deleted += 1
+            except ProtectedError:
+                skipped.append({'id': question.id, 'reason': '已被试卷引用'})
+        return {'deleted': deleted, 'skipped': skipped}
+
+    def random_pick(
+        self,
+        *,
+        space_tag_id: Optional[int] = None,
+        tag_ids: Optional[list[int]] = None,
+        exclude_ids: Optional[list[int]] = None,
+        counts: Optional[dict[str, int]] = None,
+        dry_run: bool = False,
+    ) -> dict:
+        filters = {
+            key: value
+            for key, value in (
+                ('space_tag_id', space_tag_id),
+                ('tag_ids', tag_ids),
+                ('exclude_ids', exclude_ids),
+            )
+            if value is not None and value != []
+        }
+
+        base_qs = apply_question_filters(
+            get_engine(self.request).scope_filter('questions.view_question', base_queryset=Question.objects.all()),
+            filters,
+        )
+        matched_ids = base_qs.values('id')
+        available = {choice[0]: 0 for choice in Question.QUESTION_TYPE_CHOICES}
+
+        if dry_run:
+            available_rows = (
+                Question.objects.filter(id__in=matched_ids)
+                .values('question_type')
+                .annotate(total=Count('id'))
+            )
+            for row in available_rows:
+                available[row['question_type']] = row['total']
+            return {'available': available, 'questions': []}
+
+        by_type: dict[str, list[int]] = {choice[0]: [] for choice in Question.QUESTION_TYPE_CHOICES}
+        for qid, qtype in Question.objects.filter(id__in=matched_ids).values_list('id', 'question_type'):
+            if qtype in by_type:
+                by_type[qtype].append(qid)
+                available[qtype] += 1
+
+        picked_ids: list[int] = []
+        for qtype, _label in Question.QUESTION_TYPE_CHOICES:
+            want = int((counts or {}).get(qtype) or 0)
+            candidate_ids = by_type[qtype]
+            if want > 0 and candidate_ids:
+                picked_ids.extend(random.sample(candidate_ids, min(want, len(candidate_ids))))
+
+        if not picked_ids:
+            return {'available': available, 'questions': []}
+
+        by_id = {q.id: q for q in question_base_queryset().filter(id__in=picked_ids)}
+        picked_questions = [by_id[qid] for qid in picked_ids if qid in by_id]
+        return {'available': available, 'questions': picked_questions}
 
     @transaction.atomic
     @log_content_action(
@@ -124,7 +287,6 @@ class QuestionService(BaseService):
         current_tag_ids = self._list_question_tag_ids(question)
         tag_payload = pop_resource_tag_payload(
             payload,
-            scope='question',
             default_space_tag_id=question.space_tag_id,
             default_tag_ids=current_tag_ids,
         )
@@ -210,7 +372,7 @@ class QuestionService(BaseService):
         answer = data.get('answer')
 
         if question_type in ['SINGLE_CHOICE', 'MULTIPLE_CHOICE']:
-            if not options:
+            if not isinstance(options, list) or not options:
                 raise BusinessError(
                     code=ErrorCodes.VALIDATION_ERROR,
                     message='选择题必须设置选项',

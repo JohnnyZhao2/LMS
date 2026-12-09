@@ -7,7 +7,7 @@ from core.mixins import TimestampMixin
 class Tag(TimestampMixin, models.Model):
     TAG_TYPE_CHOICES = [
         ('SPACE', 'space'),
-        ('TAG', '知识标签'),
+        ('TAG', '标签'),
     ]
 
     name = models.CharField(max_length=100, verbose_name='标签名称')
@@ -25,8 +25,6 @@ class Tag(TimestampMixin, models.Model):
         verbose_name='标签分类',
     )
     sort_order = models.IntegerField(default=0, verbose_name='排序序号')
-    allow_knowledge = models.BooleanField(default=True, verbose_name='适用于知识')
-    allow_question = models.BooleanField(default=False, verbose_name='适用于题目')
 
     class Meta:
         db_table = 'lms_tag'
@@ -40,11 +38,6 @@ class Tag(TimestampMixin, models.Model):
         self.category = (self.category or '').strip()
         if self.tag_type == 'SPACE':
             self.category = ''
-            self.allow_knowledge = True
-            self.allow_question = True
-            return
-        if not self.allow_knowledge and not self.allow_question:
-            raise ValidationError('普通标签至少需要适用于知识或题目之一')
 
     def save(self, *args, **kwargs):
         self.full_clean()

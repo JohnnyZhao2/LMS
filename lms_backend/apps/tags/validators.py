@@ -1,15 +1,8 @@
-from typing import Literal, Optional
+from typing import Optional
 
 from core.exceptions import BusinessError, ErrorCodes
 
 from .models import Tag
-
-TagScope = Literal['knowledge', 'question']
-
-TAG_SCOPE_CONFIG: dict[TagScope, tuple[Literal['allow_knowledge', 'allow_question'], str, str]] = {
-    'knowledge': ('allow_knowledge', 'tag_ids', '包含无效的知识标签ID'),
-    'question': ('allow_question', 'tag_ids', '包含无效的题目标签ID'),
-}
 
 
 def get_space_tag_or_error(space_tag_id: int) -> Tag:
@@ -28,8 +21,7 @@ def get_space_tag_or_error(space_tag_id: int) -> Tag:
 def get_tag_ids_or_error(
     tag_ids: list[int],
     *,
-    applicable_field: Literal['allow_knowledge', 'allow_question'],
-    invalid_message: str,
+    invalid_message: str = 'tag_ids 包含无效的标签ID',
 ) -> list[int]:
     if not tag_ids:
         return []
@@ -38,7 +30,6 @@ def get_tag_ids_or_error(
         Tag.objects.filter(
             id__in=tag_ids,
             tag_type='TAG',
-            **{applicable_field: True},
         ).values_list('id', flat=True)
     )
     invalid_tag_ids = [tag_id for tag_id in tag_ids if tag_id not in valid_tag_ids]
@@ -57,15 +48,6 @@ def get_tag_ids_or_error(
         seen_ids.add(tag_id)
         deduped_tag_ids.append(tag_id)
     return deduped_tag_ids
-
-
-def get_scoped_tag_ids_or_error(tag_ids: list[int], *, scope: TagScope) -> list[int]:
-    applicable_field, field_name, invalid_message = TAG_SCOPE_CONFIG[scope]
-    return get_tag_ids_or_error(
-        tag_ids,
-        applicable_field=applicable_field,
-        invalid_message=f'{field_name} {invalid_message}',
-    )
 
 
 def assign_space_tag(resource, space_tag_id: Optional[int], *, clear_when_none: bool = False) -> None:

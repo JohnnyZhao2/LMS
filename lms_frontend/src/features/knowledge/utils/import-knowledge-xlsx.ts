@@ -2,8 +2,16 @@ import type {
   KnowledgeBulkImportItem,
   KnowledgeBulkImportTagItem,
 } from '@/features/knowledge/api/knowledge';
-import type { RelatedLink } from '@/types/knowledge';
 import { sanitizeStepsHtml } from '@/lib/knowledge-content';
+import {
+  guessColumnMapping,
+  splitTagCell,
+  type ColumnMappingItem as GenericColumnMappingItem,
+  type ParsedXlsxSheet,
+  type XlsxImportFailure,
+} from '@/lib/xlsx-import';
+import type { RelatedLink } from '@/types/knowledge';
+
 import { sanitizeRelatedLinks } from './related-links';
 
 export type ImportTargetField =
@@ -23,13 +31,10 @@ export type ImportTargetField =
   | 'owner'
   | 'ignore';
 
-export type ColumnMappingItem = { colIndex: number; header: string; target: ImportTargetField };
-export type ParsedXlsxSheet = {
-  fileName: string;
-  headers: string[];
-  dataRows: Array<{ rowNumber: number; cells: string[] }>;
-};
-export type KnowledgeImportFailure = { rowNumber: number; reason: string };
+export type KnowledgeFixedField = Exclude<ImportTargetField, 'ignore'>;
+export type ColumnMappingItem = GenericColumnMappingItem<KnowledgeFixedField>;
+export type { ParsedXlsxSheet };
+export type KnowledgeImportFailure = XlsxImportFailure;
 
 const TAG_CATEGORY_MAP: Partial<Record<ImportTargetField, string>> = {
   tag_system: '所属系统',
@@ -38,7 +43,7 @@ const TAG_CATEGORY_MAP: Partial<Record<ImportTargetField, string>> = {
   tag_target: '应急对象',
 };
 
-const HEADER_ALIAS_MAP: Record<string, ImportTargetField> = {
+const HEADER_ALIAS_MAP: Record<string, KnowledgeFixedField> = {
   业务编号: 'external_key',
   知识编号: 'external_key',
   场景编号: 'external_key',
@@ -85,12 +90,6 @@ const HEADER_ALIAS_MAP: Record<string, ImportTargetField> = {
   责任人: 'owner',
 };
 
-const splitCsv = (raw: string) =>
-  raw
-    .split(/[,，、;；]/)
-    .map((p) => p.trim())
-    .filter(Boolean);
-
 export function normalizeImportContent(raw: string): string {
   return sanitizeStepsHtml(raw.replace(/\r\n|\r|\n/g, '<br>'));
 }
@@ -110,49 +109,9 @@ export function parseRelatedLinksCell(raw: string): RelatedLink[] {
   );
 }
 
-/** 解析 xlsx 第一张表为原始表头 + 数据行（按需动态加载 xlsx，避免拖慢知识页首屏） */
-export async function readKnowledgeXlsxSheet(file: File): Promise<ParsedXlsxSheet> {
-  const XLSX = await import('xlsx');
-  const workbook = XLSX.read(await file.arrayBuffer(), { type: 'array' });
-  const sheetName = workbook.SheetNames[0];
-  if (!sheetName) throw new Error('表格为空');
-
-  const matrix = XLSX.utils.sheet_to_json<(string | number | null | undefined)[]>(
-    workbook.Sheets[sheetName],
-    { header: 1, defval: '', raw: false },
-  );
-  if (matrix.length < 2) throw new Error('表格至少需要表头和一行数据');
-
-  const headers: string[] = [];
-  const validColIndices: number[] = [];
-  (matrix[0] ?? []).forEach((cell, idx) => {
-    const text = String(cell ?? '').trim();
-    if (text) {
-      headers.push(text);
-      validColIndices.push(idx);
-    }
-  });
-  if (headers.length === 0) throw new Error('第一行表头为空');
-
-  const dataRows: Array<{ rowNumber: number; cells: string[] }> = [];
-  for (let i = 1; i < matrix.length; i += 1) {
-    const rawRow = matrix[i] ?? [];
-    const cells = validColIndices.map((idx) => String(rawRow[idx] ?? '').trim());
-    if (cells.some(Boolean)) dataRows.push({ rowNumber: i + 1, cells });
-  }
-  if (dataRows.length === 0) throw new Error('没有可导入的数据行');
-
-  return { fileName: file.name, headers, dataRows };
-}
-
 /** 按表头别名自动预匹配 1 对 1 固定字段（未识别列默认不导入） */
 export function guessDefaultColumnMapping(sheet: ParsedXlsxSheet): ColumnMappingItem[] {
-  const used = new Set<ImportTargetField>();
-  return sheet.headers.map((header, colIndex) => {
-    const candidate = HEADER_ALIAS_MAP[header.trim().toLowerCase()];
-    const target = candidate && !used.has(candidate) ? (used.add(candidate), candidate) : 'ignore';
-    return { colIndex, header, target };
-  });
+  return guessColumnMapping(sheet, HEADER_ALIAS_MAP);
 }
 
 /** 按 1 对 1 固定字段映射组装批量导入请求体 */
@@ -169,21 +128,13 @@ export function resolveMappedImportRows(
 
   const backendFields = new Set<string>();
   for (const m of mappings) {
-    if (m.target === 'ignore') continue;
-    backendFields.add(m.target in TAG_CATEGORY_MAP ? 'tags' : m.target);
+    if (m.target !== 'ignore') {
+      backendFields.add(m.target in TAG_CATEGORY_MAP ? 'tags' : m.target);
+    }
   }
 
   for (const row of sheet.dataRows) {
-    let externalKey = '',
-      title = '',
-      summary = '',
-      spaceName = '',
-      contentRaw = '',
-      url = '',
-      relatedLinksRaw = '';
-    let riskLevel = '',
-      requiredAuth = '',
-      owner = '';
+    const values: Partial<Record<KnowledgeFixedField, string>> = {};
     const tagItems: KnowledgeBulkImportTagItem[] = [];
     const seenTagNames = new Set<string>();
 
@@ -194,50 +145,21 @@ export function resolveMappedImportRows(
 
       const tagCategory = TAG_CATEGORY_MAP[m.target];
       if (tagCategory) {
-        for (const part of splitCsv(val)) {
+        for (const part of splitTagCell(val)) {
           if (!seenTagNames.has(part)) {
             seenTagNames.add(part);
             tagItems.push({ name: part, category: tagCategory });
           }
         }
-        continue;
-      }
-
-      switch (m.target) {
-        case 'external_key':
-          externalKey = val;
-          break;
-        case 'title':
-          title = val;
-          break;
-        case 'space':
-          spaceName = val;
-          break;
-        case 'url':
-          url = val;
-          break;
-        case 'summary':
-          summary = val;
-          break;
-        case 'content':
-          contentRaw = val;
-          break;
-        case 'related_links':
-          relatedLinksRaw = val;
-          break;
-        case 'risk_level':
-          riskLevel = val;
-          break;
-        case 'required_auth':
-          requiredAuth = val;
-          break;
-        case 'owner':
-          owner = val;
-          break;
+      } else {
+        values[m.target] = val;
       }
     }
 
-    const content = normalizeImportContent(contentRaw);
+    const title = values.title ?? '';
+    const summary = values.summary ?? '';
+    const url = values.url ?? '';
+    const content = normalizeImportContent(values.content ?? '');
     if (!title && !summary && !url && !content) {
       failures.push({
         rowNumber: row.rowNumber,
@@ -248,17 +170,17 @@ export function resolveMappedImportRows(
 
     ready.push({
       row_number: row.rowNumber,
-      ...(externalKey && { external_key: externalKey }),
+      ...(values.external_key && { external_key: values.external_key }),
       title,
       summary,
       content,
-      risk_level: riskLevel,
-      required_auth: requiredAuth,
-      owner,
+      risk_level: values.risk_level ?? '',
+      required_auth: values.required_auth ?? '',
+      owner: values.owner ?? '',
       external_doc_url: url,
-      space_name: spaceName,
+      space_name: values.space ?? '',
       tag_items: tagItems,
-      related_links: parseRelatedLinksCell(relatedLinksRaw),
+      related_links: parseRelatedLinksCell(values.related_links ?? ''),
     });
   }
 

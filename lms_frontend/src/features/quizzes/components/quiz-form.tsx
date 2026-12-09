@@ -1,39 +1,38 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { arrayMove } from '@dnd-kit/sortable';
-import { Eye, Loader2, Save } from 'lucide-react';
+import { Eye, Library, Loader2, Save, Shuffle } from 'lucide-react';
 import { toast } from 'sonner';
 
+import { useTags } from '@/api/tags';
+import { QuestionDocumentList } from '@/components/questions/question-document-list';
+import { QuizOutlinePanel } from '@/components/quizzes/quiz-outline-panel';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
-import { THREE_PANEL_EDITOR_WORKBENCH_CLASSNAME } from '@/components/ui/editor-layout';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { FILLED_PLAIN_FIELD_CLASSNAME } from '@/components/ui/interactive-styles';
 import { Input } from '@/components/ui/input';
 import { EditorPageShell, PageWorkbench } from '@/components/ui/page-shell';
 import { ROUTES } from '@/config/routes';
-import { useTags } from '@/api/tags';
-import { useQuestions } from '@/api/questions/get-questions';
-import { QuestionBankPanel } from '@/features/quizzes/components/question-bank-panel';
-import { QuestionDetailDialog } from '@/components/questions/question-detail-dialog';
-import { QuestionDocumentList } from '@/components/questions/question-document-list';
+import { useCreateQuiz, useUpdateQuiz } from '@/features/quizzes/api/create-quiz';
+import { useQuizDetail } from '@/features/quizzes/api/get-quizzes';
+import {
+  QuestionPickerModal,
+  type QuestionPickerTab,
+} from '@/features/quizzes/components/question-picker-modal';
+import { QuizPreviewWorkbench } from '@/features/quizzes/components/quiz-preview-workbench';
+import type { QuizCreateRequest, QuizDraftState } from '@/features/quizzes/types';
+import { apiClient } from '@/lib/api-client';
+import { useAuth } from '@/lib/auth';
+import { showApiError } from '@/lib/error-handler';
 import {
   createBlankEditableQuestion,
   questionToEditableItem,
   type EditableQuestionItem,
 } from '@/lib/question-editor';
-import { useAuth } from '@/lib/auth';
-
-import { apiClient } from '@/lib/api-client';
 import { cn } from '@/lib/utils';
 import type { QuestionType } from '@/types/common';
 import type { Question } from '@/types/question';
-import type { QuizCreateRequest } from '@/features/quizzes/types';
-import { showApiError } from '@/lib/error-handler';
-
-import { useCreateQuiz, useUpdateQuiz } from '@/features/quizzes/api/create-quiz';
-import { useQuizDetail } from '@/features/quizzes/api/get-quizzes';
-import type { QuizDraftState } from '@/features/quizzes/types';
 
 import {
   buildQuizEditableItem,
@@ -41,13 +40,9 @@ import {
   buildQuizSubmitPayload,
   validateQuizDraft,
 } from './quiz-form.helpers';
-import { QuizOutlinePanel } from '@/components/quizzes/quiz-outline-panel';
-import { QuizPreviewWorkbench } from '@/features/quizzes/components/quiz-preview-workbench';
 
-const QUESTION_BANK_PAGE_SIZE = 20;
-
-const COLLAPSED_QUESTION_BANK_WORKBENCH_CLASSNAME =
-  'grid h-full min-h-0 min-w-0 items-stretch gap-3 [grid-template-columns:minmax(12rem,14rem)_minmax(0,1fr)_2rem] xl:[grid-template-columns:minmax(15rem,16rem)_minmax(0,1fr)_2rem] 2xl:[grid-template-columns:minmax(18rem,18.5rem)_minmax(0,1fr)_2rem]';
+const TWO_PANEL_QUIZ_WORKBENCH_CLASSNAME =
+  'grid h-full min-h-0 min-w-0 items-stretch gap-3 [grid-template-columns:minmax(15rem,17.5rem)_minmax(0,1fr)] 2xl:[grid-template-columns:minmax(17rem,19.5rem)_minmax(0,1fr)]';
 
 export const QuizForm: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -66,34 +61,17 @@ export const QuizForm: React.FC = () => {
   const [title, setTitle] = useState('');
   const [items, setItems] = useState<EditableQuestionItem[]>([]);
   const [activeKey, setActiveKey] = useState<string | null>(null);
-  const [resourceSearch, setResourceSearch] = useState('');
-  const [filterSpaceTagId, setFilterSpaceTagId] = useState<string>('all');
-  const [filterQuestionType, setFilterQuestionType] = useState<string>('all');
-  const [questionBankPage, setQuestionBankPage] = useState(1);
-  const [previewQuestion, setPreviewQuestion] = useState<Question | null>(null);
+  const [pickerState, setPickerState] = useState<{ open: boolean; tab: QuestionPickerTab }>({
+    open: false,
+    tab: 'manual',
+  });
   const [successModalOpen, setSuccessModalOpen] = useState(false);
   const [pendingQuizData, setPendingQuizData] = useState<QuizCreateRequest | null>(null);
   const [showAddMenu, setShowAddMenu] = useState(false);
-  const [questionBankCollapsed, setQuestionBankCollapsed] = useState(() =>
-    typeof window !== 'undefined' ? window.innerWidth < 1500 : false,
-  );
   const initializedRef = useRef(false);
-
-  const appendItemPreservingFocus = useCallback((item: EditableQuestionItem) => {
-    setItems((prev) => [...prev, item]);
-    setActiveKey(item.key);
-  }, []);
 
   const { data: quizData } = useQuizDetail(Number(id));
   const { data: spaceTags } = useTags({ tag_type: 'SPACE', enabled: !isPreviewRoute });
-  const { data: questionsData, isLoading: questionsLoading } = useQuestions({
-    page: questionBankPage,
-    pageSize: QUESTION_BANK_PAGE_SIZE,
-    search: resourceSearch || undefined,
-    spaceTagId: filterSpaceTagId === 'all' ? undefined : Number(filterSpaceTagId),
-    questionType: filterQuestionType === 'all' ? undefined : (filterQuestionType as QuestionType),
-    enabled: !isPreviewRoute,
-  });
 
   const createQuiz = useCreateQuiz();
   const updateQuiz = useUpdateQuiz();
@@ -164,42 +142,36 @@ export const QuizForm: React.FC = () => {
     [items],
   );
 
-  const workbenchClassName = questionBankCollapsed
-    ? COLLAPSED_QUESTION_BANK_WORKBENCH_CLASSNAME
-    : THREE_PANEL_EDITOR_WORKBENCH_CLASSNAME;
-
-  const handleAddQuestion = useCallback(
-    async (question: Question) => {
-      if (selectedSourceQuestionIds.has(question.id)) {
-        toast.warning('该题目已在试卷中');
+  const handleAddQuestions = useCallback(
+    (questions: Question[]) => {
+      const toAdd = questions.filter((q) => !selectedSourceQuestionIds.has(q.id));
+      if (toAdd.length === 0) {
+        toast.info('所选题目均已在试卷中');
         return;
       }
-
-      try {
-        const full = await apiClient.get<Question>(`/questions/${question.id}/`);
-        appendItemPreservingFocus(questionToEditableItem(full));
-        toast.success('已添加到试卷');
-      } catch (error) {
-        showApiError(error);
-      }
+      const nextItems = toAdd.map((q) => questionToEditableItem(q));
+      setItems((prev) => [...prev, ...nextItems]);
+      setActiveKey(nextItems[nextItems.length - 1]?.key ?? null);
+      toast.success(`已加入 ${nextItems.length} 道题目`);
     },
-    [appendItemPreservingFocus, selectedSourceQuestionIds],
+    [selectedSourceQuestionIds],
   );
 
-  const handleAddBlank = useCallback(
-    (questionType: QuestionType = 'SINGLE_CHOICE') => {
-      appendItemPreservingFocus(
-        createBlankEditableQuestion(
-          questionType,
-          filterSpaceTagId !== 'all' ? Number(filterSpaceTagId) : null,
-        ),
-      );
-    },
-    [appendItemPreservingFocus, filterSpaceTagId],
-  );
+  const handleAddBlank = useCallback((questionType: QuestionType = 'SINGLE_CHOICE') => {
+    const blank = createBlankEditableQuestion(questionType);
+    setItems((prev) => [...prev, blank]);
+    setActiveKey(blank.key);
+    setShowAddMenu(false);
+  }, []);
 
   const handleUpdateItem = useCallback((key: string, patch: Partial<EditableQuestionItem>) => {
     setItems((prev) => prev.map((item) => (item.key === key ? { ...item, ...patch } : item)));
+  }, []);
+
+  const handleBatchScoreChange = useCallback((questionType: QuestionType, score: string) => {
+    setItems((prev) =>
+      prev.map((item) => (item.questionType === questionType ? { ...item, score } : item)),
+    );
   }, []);
 
   const handleRemoveItem = useCallback((key: string) => {
@@ -214,15 +186,6 @@ export const QuizForm: React.FC = () => {
       if (oldIndex < 0 || newIndex < 0 || oldIndex === newIndex) return prev;
       return arrayMove(prev, oldIndex, newIndex);
     });
-  }, []);
-
-  const handlePreviewQuestion = useCallback(async (question: Question) => {
-    try {
-      const full = await apiClient.get<Question>(`/questions/${question.id}/`);
-      setPreviewQuestion(full);
-    } catch (error) {
-      showApiError(error);
-    }
   }, []);
 
   const saveQuiz = async (data: QuizCreateRequest) => {
@@ -290,7 +253,7 @@ export const QuizForm: React.FC = () => {
   return (
     <EditorPageShell>
       <PageWorkbench className="min-w-0">
-        <div className={workbenchClassName}>
+        <div className={TWO_PANEL_QUIZ_WORKBENCH_CLASSNAME}>
           <div className="min-h-0 overflow-hidden rounded-xl border border-border bg-background">
             <QuizOutlinePanel
               items={items}
@@ -298,24 +261,43 @@ export const QuizForm: React.FC = () => {
               itemDisplayMode="plain"
               onSelectItem={setActiveKey}
               onReorderItems={handleReorderItems}
+              onBatchScoreChange={handleBatchScoreChange}
             />
           </div>
 
-          <div className="min-h-0 flex flex-col overflow-hidden rounded-xl border border-border bg-background">
-            <div className="relative flex h-12 shrink-0 items-center justify-end border-b border-border px-5">
-              <div className="absolute left-1/2 top-1/2 w-[clamp(13rem,44%,22rem)] -translate-x-1/2 -translate-y-1/2">
+          <div className="flex min-h-0 flex-col overflow-hidden rounded-xl border border-border bg-background">
+            <div className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-border px-5">
+              <div className="min-w-0 flex-1 max-w-[360px]">
                 <Input
                   value={title}
                   onChange={(event) => setTitle(event.target.value)}
                   placeholder="输入试卷标题..."
                   className={cn(
-                    'h-10 rounded-lg px-5 text-center text-[14px] font-semibold placeholder:text-text-muted/50',
+                    'h-9 rounded-lg px-3.5 text-[14px] font-semibold placeholder:text-text-muted/50',
                     FILLED_PLAIN_FIELD_CLASSNAME,
                   )}
                 />
               </div>
 
-              <div className="relative z-10 flex shrink-0 items-center gap-2">
+              <div className="flex shrink-0 items-center gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setPickerState({ open: true, tab: 'manual' })}
+                  className="h-9 rounded-lg px-3 text-[12px] font-medium"
+                >
+                  <Library className="mr-1.5 h-3.5 w-3.5" />
+                  从题库选题
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setPickerState({ open: true, tab: 'random' })}
+                  className="h-9 rounded-lg px-3 text-[12px] font-medium"
+                >
+                  <Shuffle className="mr-1.5 h-3.5 w-3.5" />
+                  按规则抽题
+                </Button>
                 {isEdit ? (
                   <Button
                     type="button"
@@ -340,7 +322,7 @@ export const QuizForm: React.FC = () => {
                 <Button
                   onClick={handleSubmitQuiz}
                   disabled={isSubmitting}
-                  className="h-9 rounded-lg bg-foreground px-3 text-[12px] font-semibold text-background hover:bg-foreground/90"
+                  className="h-9 rounded-lg bg-foreground px-3.5 text-[12px] font-semibold text-background hover:bg-foreground/90"
                 >
                   {isSubmitting ? (
                     <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
@@ -368,45 +350,17 @@ export const QuizForm: React.FC = () => {
               />
             </div>
           </div>
-
-          <div
-            className={cn(
-              'min-h-0 overflow-hidden rounded-xl border border-border bg-background',
-              questionBankCollapsed &&
-                'min-h-fit self-start justify-self-end overflow-visible rounded-none border-0 bg-transparent',
-            )}
-          >
-            <QuestionBankPanel
-              collapsed={questionBankCollapsed}
-              onToggleCollapse={() => setQuestionBankCollapsed((prev) => !prev)}
-              resourceSearch={resourceSearch}
-              onResourceSearchChange={(value) => {
-                setResourceSearch(value);
-                setQuestionBankPage(1);
-              }}
-              filterSpaceTagId={filterSpaceTagId}
-              onFilterSpaceTagIdChange={(value) => {
-                setFilterSpaceTagId(value);
-                setQuestionBankPage(1);
-              }}
-              filterQuestionType={filterQuestionType}
-              onFilterQuestionTypeChange={(value) => {
-                setFilterQuestionType(value);
-                setQuestionBankPage(1);
-              }}
-              spaceTags={spaceTags}
-              questionsData={questionsData}
-              selectedQuestionIds={selectedSourceQuestionIds}
-              questionsLoading={questionsLoading}
-              page={questionBankPage}
-              pageSize={QUESTION_BANK_PAGE_SIZE}
-              onPageChange={setQuestionBankPage}
-              onPreview={handlePreviewQuestion}
-              onAddQuestion={handleAddQuestion}
-            />
-          </div>
         </div>
       </PageWorkbench>
+
+      <QuestionPickerModal
+        open={pickerState.open}
+        initialTab={pickerState.tab}
+        onOpenChange={(open) => setPickerState((prev) => ({ ...prev, open }))}
+        spaceTags={spaceTags}
+        selectedQuestionIds={selectedSourceQuestionIds}
+        onAddQuestions={handleAddQuestions}
+      />
 
       <Dialog
         open={successModalOpen}
@@ -433,23 +387,6 @@ export const QuizForm: React.FC = () => {
         </DialogContent>
       </Dialog>
 
-      <QuestionDetailDialog
-        question={previewQuestion}
-        open={!!previewQuestion}
-        onOpenChange={(open) => {
-          if (!open) {
-            setPreviewQuestion(null);
-          }
-        }}
-        onEdit={(question) => {
-          setPreviewQuestion(null);
-          navigate(`/questions/${question.id}/edit`);
-        }}
-        onDelete={() => {
-          setPreviewQuestion(null);
-          toast.info('请在题库管理页删除题目');
-        }}
-      />
       <ConfirmDialog
         open={pendingQuizData !== null}
         onOpenChange={(open) => {

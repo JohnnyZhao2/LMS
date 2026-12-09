@@ -14,6 +14,7 @@ import {
   invalidateAfterKnowledgeViewMutation,
 } from '@/lib/cache-invalidation';
 import { queryKeys } from '@/lib/query-keys';
+import type { XlsxBulkImportResult } from '@/lib/xlsx-import';
 import type { PaginatedResponse } from '@/types/common';
 import type {
   KnowledgeDetail,
@@ -126,12 +127,7 @@ export type KnowledgeBulkImportRequest = {
   mapped_fields?: string[];
   dry_run?: boolean;
 };
-export type KnowledgeBulkImportResult = {
-  created: number;
-  updated: number;
-  unchanged: number;
-  failures: BulkRowFailure[];
-};
+export type KnowledgeBulkImportResult = XlsxBulkImportResult;
 
 export type KnowledgeBulkUpdateRequest = {
   ids: number[];

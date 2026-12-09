@@ -50,8 +50,6 @@ export interface Tag {
   tag_type_display: string;
   category?: string;
   sort_order: number;
-  allow_knowledge: boolean;
-  allow_question: boolean;
   knowledge_count?: number | null;
 }
 

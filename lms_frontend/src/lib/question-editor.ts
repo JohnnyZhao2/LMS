@@ -111,19 +111,6 @@ export const questionToEditableItem = (
   };
 };
 
-export const syncEditableQuestionItem = (
-  source: Pick<EditableQuestionItem, 'key' | 'score'>,
-  question: Question,
-  scoreOverride?: string | number | null,
-): EditableQuestionItem => {
-  const next = questionToEditableItem(question, source.key);
-  const resolvedScore = normalizeQuestionScore(scoreOverride ?? source.score ?? next.score);
-
-  next.score = resolvedScore;
-
-  return next;
-};
-
 export const createBlankEditableQuestion = (
   questionType: QuestionType = 'SINGLE_CHOICE',
   spaceTagId: number | null = null,

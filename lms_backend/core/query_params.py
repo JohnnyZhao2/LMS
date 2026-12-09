@@ -74,3 +74,31 @@ def parse_bool_query_param(
         code=ErrorCodes.VALIDATION_ERROR,
         message=f'参数 {name} 必须是布尔值',
     )
+
+
+def parse_int_list_query_param(
+    request,
+    name: str,
+    *,
+    minimum: int = 1,
+    strict: bool = True,
+) -> list[int]:
+    """Parse comma-separated integer query parameter, deduplicating while preserving order."""
+    raw_value = (request.query_params.get(name) or '').strip()
+    if not raw_value:
+        return []
+
+    parsed: list[int] = []
+    for part in raw_value.split(','):
+        token = part.strip()
+        if not token:
+            continue
+        if not token.isdigit() or int(token) < minimum:
+            if strict:
+                raise BusinessError(
+                    code=ErrorCodes.VALIDATION_ERROR,
+                    message=f'无效的 {name} 参数',
+                )
+            continue
+        parsed.append(int(token))
+    return list(dict.fromkeys(parsed))

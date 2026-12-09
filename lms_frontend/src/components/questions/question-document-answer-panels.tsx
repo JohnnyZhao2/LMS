@@ -2,16 +2,19 @@ import React from 'react';
 
 import { Textarea } from '@/components/ui/textarea';
 import { ensureChoiceOptions } from '@/config/questions';
-import { cn } from '@/lib/utils';
 import type { QuestionType } from '@/types/common';
 
 import { QuestionChoiceRow } from './question-document-shared';
-import type { QuestionChoiceOption } from './question-document-types';
 import {
   QUESTION_TRUE_FALSE_ITEMS,
   normalizeQuestionValueToArray,
 } from './question-document-utils';
 import { AnswerInput, OptionsInput } from './question-form-inputs';
+
+export interface QuestionChoiceOption {
+  key: string;
+  value: string;
+}
 
 interface QuestionDocumentAnswerEditorProps {
   questionType: QuestionType;
@@ -84,6 +87,7 @@ interface QuestionDocumentResponsePanelProps {
   response?: string | string[];
   disabled?: boolean;
   interactive?: boolean;
+  compact?: boolean;
   onResponseChange?: (value: string | string[]) => void;
 }
 
@@ -94,6 +98,7 @@ export const QuestionDocumentResponsePanel: React.FC<QuestionDocumentResponsePan
   response,
   disabled = false,
   interactive = false,
+  compact = false,
   onResponseChange,
 }) => {
   const activeValues = interactive
@@ -124,6 +129,14 @@ export const QuestionDocumentResponsePanel: React.FC<QuestionDocumentResponsePan
       ? responseText
       : (interactive ? responseText : String(answer || '')).replace(/\r\n/g, '\n').trim();
 
+    if (compact && !interactive) {
+      return (
+        <div className="line-clamp-3 rounded-lg bg-muted/35 px-3 py-2 text-[14px] leading-relaxed text-foreground/80">
+          {value || '暂无参考答案'}
+        </div>
+      );
+    }
+
     return (
       <ShortAnswerTextarea
         value={value}
@@ -138,47 +151,29 @@ export const QuestionDocumentResponsePanel: React.FC<QuestionDocumentResponsePan
 
   if (questionType === 'TRUE_FALSE') {
     return (
-      <div className="space-y-3">
-        {QUESTION_TRUE_FALSE_ITEMS.map((item) => {
-          const selected = activeValues.includes(item.key);
-          const Comp = interactive ? 'button' : 'div';
-          const actionProps = interactive
-            ? {
-                type: 'button' as const,
-                disabled,
-                onClick: () => {
-                  if (!disabled) {
-                    onResponseChange?.(item.key);
-                  }
-                },
+      <div className="space-y-1.5">
+        {QUESTION_TRUE_FALSE_ITEMS.map((item) => (
+          <QuestionChoiceRow
+            key={item.key}
+            optionKey={item.key}
+            label={item.label}
+            selected={activeValues.includes(item.key)}
+            indicatorShape="circle"
+            interactive={interactive}
+            disabled={disabled}
+            onClick={() => {
+              if (!disabled) {
+                onResponseChange?.(item.key);
               }
-            : {};
-
-          return (
-            <Comp
-              key={item.key}
-              {...actionProps}
-              className={cn(
-                'flex min-h-[42px] w-full items-center rounded-xl border px-4 py-2.5 text-[14px] font-medium transition-colors',
-                selected
-                  ? 'border-primary-300 bg-primary-50 text-primary-700'
-                  : 'border-border bg-background text-foreground',
-                interactive &&
-                  !disabled &&
-                  'cursor-pointer hover:border-primary-200 hover:bg-primary-50/35',
-                disabled && 'cursor-default opacity-75',
-              )}
-            >
-              {item.label}
-            </Comp>
-          );
-        })}
+            }}
+          />
+        ))}
       </div>
     );
   }
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-1.5">
       {options.map((option) => (
         <QuestionChoiceRow
           key={option.key}

@@ -11,7 +11,7 @@ interface GetTagsParams {
   tag_type?: TagType;
   search?: string;
   limit?: number;
-  applicable_to?: 'knowledge' | 'question';
+  used_by?: 'knowledge' | 'question';
   space_tag_id?: number;
   tag_ids?: number[];
   knowledge_search?: string;
@@ -24,10 +24,6 @@ interface TagMutationPayload {
   tag_type: TagType;
   color?: string;
   sort_order?: number;
-  allow_knowledge?: boolean;
-  allow_question?: boolean;
-  current_module?: 'knowledge' | 'question';
-  extend_scope?: boolean;
 }
 
 interface MergeTagPayload {
@@ -39,13 +35,23 @@ interface ReorderSpaceTagsPayload {
   ordered_tag_ids: number[];
 }
 
+const TAG_VIEW_IMPLYING_CAPS = [
+  'tags.view_tag',
+  'knowledge.add_knowledge',
+  'knowledge.change_knowledge',
+  'questions.view_question',
+  'quizzes.view_quiz',
+  'quizzes.add_quiz',
+  'quizzes.change_quiz',
+] as const;
+
 export const useTags = (params: GetTagsParams = {}) => {
   const { hasCapability, isAuthenticated, isLoading: isAuthLoading } = useAuth();
   const {
     tag_type,
     search,
     limit,
-    applicable_to,
+    used_by,
     space_tag_id,
     tag_ids,
     knowledge_search,
@@ -55,8 +61,8 @@ export const useTags = (params: GetTagsParams = {}) => {
   const normalizedTagIds =
     tag_ids && tag_ids.length > 0 ? [...tag_ids].sort((a, b) => a - b) : undefined;
   const canQueryTags =
-    hasCapability('tags.view_tag') ||
-    (isAuthenticated && (tag_type === 'SPACE' || applicable_to === 'knowledge'));
+    TAG_VIEW_IMPLYING_CAPS.some((cap) => hasCapability(cap)) ||
+    (isAuthenticated && (tag_type === 'SPACE' || used_by === 'knowledge'));
 
   return useQuery({
     queryKey: queryKeys.tags.list({
@@ -64,7 +70,7 @@ export const useTags = (params: GetTagsParams = {}) => {
       tagType: tag_type,
       search,
       limit,
-      applicableTo: applicable_to,
+      usedBy: used_by,
       spaceTagId: space_tag_id,
       tagIds: normalizedTagIds,
       knowledgeSearch: knowledge_search,
@@ -75,7 +81,7 @@ export const useTags = (params: GetTagsParams = {}) => {
         tag_type,
         search,
         limit,
-        applicable_to,
+        used_by,
         space_tag_id,
         ...(normalizedTagIds && { tag_ids: normalizedTagIds.join(',') }),
         ...(knowledge_search && { knowledge_search }),

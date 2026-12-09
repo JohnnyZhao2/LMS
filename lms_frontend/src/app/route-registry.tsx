@@ -119,11 +119,6 @@ const QuestionManagementPage = lazy(() =>
     default: m.QuestionManagementPage,
   })),
 );
-const QuestionFormPage = lazy(() =>
-  import('@/features/questions/components/question-form-page').then((m) => ({
-    default: m.QuestionFormPage,
-  })),
-);
 
 const SpotCheckList = lazy(() =>
   import('@/features/spot-checks/components/spot-check-list').then((m) => ({
@@ -334,20 +329,6 @@ export const BUSINESS_ROUTE_META: BusinessRouteMeta[] = [
       order: 30,
     },
     element: <QuestionManagementPage />,
-  },
-  {
-    path: 'questions/create',
-    requiredPermissions: ['questions.add_question'],
-    activeMenu: '/questions',
-    breadcrumbTitle: '新建题目',
-    element: <QuestionFormPage />,
-  },
-  {
-    path: 'questions/:id/edit',
-    requiredPermissions: ['questions.change_question'],
-    activeMenu: '/questions',
-    breadcrumbTitle: '编辑题目',
-    element: <QuestionFormPage />,
   },
   {
     path: 'tags',

@@ -457,7 +457,6 @@ export const KnowledgeDetailSidePanel: React.FC<KnowledgeDetailSidePanelProps> =
         {shouldShowSystemTagsSection && (
           <div className="group/section">
             <TagAssignmentSection
-              applicableTo="knowledge"
               title="标签"
               canEdit={canUpdateKnowledge}
               selectedTags={activeTags}

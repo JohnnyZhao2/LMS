@@ -33,7 +33,7 @@ class TagService(BaseService):
         *,
         tag_type=None,
         search=None,
-        applicable_to=None,
+        used_by=None,
         space_tag_id=None,
         tag_ids=None,
         knowledge_search=None,
@@ -43,8 +43,7 @@ class TagService(BaseService):
         queryset = Tag.objects.all()
         if tag_type:
             queryset = queryset.filter(tag_type=tag_type)
-        if applicable_to == 'knowledge':
-            queryset = queryset.filter(allow_knowledge=True)
+        if used_by == 'knowledge':
             if used_only or space_tag_id is not None or tag_ids or knowledge_search:
                 space_scope = (
                     Knowledge.objects.filter(space_tag_id=space_tag_id)
@@ -91,10 +90,18 @@ class TagService(BaseService):
 
                 result.sort(key=lambda t: (t.category or '', t.name))
                 return result[:limit] if limit is not None else result
-        elif applicable_to == 'question':
-            queryset = queryset.filter(allow_question=True)
-            if space_tag_id is not None:
-                queryset = queryset.filter(questions__space_tag_id=space_tag_id).distinct()
+        elif used_by == 'question':
+            if used_only or space_tag_id is not None:
+                from apps.authorization.engine import get_engine
+
+                question_scope = get_engine(self.request).scope_filter(
+                    'questions.view_question',
+                    base_queryset=Question.objects.all(),
+                )
+                if space_tag_id is not None:
+                    question_scope = question_scope.filter(space_tag_id=space_tag_id)
+                scoped_tag_ids = queryset.filter(question_items__in=question_scope).values('id')
+                queryset = queryset.filter(Q(id__in=scoped_tag_ids) | Q(id__in=tag_ids or [])).distinct()
         elif space_tag_id is not None:
             queryset = queryset.filter(knowledge_items__space_tag_id=space_tag_id).distinct()
         if search:
@@ -114,30 +121,20 @@ class TagService(BaseService):
         label='创建标签',
     )
     def create(self, data: dict) -> Tag:
-        current_module = data.pop('current_module', None)
-        extend_scope = data.pop('extend_scope', False)
         data['name'] = data['name'].strip()
         tag_type = data['tag_type']
         category = (data.get('category') or '').strip() if tag_type == 'TAG' else ''
         data['category'] = category
 
         if tag_type == 'SPACE':
-            data['allow_knowledge'] = True
-            data['allow_question'] = True
             if data.get('sort_order') is None:
                 data['sort_order'] = self._next_space_sort_order()
         else:
-            self._apply_scope_defaults(data, current_module)
             data['sort_order'] = 0
 
         existing = Tag.objects.filter(name=data['name'], tag_type=tag_type).first()
         if existing:
-            reused = self._reuse_existing_tag(
-                existing=existing,
-                tag_type=tag_type,
-                current_module=current_module,
-                extend_scope=extend_scope,
-            )
+            reused = self._reuse_existing_tag(existing=existing, tag_type=tag_type)
             if tag_type == 'TAG' and category and not reused.category:
                 reused.category = category
                 reused.save(update_fields=['category'])
@@ -146,15 +143,9 @@ class TagService(BaseService):
         try:
             return Tag.objects.create(**data)
         except (ValidationError, IntegrityError) as error:
-            # 并发下可能在查询后到创建前被同名插入，此处回查并走统一复用逻辑。
             existing_after_conflict = Tag.objects.filter(name=data['name'], tag_type=tag_type).first()
             if existing_after_conflict:
-                return self._reuse_existing_tag(
-                    existing=existing_after_conflict,
-                    tag_type=tag_type,
-                    current_module=current_module,
-                    extend_scope=extend_scope,
-                )
+                return self._reuse_existing_tag(existing=existing_after_conflict, tag_type=tag_type)
             self._raise_validation_error(error if isinstance(error, ValidationError) else ValidationError(str(error)))
 
     @transaction.atomic
@@ -168,10 +159,6 @@ class TagService(BaseService):
     def update(self, pk: int, data: dict) -> Tag:
         tag = Tag.objects.filter(pk=pk).first()
         self.validate_not_none(tag, f'标签 {pk} 不存在')
-
-        current_module = data.pop('current_module', None)
-        if current_module:
-            self._enable_scope(tag, current_module)
 
         next_tag_type = data.get('tag_type', tag.tag_type)
         if next_tag_type not in {'SPACE', 'TAG'}:
@@ -203,13 +190,6 @@ class TagService(BaseService):
         if tag.tag_type == 'SPACE':
             if original_tag_type != 'SPACE' and 'sort_order' not in data:
                 tag.sort_order = self._next_space_sort_order(exclude_id=tag.id)
-            tag.allow_knowledge = True
-            tag.allow_question = True
-        elif not tag.allow_knowledge and not tag.allow_question:
-            raise BusinessError(
-                code=ErrorCodes.VALIDATION_ERROR,
-                message='普通标签至少需要适用于知识或题目之一',
-            )
         elif tag.sort_order != 0:
             tag.sort_order = 0
 
@@ -321,9 +301,6 @@ class TagService(BaseService):
                 Question.objects.filter(space_tag_id=source.id).update(space_tag=target)
         else:
             for source in source_tags:
-                target.allow_knowledge = target.allow_knowledge or source.allow_knowledge
-                target.allow_question = target.allow_question or source.allow_question
-
                 for knowledge in source.knowledge_items.all():
                     knowledge.tags.add(target)
                 for question in source.question_items.all():
@@ -365,68 +342,17 @@ class TagService(BaseService):
         tag.delete()
         return tag
 
-    @staticmethod
-    def _apply_scope_defaults(data: dict, current_module: Optional[str]) -> None:
-        allow_knowledge = data.get('allow_knowledge')
-        allow_question = data.get('allow_question')
-
-        if allow_knowledge is None and allow_question is None:
-            if current_module == 'question':
-                data['allow_knowledge'] = False
-                data['allow_question'] = True
-            else:
-                data['allow_knowledge'] = True
-                data['allow_question'] = False
-            return
-
-        data['allow_knowledge'] = bool(allow_knowledge)
-        data['allow_question'] = bool(allow_question)
-
-    @staticmethod
-    def _enable_scope(tag: Tag, current_module: str) -> None:
-        updated_fields = []
-        if current_module == 'knowledge' and not tag.allow_knowledge:
-            tag.allow_knowledge = True
-            updated_fields.append('allow_knowledge')
-        if current_module == 'question' and not tag.allow_question:
-            tag.allow_question = True
-            updated_fields.append('allow_question')
-        if updated_fields:
-            tag.save(update_fields=updated_fields)
-
     def _reuse_existing_tag(
         self,
         *,
         existing: Tag,
         tag_type: str,
-        current_module: Optional[str],
-        extend_scope: bool,
     ) -> Tag:
         if tag_type == 'SPACE':
             raise BusinessError(
                 code=ErrorCodes.VALIDATION_ERROR,
                 message='同名 space 已存在',
             )
-
-        is_scope_enabled = (
-            existing.allow_knowledge if current_module == 'knowledge'
-            else existing.allow_question if current_module == 'question'
-            else False
-        )
-        if current_module and not is_scope_enabled:
-            if not extend_scope:
-                raise BusinessError(
-                    code=ErrorCodes.VALIDATION_ERROR,
-                    message='已存在同名标签，可扩展适用范围后复用',
-                    details={
-                        'existing_tag_id': existing.id,
-                        'requires_scope_extension': True,
-                        'allow_knowledge': existing.allow_knowledge,
-                        'allow_question': existing.allow_question,
-                    },
-                )
-            self._enable_scope(existing, current_module)
-
         return existing
 
     def _apply_space_fields(self, tag: Tag, data: dict) -> None:
@@ -445,14 +371,6 @@ class TagService(BaseService):
             tag.color = data['color']
         if 'category' in data:
             tag.category = (data['category'] or '').strip()
-        if 'allow_knowledge' in data:
-            tag.allow_knowledge = data['allow_knowledge']
-        elif tag.tag_type == 'SPACE':
-            tag.allow_knowledge = False
-        if 'allow_question' in data:
-            tag.allow_question = data['allow_question']
-        elif tag.tag_type == 'SPACE':
-            tag.allow_question = False
         tag.sort_order = 0
 
     def _migrate_tag_relations_to_space(self, tag: Tag) -> None:
@@ -481,17 +399,6 @@ class TagService(BaseService):
         knowledge_items = list(Knowledge.objects.filter(space_tag_id=tag.id))
         question_items = list(Question.objects.filter(space_tag_id=tag.id))
 
-        if knowledge_items:
-            tag.allow_knowledge = True
-        if question_items:
-            tag.allow_question = True
-        if not tag.allow_knowledge and not tag.allow_question:
-            raise BusinessError(
-                code=ErrorCodes.VALIDATION_ERROR,
-                message='普通标签至少需要适用于知识或题目之一',
-            )
-        tag.save(update_fields=['allow_knowledge', 'allow_question'])
-
         for knowledge in knowledge_items:
             knowledge.tags.add(tag)
         for question in question_items:
@@ -519,19 +426,30 @@ class TagService(BaseService):
         return max_sort_order + 1
 
 
+_TAG_VIEW_IMPLYING_PERMS = (
+    'tags.view_tag',
+    'knowledge.add_knowledge',
+    'knowledge.change_knowledge',
+    'questions.view_question',
+    'quizzes.view_quiz',
+    'quizzes.add_quiz',
+    'quizzes.change_quiz',
+)
+
+
 def enforce_tag_view_permission(
     request,
     error_message='无权查看标签',
     *,
     tag_type: Optional[str] = None,
-    applicable_to: Optional[str] = None,
+    used_by: Optional[str] = None,
 ) -> None:
     from apps.authorization.engine import get_engine
 
     engine = get_engine(request)
-    if engine.authorize('tags.view_tag').allowed:
+    if any(engine.has_permission(code) for code in _TAG_VIEW_IMPLYING_PERMS):
         return
     if getattr(request.user, 'is_authenticated', False):
-        if tag_type == 'SPACE' or applicable_to == 'knowledge':
+        if tag_type == 'SPACE' or used_by == 'knowledge':
             return
     raise BusinessError(code=ErrorCodes.PERMISSION_DENIED, message=error_message)

@@ -1,5 +1,6 @@
 import React from 'react';
 
+import { useTags } from '@/api/tags';
 import {
   Select,
   SelectContent,
@@ -7,129 +8,45 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { QUIET_OUTLINE_FIELD_CLASSNAME } from '@/components/ui/interactive-styles';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { TagInput } from '@/components/tags/tag-input';
-import { getQuestionTypePresentation, QUESTION_TYPE_PICKER_OPTIONS } from '@/config/questions';
+import {
+  getQuestionTypePresentation,
+  QUESTION_TYPE_CONFIG,
+  QUESTION_TYPE_PICKER_OPTIONS,
+} from '@/config/questions';
 import { CompactNumberInput } from '@/components/ui/compact-number-input';
 import { cn } from '@/lib/utils';
 import type { QuestionType, SimpleTag, Tag } from '@/types/common';
 
 type MetaSpaceTag = Pick<SimpleTag, 'id' | 'name' | 'color'>;
 
-const META_FIELD_CLASSNAME =
-  'h-7 rounded-md border-none bg-[color:color-mix(in_oklab,var(--color-primary-50)_68%,white)] text-[11px] font-medium shadow-none';
-const STRIP_TRIGGER_CLASSNAME = `${QUIET_OUTLINE_FIELD_CLASSNAME} ${META_FIELD_CLASSNAME} px-2.5`;
-const TAG_BUTTON_CLASSNAME =
-  'inline-flex h-7 items-center rounded-full border-[1.5px] border-black/8 bg-white/70 px-3 text-[10.5px] font-semibold tracking-[-0.01em] text-text-muted shadow-none backdrop-blur-[6px] transition-all';
-const META_SELECT_TRIGGER_CLASSNAME =
-  'relative justify-start gap-0 pr-8 [&>svg]:pointer-events-none [&>svg]:absolute [&>svg]:right-2.5 [&>svg]:top-1/2 [&>svg]:-translate-y-1/2';
-const META_SELECT_VALUE_CLASSNAME =
-  '[&>span]:flex [&>span]:w-full [&>span]:min-w-0 [&>span]:items-center [&>span]:overflow-visible [&>span]:whitespace-nowrap';
-const META_SEGMENT_LAYOUT_CLASSNAME =
-  'grid w-full grid-cols-[auto_1px_minmax(0,1fr)] items-center gap-2';
-const META_SEGMENT_RIGHT_CLASSNAME = 'flex min-w-0 items-center justify-center text-center';
-const TYPE_TRIGGER_WIDTH_CLASSNAME = 'w-[108px]';
-const SCORE_TRIGGER_WIDTH_CLASSNAME = 'w-[96px]';
-const SPACE_TRIGGER_WIDTH_CLASSNAME = 'w-[108px]';
-
-const getSpaceAccentColor = (space?: MetaSpaceTag | null) =>
-  space?.color || 'color-mix(in oklab, var(--color-text-muted) 46%, white)';
+const getSpaceAccentColor = (space?: MetaSpaceTag | null) => space?.color || 'var(--theme-primary)';
 const EMPTY_SPACE_ACCENT_COLOR = 'color-mix(in oklab, var(--color-text-muted) 36%, white)';
-
-const MetaSegmentField: React.FC<{
-  leading: React.ReactNode;
-  trailing: React.ReactNode;
-}> = ({ leading, trailing }) => (
-  <span className={META_SEGMENT_LAYOUT_CLASSNAME}>
-    <span className="inline-flex items-center justify-center">{leading}</span>
-    <span className="h-3.5 w-px shrink-0 bg-foreground/16" aria-hidden="true" />
-    <span className={META_SEGMENT_RIGHT_CLASSNAME}>{trailing}</span>
-  </span>
-);
-
-const TypeValue: React.FC<{ type: QuestionType }> = ({ type }) => {
-  const { icon: Icon, label, color } = getQuestionTypePresentation(type);
-
-  return (
-    <MetaSegmentField
-      leading={
-        <span className={cn('inline-flex h-4 w-4 shrink-0 items-center justify-center', color)}>
-          <Icon className="h-3 w-3 shrink-0" strokeWidth={2.2} />
-        </span>
-      }
-      trailing={
-        <span className="truncate text-[10.5px] font-semibold leading-[1.1] tracking-[-0.01em] text-text-muted">
-          {label}
-        </span>
-      }
-    />
-  );
-};
 
 const TypeItem: React.FC<{ type: QuestionType }> = ({ type }) => {
   const { icon: Icon, label, color } = getQuestionTypePresentation(type);
 
   return (
-    <span className="flex min-w-0 items-center gap-2.5">
+    <span className="flex min-w-0 items-center gap-2">
       <span className={cn('inline-flex h-4 w-4 shrink-0 items-center justify-center', color)}>
-        <Icon className="h-3 w-3 shrink-0" strokeWidth={2.2} />
+        <Icon className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
       </span>
-      <span className="h-3.5 w-px shrink-0 bg-border/80" aria-hidden="true" />
-      <span className="truncate text-[12px] font-semibold tracking-[-0.01em] text-foreground/88">
-        {label}
-      </span>
+      <span className="truncate text-[12px] font-medium text-foreground/90">{label}</span>
     </span>
   );
 };
 
-const SpaceValue: React.FC<{ space?: MetaSpaceTag | null }> = ({ space }) => (
-  <MetaSegmentField
-    leading={
-      <span className="inline-flex h-4 w-4 shrink-0 items-center justify-center">
-        <span
-          className="inline-flex h-3 w-3 shrink-0 rounded-full border-[1.5px]"
-          style={{ borderColor: space ? getSpaceAccentColor(space) : EMPTY_SPACE_ACCENT_COLOR }}
-          aria-hidden="true"
-        />
-      </span>
-    }
-    trailing={
-      space ? (
-        <span className="truncate text-[10.5px] font-semibold leading-[1.1] tracking-[-0.01em] text-text-muted">
-          {space.name}
-        </span>
-      ) : (
-        <span
-          className="text-[10.5px] font-semibold leading-[1.1] tracking-[-0.01em] text-text-muted"
-          aria-hidden="true"
-        >
-          ___
-        </span>
-      )
-    }
-  />
-);
-
 const SpaceItem: React.FC<{ space?: MetaSpaceTag | null }> = ({ space }) => (
-  <span className="flex min-w-0 items-center gap-2.5">
+  <span className="flex min-w-0 items-center gap-2">
     <span
-      className="inline-flex h-3.5 w-3.5 shrink-0 rounded-full border-2"
-      style={{ borderColor: space ? getSpaceAccentColor(space) : EMPTY_SPACE_ACCENT_COLOR }}
+      className="inline-flex h-2 w-2 shrink-0 rounded-full"
+      style={{ backgroundColor: space ? getSpaceAccentColor(space) : EMPTY_SPACE_ACCENT_COLOR }}
       aria-hidden="true"
     />
-    {space ? (
-      <>
-        <span className="h-3.5 w-px shrink-0 bg-border/80" aria-hidden="true" />
-        <span className="truncate text-[12px] font-semibold tracking-[-0.01em] text-foreground/88">
-          {space.name}
-        </span>
-      </>
-    ) : (
-      <span className="text-[12px] font-semibold tracking-[-0.01em] text-foreground/88">
-        未设置空间
-      </span>
-    )}
+    <span className="truncate text-[12px] font-medium text-foreground/90">
+      {space ? space.name : '未设置空间'}
+    </span>
   </span>
 );
 
@@ -163,122 +80,117 @@ export const QuestionMetaToolbar: React.FC<QuestionMetaToolbarProps> = ({
   onTagRemove,
 }) => {
   const [tagPopoverOpen, setTagPopoverOpen] = React.useState(false);
+  const { data: allTags = [] } = useTags({ tag_type: 'TAG' });
   const currentSpace = spaceTags?.find((item) => item.id === spaceTagId) ?? null;
 
+  const tagNameMap = React.useMemo(() => {
+    const map = new Map<number, string>();
+    allTags.forEach((tag) => map.set(tag.id, tag.name));
+    return map;
+  }, [allTags]);
+
   return (
-    <div className="flex items-center justify-between gap-3">
-      <div className="flex min-w-0 flex-nowrap items-center gap-2 overflow-x-auto">
-        {!staticType ? (
-          <Select
-            value={questionType}
-            onValueChange={(value) => onQuestionTypeChange(value as QuestionType)}
-          >
-            <SelectTrigger
-              className={cn(
-                STRIP_TRIGGER_CLASSNAME,
-                TYPE_TRIGGER_WIDTH_CLASSNAME,
-                META_SELECT_TRIGGER_CLASSNAME,
-                META_SELECT_VALUE_CLASSNAME,
-              )}
-            >
-              <SelectValue>
-                <TypeValue type={questionType} />
-              </SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              {QUESTION_TYPE_PICKER_OPTIONS.map(({ value }) => (
-                <SelectItem key={value} value={value}>
-                  <TypeItem type={value} />
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        ) : (
-          <div
-            className={cn(
-              STRIP_TRIGGER_CLASSNAME,
-              TYPE_TRIGGER_WIDTH_CLASSNAME,
-              'flex items-center justify-start gap-0',
-            )}
-          >
-            <TypeValue type={questionType} />
-          </div>
-        )}
-
-        {showScore ? (
-          <CompactNumberInput
-            prefixLabel="分值"
-            mode="integer"
-            value={score}
-            onChange={onScoreChange}
-            min={0}
-            max={100}
-            step={1}
-            prefixClassName="whitespace-nowrap text-text-muted !text-[10.5px]"
-            inputWidthClassName="w-10"
-            inputClassName="!text-[10.5px] leading-none !text-text-muted"
-            className={`${SCORE_TRIGGER_WIDTH_CLASSNAME} ${META_FIELD_CLASSNAME}`}
-          />
-        ) : null}
-
+    <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1.5">
+      {!staticType ? (
         <Select
-          value={spaceTagId == null ? '__none__' : String(spaceTagId)}
-          onValueChange={(value) => onSpaceTagIdChange(value === '__none__' ? null : Number(value))}
+          value={questionType}
+          onValueChange={(value) => onQuestionTypeChange(value as QuestionType)}
         >
-          <SelectTrigger
-            className={cn(
-              STRIP_TRIGGER_CLASSNAME,
-              SPACE_TRIGGER_WIDTH_CLASSNAME,
-              META_SELECT_TRIGGER_CLASSNAME,
-              META_SELECT_VALUE_CLASSNAME,
-            )}
-          >
+          <SelectTrigger className="h-auto w-auto gap-1 rounded-[4px] border-0 bg-muted/70 px-1.5 py-0.5 text-[11.5px] font-medium text-foreground/80 shadow-none hover:bg-muted focus:ring-0 [&_svg]:h-3 [&_svg]:w-3 [&_svg]:opacity-60">
             <SelectValue>
-              <SpaceValue space={currentSpace} />
+              <span>{QUESTION_TYPE_CONFIG[questionType].label}</span>
             </SelectValue>
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="__none__">
-              <SpaceItem />
-            </SelectItem>
-            {spaceTags?.map((item) => (
-              <SelectItem key={item.id} value={item.id.toString()}>
-                <SpaceItem space={item} />
+            {QUESTION_TYPE_PICKER_OPTIONS.map(({ value }) => (
+              <SelectItem key={value} value={value}>
+                <TypeItem type={value} />
               </SelectItem>
             ))}
           </SelectContent>
         </Select>
+      ) : (
+        <span className="inline-flex items-center rounded-[4px] bg-muted/70 px-1.5 py-0.5 text-[11.5px] font-medium text-foreground/80">
+          {QUESTION_TYPE_CONFIG[questionType].label}
+        </span>
+      )}
 
-        <Popover open={tagPopoverOpen} onOpenChange={setTagPopoverOpen}>
-          <PopoverTrigger asChild>
-            <button
-              type="button"
-              className={cn(
-                TAG_BUTTON_CLASSNAME,
-                'shrink-0 whitespace-nowrap',
-                tagPopoverOpen &&
-                  'bg-white/95 text-foreground shadow-[0_2px_10px_rgba(0,0,0,0.05)]',
-              )}
-            >
-              标签{selectedTagIds.length > 0 ? ` (${selectedTagIds.length})` : ''}
-            </button>
-          </PopoverTrigger>
-          <PopoverContent
-            side="bottom"
-            align="start"
-            sideOffset={14}
-            className="w-[340px] rounded-[16px] border-[rgba(255,255,255,0.5)] bg-[rgba(255,255,255,0.42)] p-[16px_18px] text-foreground shadow-[0_4px_24px_rgba(0,0,0,0.06)] backdrop-blur-[20px]"
+      <Select
+        value={spaceTagId == null ? '__none__' : String(spaceTagId)}
+        onValueChange={(value) => onSpaceTagIdChange(value === '__none__' ? null : Number(value))}
+      >
+        <SelectTrigger className="-mx-1 h-auto w-auto gap-1 rounded-md border-0 bg-transparent px-1 py-0.5 text-xs text-text-muted shadow-none hover:bg-muted/60 hover:text-foreground focus:ring-0 [&_svg]:h-3 [&_svg]:w-3 [&_svg]:opacity-50">
+          <SelectValue>
+            <span className="inline-flex items-center gap-1.5">
+              <span
+                className="h-1.5 w-1.5 shrink-0 rounded-full"
+                style={{
+                  backgroundColor: currentSpace
+                    ? getSpaceAccentColor(currentSpace)
+                    : EMPTY_SPACE_ACCENT_COLOR,
+                }}
+                aria-hidden="true"
+              />
+              <span className="truncate">{currentSpace?.name ?? '未设空间'}</span>
+            </span>
+          </SelectValue>
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="__none__">
+            <SpaceItem />
+          </SelectItem>
+          {spaceTags?.map((item) => (
+            <SelectItem key={item.id} value={item.id.toString()}>
+              <SpaceItem space={item} />
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+
+      <Popover open={tagPopoverOpen} onOpenChange={setTagPopoverOpen}>
+        <PopoverTrigger asChild>
+          <button
+            type="button"
+            className={cn(
+              '-mx-1 inline-flex cursor-pointer flex-wrap items-center gap-x-2.5 gap-y-0.5 rounded-md px-1 py-0.5 text-xs text-text-muted/80 transition-colors hover:bg-muted/60 hover:text-foreground',
+              tagPopoverOpen && 'bg-muted/60 text-foreground',
+            )}
           >
-            <TagInput
-              applicableTo="question"
-              selectedTags={selectedTagIds.map((id) => ({ id }))}
-              onAdd={onTagAdd}
-              onRemove={onTagRemove}
-              extendScope={false}
-            />
-          </PopoverContent>
-        </Popover>
-      </div>
+            {selectedTagIds.length > 0 ? (
+              selectedTagIds.map((id) => <span key={id}>#{tagNameMap.get(id) ?? id}</span>)
+            ) : (
+              <span>+ 标签</span>
+            )}
+          </button>
+        </PopoverTrigger>
+        <PopoverContent
+          side="bottom"
+          align="start"
+          sideOffset={8}
+          className="w-[340px] rounded-[12px] border border-border bg-white p-3.5 text-foreground shadow-[0_12px_32px_rgba(15,23,42,0.12)]"
+        >
+          <TagInput
+            selectedTags={selectedTagIds.map((id) => ({ id }))}
+            onAdd={onTagAdd}
+            onRemove={onTagRemove}
+          />
+        </PopoverContent>
+      </Popover>
+
+      {showScore ? (
+        <CompactNumberInput
+          mode="integer"
+          value={score}
+          onChange={onScoreChange}
+          min={0}
+          max={100}
+          step={1}
+          unit="分"
+          inputWidthClassName="w-8"
+          inputClassName="text-xs text-foreground"
+          className="ml-auto h-6 rounded-md border-0 bg-muted/55 px-2 text-xs"
+        />
+      ) : null}
     </div>
   );
 };

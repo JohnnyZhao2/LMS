@@ -4,7 +4,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.views import APIView
 
 from apps.authorization.engine import get_engine
-from core.query_params import parse_int_query_param
+from core.query_params import parse_int_list_query_param, parse_int_query_param
 from core.responses import created_response, list_response, no_content_response, success_response
 
 from .serializers import TagSerializer
@@ -23,7 +23,7 @@ class TagListCreateView(APIView):
             OpenApiParameter(name='tag_type', type=str, description='标签类型（SPACE/TAG）'),
             OpenApiParameter(name='search', type=str, description='搜索关键词'),
             OpenApiParameter(name='limit', type=int, description='返回数量限制（不传则返回全量）'),
-            OpenApiParameter(name='applicable_to', type=str, description='适用范围（knowledge/question）'),
+            OpenApiParameter(name='used_by', type=str, description='按使用模块过滤（knowledge/question）'),
             OpenApiParameter(name='space_tag_id', type=int, description='按空间标签筛选已关联的二级标签'),
         ],
         responses={200: TagSerializer(many=True)},
@@ -32,22 +32,21 @@ class TagListCreateView(APIView):
     def get(self, request):
         tag_type = request.query_params.get('tag_type', '').strip() or None
         search = request.query_params.get('search', '').strip() or None
-        applicable_to = request.query_params.get('applicable_to', '').strip() or None
+        used_by = request.query_params.get('used_by', '').strip() or None
         space_tag_id = parse_int_query_param(
             request=request,
             name='space_tag_id',
             default=None,
             minimum=1,
         )
-        raw_tag_ids = (request.query_params.get('tag_ids') or '').strip()
-        tag_ids = [int(p) for p in raw_tag_ids.split(',') if p.strip().isdigit() and int(p.strip()) >= 1] or None
+        tag_ids = parse_int_list_query_param(request=request, name='tag_ids', minimum=1, strict=False) or None
         knowledge_search = (request.query_params.get('knowledge_search') or '').strip() or None
         used_only = (request.query_params.get('used_only') or '').strip().lower() in ('true', '1')
         enforce_tag_view_permission(
             request,
             '无权查看标签列表',
             tag_type=tag_type,
-            applicable_to=applicable_to,
+            used_by=used_by,
         )
         service = TagService(request)
         limit = parse_int_query_param(
@@ -60,7 +59,7 @@ class TagListCreateView(APIView):
         queryset = service.list(
             tag_type=tag_type,
             search=search,
-            applicable_to=applicable_to,
+            used_by=used_by,
             space_tag_id=space_tag_id,
             tag_ids=tag_ids,
             knowledge_search=knowledge_search,

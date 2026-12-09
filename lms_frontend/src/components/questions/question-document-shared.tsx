@@ -73,26 +73,28 @@ export const QuestionChoiceRow: React.FC<{
       type={interactive ? 'button' : undefined}
       onClick={interactive && !disabled ? onClick : undefined}
       className={cn(
-        'w-full text-left transition-colors',
+        'group flex w-full items-center gap-2.5 text-left transition-colors',
         interactive && !disabled && 'cursor-pointer',
         disabled && 'cursor-default opacity-75',
       )}
     >
+      <QuestionChoiceIndicator
+        selected={selected}
+        shape={indicatorShape}
+        className="h-[14px] w-[14px] border"
+        selectedClassName="border-primary-500 bg-primary-500"
+        unselectedClassName="border-gray-300 bg-transparent"
+        iconClassName="h-[8px] w-[8px]"
+        dotClassName="h-[5px] w-[5px] bg-white"
+      />
       <div
         className={cn(
-          'flex min-h-[42px] w-full items-start gap-3 rounded-xl border px-4 py-2.5 transition-colors',
-          selected ? 'border-primary-300 bg-primary-50/70' : 'border-border bg-background',
-          interactive && !disabled && 'hover:border-primary-200 hover:bg-primary-50/35',
+          'min-w-0 flex-1 whitespace-pre-wrap break-words bg-transparent py-1 text-[14px] leading-[1.5] transition-colors',
+          interactive && cn('rounded-md px-1.5', !disabled && 'group-hover:bg-muted/45'),
+          selected ? 'font-medium text-foreground' : 'text-foreground/75',
         )}
       >
-        <div className="flex min-h-[18px] w-0 min-w-0 flex-1 items-start whitespace-pre-wrap break-all text-[14px] leading-[1.45] text-foreground">
-          {label || optionKey || '未填写选项内容'}
-        </div>
-        <QuestionChoiceIndicator
-          selected={selected}
-          shape={indicatorShape}
-          className="ml-auto self-center"
-        />
+        {label || optionKey || '未填写选项内容'}
       </div>
     </Comp>
   );

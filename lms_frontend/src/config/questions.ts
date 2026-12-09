@@ -62,9 +62,16 @@ export const QUESTION_TYPE_CONFIG: Record<QuestionType, QuestionTypePresentation
   },
 };
 
+export const QUESTION_TYPES = Object.keys(QUESTION_TYPE_CONFIG) as QuestionType[];
+
 export const QUESTION_TYPE_PICKER_OPTIONS = Object.values(
   QUESTION_TYPE_CONFIG,
 ) as QuestionTypePresentation[];
+
+export const QUESTION_TYPE_FILTER_OPTIONS: Array<{ value: QuestionType | 'all'; label: string }> = [
+  { value: 'all', label: '全部' },
+  ...QUESTION_TYPE_PICKER_OPTIONS.map(({ value, label }) => ({ value, label })),
+];
 
 const DEFAULT_CHOICE_OPTIONS = [
   { key: 'A', value: '' },

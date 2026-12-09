@@ -1,6 +1,6 @@
 """Question selectors."""
 
-from django.db.models import Count, Prefetch, QuerySet
+from django.db.models import Count, Prefetch, Q, QuerySet
 
 from .models import Question, QuestionOption
 
@@ -33,8 +33,14 @@ def apply_question_filters(
             qs = qs.filter(created_by_id=filters['created_by_id'])
         if filters.get('space_tag_id') is not None:
             qs = qs.filter(space_tag_id=filters['space_tag_id'])
-        if filters.get('tag_id') is not None:
-            qs = qs.filter(tags__id=filters['tag_id'])
+        for tid in filters.get('tag_ids') or []:
+            qs = qs.filter(tags__id=tid)
+        if filters.get('exclude_ids'):
+            qs = qs.exclude(id__in=filters['exclude_ids'])
     if search:
-        qs = qs.filter(content__icontains=search)
+        qs = qs.filter(
+            Q(content__icontains=search)
+            | Q(tags__name__icontains=search)
+            | Q(space_tag__name__icontains=search)
+        )
     return qs.distinct()
