@@ -1,0 +1,985 @@
+.auth-login-2027 {
+  --color-crimson-bg: #841214;
+  --color-parchment: #fbf6e8;
+  --color-gold-border: #c49b5e;
+  --color-ink-primary: #3d2b1f;
+  --color-seal-red: #b62222;
+  --font-serif-cn:
+    'Songti SC', 'Noto Serif SC', 'Source Han Serif SC', 'STSong', 'SimSun', Georgia, serif;
+  --font-sans-cn:
+    'Inter', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', -apple-system,
+    BlinkMacSystemFont, sans-serif;
+
+  font-family: var(--font-sans-cn);
+  background-color: var(--color-crimson-bg);
+  color: var(--color-ink-primary);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.auth-login-2027 .font-serif-cn {
+  font-family: var(--font-serif-cn);
+}
+
+/* Main scene backdrop */
+.auth-login-2027.scene-root {
+  position: relative;
+  min-height: 100vh;
+  width: 100%;
+  background: radial-gradient(circle at 32% 48%, #9a181a 0%, #7a1112 72%, #680d0e 100%);
+  overflow: hidden;
+}
+
+/* === Multi-Layer Animated Composition Stage (16:9 proportional art canvas) === */
+.auth-login-2027 .composed-stage {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  transform: translateY(-50%);
+  width: max(100vw, 177.7778vh);
+  height: max(100vh, 56.25vw);
+  pointer-events: none;
+  user-select: none;
+  overflow: hidden;
+}
+
+@media (min-aspect-ratio: 16/9) and (min-width: 680px) {
+  .auth-login-2027 .composed-stage {
+    width: 177.7778vh;
+    height: 100vh;
+    overflow: visible;
+  }
+}
+
+.auth-login-2027 .scene-backdrop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center center;
+  z-index: 0;
+  opacity: 0.82;
+  filter: saturate(0.88) brightness(0.92);
+  pointer-events: none;
+  user-select: none;
+}
+
+/* Top carved wooden cornice foreground strip so medallion cord tucks cleanly behind the wood beam */
+.auth-login-2027 .layer-cornice-top {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 94%;
+  height: auto;
+  z-index: 6;
+  pointer-events: none;
+  filter: drop-shadow(0 5px 10px rgba(40, 4, 5, 0.42));
+}
+
+/* Layer 1: Flowing Cream-Gold Cloud Ribbon (extends gently right to bridge card & medallion) */
+.auth-login-2027 .layer-cloud {
+  position: absolute;
+  left: 11%;
+  top: 40.5%;
+  width: 66%;
+  height: auto;
+  z-index: 2;
+  opacity: 0.93;
+  will-change: transform;
+  animation: cloudFloat 14s ease-in-out infinite;
+}
+
+@keyframes cloudFloat {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(18px, -6px, 0);
+  }
+}
+
+/* Unified Swaying Plum Branch Rig (holds branches, locked lanterns & animated magpies so nothing ever desyncs) */
+.auth-login-2027 .branch-rig {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 94%;
+  z-index: 3;
+  transform-origin: 0% 34%;
+  will-change: transform;
+  pointer-events: none;
+  animation: branchBreeze 9.6s ease-in-out infinite;
+}
+
+@keyframes branchBreeze {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  35% {
+    transform: rotate(0.62deg);
+  }
+  70% {
+    transform: rotate(-0.38deg);
+  }
+}
+
+/* Layer 2: Snow-Covered Plum Blossom Branches (cornice & magpies separated into independent layers) */
+.auth-login-2027 .layer-branches {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: auto;
+  z-index: 2;
+  filter: drop-shadow(0 6px 12px rgba(42, 4, 5, 0.32));
+}
+
+/* Layer 3: Independent Swaying Red Lanterns inside .branch-rig (z-index 1 sits cleanly behind branches) */
+.auth-login-2027 .layer-lantern-wrap {
+  --sway: 2.6deg;
+  position: absolute;
+  transform-origin: 50% 0%;
+  will-change: transform;
+  z-index: 1;
+}
+
+.auth-login-2027 .layer-lantern-left {
+  left: 1.9149%;
+  top: 33.9023%;
+  width: 15.4255%;
+  animation: sceneSway 5.4s ease-in-out infinite;
+}
+
+.auth-login-2027 .layer-lantern-right {
+  left: 47.3404%;
+  top: 24.6654%;
+  width: 11.2766%;
+  animation: sceneSway 4.7s ease-in-out -1.8s infinite;
+}
+
+/* Layer 3B: Three Independent Animated Magpies perched on the swaying plum branch */
+.auth-login-2027 .layer-magpie,
+.auth-login-2027 .layer-blossom {
+  position: absolute;
+  z-index: 3;
+  pointer-events: auto;
+  cursor: pointer;
+  will-change: transform;
+}
+
+.auth-login-2027 .layer-magpie {
+  transition: filter 0.25s ease;
+}
+
+.auth-login-2027 .layer-magpie:hover {
+  filter: brightness(1.08) drop-shadow(0 4px 10px rgba(255, 224, 160, 0.32));
+}
+
+.auth-login-2027 .layer-magpie-inner,
+.auth-login-2027 .layer-blossom-inner {
+  display: block;
+  width: 100%;
+  will-change: transform;
+}
+
+.auth-login-2027 .layer-magpie-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 3px 6px rgba(32, 4, 5, 0.34));
+}
+
+.auth-login-2027 .magpie-1 {
+  left: 11.35%;
+  top: 24.3913%;
+  width: 5.55%;
+  z-index: 3;
+  transform-origin: 27.93% 74.65%;
+  animation: magpieBob1 6.4s ease-in-out infinite;
+}
+
+.auth-login-2027 .magpie-2 {
+  left: 13.45%;
+  top: 28.1958%;
+  width: 5.75%;
+  z-index: 4;
+  transform-origin: 71.29% 72.47%;
+  animation: magpieBob2 5.8s ease-in-out -2.1s infinite;
+}
+
+.auth-login-2027 .magpie-3 {
+  left: 46.85%;
+  top: 17.2372%;
+  width: 5.65%;
+  z-index: 3;
+  transform-origin: 33.59% 86.12%;
+  animation: magpieBob3 7.2s ease-in-out -1.2s infinite;
+}
+
+@keyframes magpieBob1 {
+  0%,
+  22%,
+  48%,
+  74%,
+  100% {
+    transform: rotate(0deg) translateY(0);
+  }
+  28% {
+    transform: rotate(-5.2deg) translateY(-1px);
+  }
+  36% {
+    transform: rotate(1.8deg) translateY(0);
+  }
+  80% {
+    transform: rotate(-2.8deg) translateY(-0.5px);
+  }
+}
+
+@keyframes magpieBob2 {
+  0%,
+  18%,
+  46%,
+  78%,
+  100% {
+    transform: rotate(0deg) translateY(0);
+  }
+  26% {
+    transform: rotate(5.5deg) translateY(-1.5px);
+  }
+  35% {
+    transform: rotate(-1.6deg) translateY(0);
+  }
+  86% {
+    transform: rotate(3.2deg) translateY(-0.5px);
+  }
+}
+
+@keyframes magpieBob3 {
+  0%,
+  26%,
+  58%,
+  100% {
+    transform: rotate(0deg) translateY(0);
+  }
+  34% {
+    transform: rotate(-4.8deg) translateY(-0.5px);
+  }
+  44% {
+    transform: rotate(2.4deg) translateY(-1.2px);
+  }
+}
+
+.auth-login-2027 .layer-magpie-inner.is-hopping {
+  animation: magpieHop 0.62s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes magpieHop {
+  0% {
+    transform: translateY(0) rotate(0deg) scale(1);
+  }
+  30% {
+    transform: translateY(-12px) rotate(-7deg) scale(1.04);
+  }
+  55% {
+    transform: translateY(-3px) rotate(4deg) scale(0.99);
+  }
+  75% {
+    transform: translateY(-6px) rotate(-2deg) scale(1.02);
+  }
+  100% {
+    transform: translateY(0) rotate(0deg) scale(1);
+  }
+}
+
+.auth-login-2027 .burst-petal {
+  position: fixed;
+  pointer-events: none;
+  z-index: 15;
+  will-change: transform, opacity;
+  animation: burstPetalFall 2.4s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+}
+
+@keyframes burstPetalFall {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(0.7);
+    opacity: 0.95;
+  }
+  100% {
+    transform: translate3d(var(--dx, 32px), var(--dy, 120px), 0) rotate(var(--rot, 190deg)) scale(1);
+    opacity: 0;
+  }
+}
+
+/* Layer 3C: Nine Crisp 2K Independent Fluttering Plum Blossoms on the Branch */
+.auth-login-2027 .layer-blossom {
+  animation: blossomFlutterA 4.2s ease-in-out infinite;
+}
+
+.auth-login-2027 .layer-blossom.alt {
+  animation-name: blossomFlutterB;
+}
+
+.auth-login-2027 .layer-blossom.stem {
+  animation-name: blossomStemNod;
+}
+
+.auth-login-2027 .layer-blossom-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 2px 5px rgba(38, 4, 5, 0.28));
+}
+
+.auth-login-2027 .layer-blossom.flip-x .layer-blossom-img {
+  transform: scaleX(-1);
+}
+
+.auth-login-2027 .layer-blossom:hover {
+  filter: brightness(1.06);
+}
+
+@keyframes blossomFlutterA {
+  0%,
+  100% {
+    transform: rotate(-4.2deg) scale(0.995);
+  }
+  38% {
+    transform: rotate(5.4deg) scale(1.045);
+  }
+  72% {
+    transform: rotate(-2deg) scale(1.01);
+  }
+}
+
+@keyframes blossomFlutterB {
+  0%,
+  100% {
+    transform: rotate(4.4deg) scale(1.035);
+  }
+  40% {
+    transform: rotate(-5.2deg) scale(0.995);
+  }
+  74% {
+    transform: rotate(2.2deg) scale(1.015);
+  }
+}
+
+@keyframes blossomStemNod {
+  0%,
+  100% {
+    transform: rotate(-5.5deg);
+  }
+  42% {
+    transform: rotate(6.8deg);
+  }
+  75% {
+    transform: rotate(-2deg);
+  }
+}
+
+.auth-login-2027 .layer-blossom-inner.is-fluttering {
+  animation: blossomShake 0.58s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes blossomShake {
+  0% {
+    transform: rotate(0deg) scale(1);
+  }
+  22% {
+    transform: rotate(-12deg) scale(1.09);
+  }
+  48% {
+    transform: rotate(10deg) scale(1.05);
+  }
+  74% {
+    transform: rotate(-5deg) scale(1.02);
+  }
+  100% {
+    transform: rotate(0deg) scale(1);
+  }
+}
+
+.auth-login-2027 .layer-lantern-img {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: auto;
+  display: block;
+  filter: drop-shadow(0 8px 16px rgba(48, 5, 5, 0.42));
+}
+
+/* Ultra-smooth zero-edge warm golden aura centered on lantern belly (no CSS blur so iOS WebKit never offsets it) */
+.auth-login-2027 .lantern-halo,
+.auth-login-2027 .lantern-core-glow {
+  display: block;
+  position: absolute;
+  left: 50%;
+  top: 43.8%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  mix-blend-mode: screen;
+}
+
+.auth-login-2027 .lantern-halo {
+  width: 240%;
+  height: 240%;
+  background: radial-gradient(
+    circle closest-side,
+    rgba(255, 212, 118, 0.34) 0%,
+    rgba(255, 174, 78, 0.22) 18%,
+    rgba(248, 134, 52, 0.12) 36%,
+    rgba(232, 92, 36, 0.05) 56%,
+    rgba(216, 64, 28, 0.015) 76%,
+    rgba(216, 64, 28, 0) 100%
+  );
+  z-index: 1;
+  animation: lanternHaloPulse 3.8s ease-in-out infinite;
+}
+
+.auth-login-2027 .layer-lantern-right .lantern-halo {
+  animation-delay: -1.5s;
+  animation-duration: 3.3s;
+}
+
+/* Subtle warm candlelight core dead-center on the lantern silk */
+.auth-login-2027 .lantern-core-glow {
+  width: 58%;
+  height: 58%;
+  background: radial-gradient(
+    circle closest-side,
+    rgba(255, 248, 212, 0.52) 0%,
+    rgba(255, 212, 118, 0.26) 32%,
+    rgba(255, 166, 68, 0.08) 62%,
+    rgba(255, 148, 52, 0) 100%
+  );
+  z-index: 3;
+  animation: candleFlicker 3s ease-in-out infinite;
+}
+
+.auth-login-2027 .layer-lantern-right .lantern-core-glow {
+  animation-delay: -0.9s;
+}
+
+@keyframes lanternHaloPulse {
+  0%,
+  100% {
+    opacity: 0.72;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes candleFlicker {
+  0%,
+  100% {
+    opacity: 0.68;
+  }
+  35% {
+    opacity: 0.96;
+  }
+  68% {
+    opacity: 0.8;
+  }
+}
+
+@keyframes sceneSway {
+  0%,
+  100% {
+    transform: rotate(calc(-1 * var(--sway)));
+  }
+  50% {
+    transform: rotate(var(--sway));
+  }
+}
+
+/* Layer 4: 2K Hero Circular Paper-Cut Goat Medallion (gentle pendulum) */
+.auth-login-2027 .layer-medallion-wrap {
+  position: absolute;
+  left: 17.2934%;
+  top: 0.6799%;
+  width: 28.1941%;
+  transform-origin: 50.03% 3.96%;
+  z-index: 5;
+  --sway: 1.05deg;
+  animation: sceneSway 7.8s ease-in-out infinite;
+}
+
+.auth-login-2027 .layer-medallion-img {
+  width: 100%;
+  height: auto;
+  display: block;
+  filter: drop-shadow(0 12px 24px rgba(42, 4, 5, 0.48));
+}
+
+/* Layer 5: Three Independent Swaying Braided-Silk Chinese Knot Pendants (学 / 练 / 考) */
+.auth-login-2027 .layer-pendant {
+  --sway: 2.2deg;
+  position: absolute;
+  width: 14.2%;
+  transform-origin: 50% 0%;
+  will-change: transform;
+  z-index: 6;
+  pointer-events: auto;
+  transition: filter 0.25s ease;
+}
+
+.auth-login-2027 .layer-pendant:hover {
+  filter: brightness(1.06) drop-shadow(0 6px 14px rgba(255, 200, 110, 0.35));
+}
+
+.auth-login-2027 .pendant-frame-img {
+  width: 100%;
+  height: auto;
+  display: block;
+  filter: drop-shadow(0 6px 12px rgba(42, 4, 5, 0.42));
+}
+
+.auth-login-2027 .pendant-text-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  display: block;
+}
+
+.auth-login-2027 .pendant-xue {
+  left: 15.6%;
+  top: 58.8%;
+  animation: sceneSway 5.2s ease-in-out 0s infinite;
+}
+
+.auth-login-2027 .pendant-lian {
+  left: 24.3%;
+  top: 64.2%;
+  animation: sceneSway 5.6s ease-in-out -1.5s infinite;
+}
+
+.auth-login-2027 .pendant-kao {
+  left: 33%;
+  top: 58.8%;
+  animation: sceneSway 5s ease-in-out -2.9s infinite;
+}
+
+/* Layer 6: Vector Top-Left Brand Mark on Desktop/Tablet */
+.auth-login-2027 .desktop-brand-mark {
+  display: none;
+}
+
+@media (min-width: 680px) {
+  .auth-login-2027 .desktop-brand-mark {
+    display: flex;
+    flex-direction: column;
+    position: absolute;
+    left: 5%;
+    top: 7.6%;
+    z-index: 7;
+    user-select: none;
+  }
+}
+
+/* Subtle dark gradient only on narrow mobile screens so card pops cleanly */
+.auth-login-2027 .scene-mobile-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(92, 10, 12, 0.35) 0%, rgba(92, 10, 12, 0.55) 100%);
+  pointer-events: none;
+}
+
+.auth-login-2027.scene-layout {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: 28px 20px;
+}
+
+.auth-login-2027 .login-card-shell {
+  width: 100%;
+  max-width: 390px;
+}
+
+.auth-login-2027 .brand-mark {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 22px;
+  user-select: none;
+}
+
+.auth-login-2027 .brand-mark-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.auth-login-2027 .brand-lms-text {
+  font-family: 'Times New Roman', 'Songti SC', Georgia, serif;
+  font-size: clamp(28px, 3.1vw, 44px);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  color: #f7ead2;
+  text-shadow: 0 2px 10px rgba(60, 6, 8, 0.45);
+}
+
+.auth-login-2027 .brand-seal-vertical {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: clamp(19px, 1.55vw, 23px);
+  padding: 3px 0;
+  border: 1.25px solid rgba(244, 219, 174, 0.82);
+  border-radius: 3px;
+  background-color: rgba(145, 20, 22, 0.88);
+  box-shadow:
+    inset 0 0 0 1px rgba(145, 20, 22, 0.5),
+    0 2px 6px rgba(50, 4, 5, 0.35);
+  color: #f9ecd5;
+  font-family: var(--font-serif-cn);
+  font-size: clamp(10px, 0.85vw, 12px);
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.auth-login-2027 .brand-sub-text {
+  margin-top: 6px;
+  font-size: clamp(15px, 1.5vw, 22px);
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  color: #f3e2c6;
+  text-shadow: 0 2px 8px rgba(60, 6, 8, 0.45);
+}
+
+@media (min-width: 680px) {
+  .auth-login-2027 .scene-mobile-scrim {
+    background: none;
+  }
+  .auth-login-2027.scene-layout {
+    flex-direction: row;
+    justify-content: flex-end;
+    align-items: center;
+    padding: 3vh 10vw 3vh 4vw;
+  }
+  .auth-login-2027 .login-card-shell {
+    width: clamp(300px, 26vw, 430px);
+    max-width: none;
+  }
+  .auth-login-2027 .brand-mark {
+    display: none;
+  }
+}
+
+.auth-login-2027 .card-scroll-body {
+  position: relative;
+  z-index: 2;
+}
+
+/* Balance visual center & pull login card inward on wide/ultrawide screens (> 16:9) */
+@media (min-aspect-ratio: 16/9) and (min-width: 680px) {
+  .auth-login-2027.scene-layout {
+    padding-right: max(10vw, calc(100vw - 162vh));
+  }
+}
+
+/* Compact card spacing & brand mark on short landscape screens (e.g. phone landscape) */
+@media (max-height: 620px) and (min-width: 680px) {
+  .auth-login-2027.scene-layout {
+    padding: 12px max(8vw, calc(100vw - 166vh)) 12px 4vw;
+  }
+  .auth-login-2027 .login-card-shell {
+    width: clamp(276px, 33vw, 350px);
+    padding: 18px 20px;
+  }
+  .auth-login-2027 .desktop-brand-mark {
+    left: 4.4%;
+    top: 6.4%;
+  }
+  .auth-login-2027 .desktop-brand-mark .brand-lms-text {
+    font-size: clamp(20px, 2.3vw, 28px);
+  }
+  .auth-login-2027 .desktop-brand-mark .brand-sub-text {
+    margin-top: 3px;
+    font-size: clamp(11px, 1.15vw, 15px);
+  }
+  .auth-login-2027 .card-scroll-body {
+    max-height: calc(92vh - 40px);
+    overflow-y: auto;
+    padding: 4px 6px;
+  }
+}
+
+/* Parchment Login Card */
+.auth-login-2027 .login-card {
+  position: relative;
+  background-color: var(--color-parchment);
+  background-image:
+    radial-gradient(rgba(180, 145, 92, 0.08) 1px, transparent 0),
+    radial-gradient(rgba(160, 120, 70, 0.05) 1px, transparent 0),
+    linear-gradient(180deg, #fdf9ee 0%, #faf3e2 100%);
+  background-size:
+    24px 24px,
+    16px 16px,
+    100% 100%;
+  background-position:
+    0 0,
+    8px 8px,
+    0 0;
+  box-shadow:
+    0 24px 60px rgba(42, 4, 5, 0.48),
+    0 6px 18px rgba(42, 4, 5, 0.28),
+    inset 0 0 28px rgba(210, 178, 124, 0.22);
+}
+
+/* Traditional Chinese double-line frame with corner fretwork */
+.auth-login-2027 .card-frame-outer {
+  position: absolute;
+  inset: 9px;
+  border: 1px solid var(--color-gold-border);
+  pointer-events: none;
+}
+
+.auth-login-2027 .card-frame-inner {
+  position: absolute;
+  inset: 13px;
+  border: 1px solid rgba(196, 155, 94, 0.72);
+  pointer-events: none;
+}
+
+.auth-login-2027 .corner-ornament {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  pointer-events: none;
+  color: var(--color-gold-border);
+  background-color: var(--color-parchment);
+}
+
+.auth-login-2027 .corner-tl {
+  top: 9px;
+  left: 9px;
+}
+
+.auth-login-2027 .corner-tr {
+  top: 9px;
+  right: 9px;
+  transform: scaleX(-1);
+}
+
+.auth-login-2027 .corner-bl {
+  bottom: 9px;
+  left: 9px;
+  transform: scaleY(-1);
+}
+
+.auth-login-2027 .corner-br {
+  bottom: 9px;
+  right: 9px;
+  transform: scale(-1, -1);
+}
+
+/* Traditional Seal Stamp */
+.auth-login-2027 .seal-stamp {
+  width: 40px;
+  height: 40px;
+  border-radius: 5px;
+  background-color: var(--color-seal-red);
+  color: #fdf5e6;
+  border: 1.5px solid #9a1a1a;
+  box-shadow:
+    inset 0 0 0 1.5px rgba(253, 245, 230, 0.72),
+    0 2px 6px rgba(140, 22, 25, 0.22);
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  grid-template-rows: repeat(2, 1fr);
+  align-items: center;
+  justify-items: center;
+  padding: 3px;
+  font-family: var(--font-serif-cn);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0;
+  user-select: none;
+  opacity: 0.92;
+}
+
+/* Refined SVG Floating Plum Blossom Petals & Ambient Lantern Glow */
+.auth-login-2027 .petal-layer,
+.auth-login-2027 .snow-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.auth-login-2027 .petal-layer {
+  z-index: 5;
+}
+
+.auth-login-2027 .svg-petal {
+  display: block;
+  position: absolute;
+  will-change: transform, opacity;
+  animation: petalFlutterA 14s linear infinite;
+}
+
+.auth-login-2027 .svg-petal.alt {
+  animation-name: petalFlutterB;
+}
+
+@keyframes petalFlutterA {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(0.85, 0.85);
+    opacity: 0;
+  }
+  8% {
+    opacity: 0.92;
+  }
+  30% {
+    transform: translate3d(34px, 20vh, 0) rotate(85deg) scale(0.62, 1);
+    opacity: 0.88;
+  }
+  58% {
+    transform: translate3d(12px, 46vh, 0) rotate(185deg) scale(1, 0.72);
+    opacity: 0.82;
+  }
+  86% {
+    transform: translate3d(64px, 72vh, 0) rotate(295deg) scale(0.68, 0.95);
+    opacity: 0.52;
+  }
+  100% {
+    transform: translate3d(88px, 86vh, 0) rotate(355deg) scale(0.82, 0.82);
+    opacity: 0;
+  }
+}
+
+@keyframes petalFlutterB {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(0.85, 0.85);
+    opacity: 0;
+  }
+  9% {
+    opacity: 0.9;
+  }
+  34% {
+    transform: translate3d(-22px, 24vh, 0) rotate(-95deg) scale(0.65, 1);
+    opacity: 0.86;
+  }
+  64% {
+    transform: translate3d(28px, 50vh, 0) rotate(-195deg) scale(0.95, 0.68);
+    opacity: 0.78;
+  }
+  88% {
+    transform: translate3d(4px, 72vh, 0) rotate(-290deg) scale(0.7, 0.92);
+    opacity: 0.48;
+  }
+  100% {
+    transform: translate3d(38px, 86vh, 0) rotate(-345deg) scale(0.8, 0.8);
+    opacity: 0;
+  }
+}
+
+/* Winter Snowfall Layer (crisp 6-pointed vector snowflakes + fine snow glints) */
+.auth-login-2027 .snow-layer {
+  z-index: 6;
+}
+
+.auth-login-2027 .snow-dot {
+  position: absolute;
+  top: -10px;
+  border-radius: 9999px;
+  background: radial-gradient(
+    circle,
+    rgba(255, 253, 248, 0.95) 0%,
+    rgba(255, 246, 232, 0.25) 75%,
+    transparent 100%
+  );
+  will-change: transform, opacity;
+  animation: snowFallGentle linear infinite;
+}
+
+@keyframes snowFall {
+  0% {
+    transform: translate3d(0, -20px, 0) rotate(0deg);
+    opacity: 0;
+  }
+  10% {
+    opacity: 0.85;
+  }
+  50% {
+    transform: translate3d(-26px, 52vh, 0) rotate(140deg);
+    opacity: 0.78;
+  }
+  88% {
+    opacity: 0.62;
+  }
+  100% {
+    transform: translate3d(18px, 105vh, 0) rotate(280deg);
+    opacity: 0;
+  }
+}
+
+@keyframes snowFallGentle {
+  0% {
+    transform: translate3d(0, -10px, 0);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.72;
+  }
+  50% {
+    transform: translate3d(18px, 50vh, 0);
+    opacity: 0.65;
+  }
+  88% {
+    opacity: 0.45;
+  }
+  100% {
+    transform: translate3d(-12px, 104vh, 0);
+    opacity: 0;
+  }
+}
+
+.auth-login-2027 .login-card-enter {
+  animation: cardFadeUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes cardFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-login-2027 .branch-rig,
+  .auth-login-2027 .layer-magpie,
+  .auth-login-2027 .layer-blossom,
+  .auth-login-2027 .layer-cloud,
+  .auth-login-2027 .layer-lantern-wrap,
+  .auth-login-2027 .layer-medallion-wrap,
+  .auth-login-2027 .layer-pendant,
+  .auth-login-2027 .lantern-halo,
+  .auth-login-2027 .lantern-core-glow,
+  .auth-login-2027 .snow-dot,
+  .auth-login-2027 .svg-petal,
+  .auth-login-2027 .login-card-enter {
+    animation: none;
+  }
+  .auth-login-2027 .snow-dot,
+  .auth-login-2027 .svg-petal {
+    display: none;
+  }
+}

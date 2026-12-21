@@ -15,7 +15,11 @@ type PendingAction = 'password' | 'one-account' | null;
 const FIELD_CLASS =
   'h-12 !bg-transparent !border-0 !border-b !border-foreground/10 !rounded-none !shadow-none focus-visible:ring-0 focus-visible:border-foreground/20 transition-all duration-300 placeholder:text-sm placeholder:font-normal placeholder:text-foreground/30 text-foreground font-bold text-lg px-0 peer';
 
-export const LoginForm: React.FC = () => {
+interface LoginFormProps {
+  compact?: boolean;
+}
+
+export const LoginForm: React.FC<LoginFormProps> = ({ compact = false }) => {
   const [pendingAction, setPendingAction] = useState<PendingAction>(null);
   const [searchParams] = useSearchParams();
   const { login, loginByOneAccountCode } = useAuth();
@@ -104,9 +108,9 @@ export const LoginForm: React.FC = () => {
       `,
         }}
       />
-      <form onSubmit={handleSubmit} className="space-y-14">
-        <div className="space-y-12">
-          <label className="block space-y-4">
+      <form onSubmit={handleSubmit} className={compact ? 'space-y-8' : 'space-y-14'}>
+        <div className={compact ? 'space-y-6' : 'space-y-12'}>
+          <label className={compact ? 'block space-y-2' : 'block space-y-4'}>
             <span className="flex items-center gap-3 text-[11px] font-black text-foreground/40 tracking-[0.3em]">
               <span className="w-1 h-1 bg-primary/30" />
               工号
@@ -124,7 +128,7 @@ export const LoginForm: React.FC = () => {
             </div>
           </label>
 
-          <label className="block space-y-4">
+          <label className={compact ? 'block space-y-2' : 'block space-y-4'}>
             <span className="flex items-center gap-3 text-[11px] font-black text-foreground/40 tracking-[0.3em]">
               <span className="w-1 h-1 bg-primary/30" />
               密码
@@ -152,7 +156,9 @@ export const LoginForm: React.FC = () => {
           >
             {effectivePendingAction === 'password' ? '正在验证身份...' : '登录'}
           </Button>
-          <div className="flex items-center gap-4 py-3">
+          <div
+            className={compact ? 'flex items-center gap-4 py-1.5' : 'flex items-center gap-4 py-3'}
+          >
             <div className="h-px flex-1 bg-gradient-to-r from-transparent via-foreground/10 to-foreground/5" />
             <span className="text-[10px] font-bold tracking-[0.35em] text-foreground/24">或</span>
             <div className="h-px flex-1 bg-gradient-to-l from-transparent via-foreground/10 to-foreground/5" />
