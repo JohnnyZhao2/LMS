@@ -3,12 +3,19 @@ import { Plus, X } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { showApiError } from '@/lib/error-handler';
-import { useTags } from '@/api/tags';
-import { useCreateTag } from '@/api/tags';
+import { useCreateTag, useTags } from '@/api/tags';
+import type { SimpleTag, TagCategory } from '@/types/common';
+
+export interface TagInputSelectedTag {
+  id: number;
+  name?: string;
+  color?: string;
+  category?: TagCategory | null;
+}
 
 interface TagInputProps {
-  selectedTags: { id: number; name?: string }[];
-  onAdd: (tag: { id: number; name: string }) => void;
+  selectedTags: TagInputSelectedTag[];
+  onAdd: (tag: SimpleTag) => void;
   onRemove: (tagId: number) => void;
   /** 不显示已选标签 chips（由外部渲染） */
   hideChips?: boolean;
@@ -48,6 +55,22 @@ export const TagInput: React.FC<TagInputProps> = ({
     ? scopedTags.filter((t) => !selectedTags.some((s) => s.id === t.id)).slice(0, 5)
     : [];
 
+  const toSimpleTag = (tag: (typeof scopedTags)[number]): SimpleTag => ({
+    id: tag.id,
+    name: tag.name,
+    color: tag.color,
+    category: tag.category ?? null,
+  });
+
+  const applySelectedTag = (tag: (typeof scopedTags)[number]) => {
+    if (selectedTags.some((s) => s.id === tag.id)) {
+      toast.info('标签已添加');
+    } else {
+      onAdd(toSimpleTag(tag));
+    }
+    setInput('');
+  };
+
   const handleAdd = async () => {
     const name = trimmedInput;
     if (!name) return;
@@ -55,12 +78,7 @@ export const TagInput: React.FC<TagInputProps> = ({
     // 精确匹配已有标签
     const exact = scopedTags.find((t) => t.name.toLowerCase() === name.toLowerCase());
     if (exact) {
-      if (selectedTags.some((s) => s.id === exact.id)) {
-        toast.info('标签已添加');
-      } else {
-        onAdd({ id: exact.id, name: exact.name });
-      }
-      setInput('');
+      applySelectedTag(exact);
       return;
     }
 
@@ -70,25 +88,10 @@ export const TagInput: React.FC<TagInputProps> = ({
         name,
         tag_type: 'TAG',
       });
-      if (selectedTags.some((s) => s.id === resolvedTag.id)) {
-        toast.info('标签已添加');
-      } else {
-        onAdd({ id: resolvedTag.id, name: resolvedTag.name });
-      }
-      setInput('');
+      applySelectedTag(resolvedTag);
     } catch (error) {
       showApiError(error, '创建标签失败');
     }
-  };
-
-  const handleSelectSuggestion = (tag: (typeof scopedTags)[number]) => {
-    if (selectedTags.some((s) => s.id === tag.id)) {
-      toast.info('标签已添加');
-      setInput('');
-      return;
-    }
-    onAdd({ id: tag.id, name: tag.name });
-    setInput('');
   };
 
   return (
@@ -152,7 +155,7 @@ export const TagInput: React.FC<TagInputProps> = ({
               key={t.id}
               type="button"
               onMouseDown={(event) => event.preventDefault()}
-              onClick={() => void handleSelectSuggestion(t)}
+              onClick={() => applySelectedTag(t)}
               className="flex items-center gap-1.5 px-[14px] py-[9px] text-left text-[12px] text-[#333] transition hover:bg-[#f5f5f5]"
             >
               {t.name}
@@ -169,7 +172,7 @@ export const TagInput: React.FC<TagInputProps> = ({
               key={t.id}
               type="button"
               onMouseDown={(event) => event.preventDefault()}
-              onClick={() => void handleSelectSuggestion(t)}
+              onClick={() => applySelectedTag(t)}
               className="border-0 bg-transparent p-0 text-[12px] text-[#e8793a] underline decoration-transparent transition hover:decoration-[#e8793a]"
             >
               {t.name}

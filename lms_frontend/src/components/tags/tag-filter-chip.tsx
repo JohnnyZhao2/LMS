@@ -102,9 +102,9 @@ export const TagFilterSection: React.FC<{
 }> = ({ title, tags, selectedTagIds, onToggle, onClear, grouped = false }) => {
   const groups = React.useMemo(
     () =>
-      grouped && tags.some((t) => Boolean(t.category?.trim()))
+      grouped && tags.some((t) => Boolean(t.category))
         ? groupTagsByCategory(tags)
-        : ([['', tags]] as Array<[string, Tag[]]>),
+        : [{ category: null, label: '', tags }],
     [grouped, tags],
   );
 
@@ -127,14 +127,14 @@ export const TagFilterSection: React.FC<{
         <div className="py-2 text-xs text-text-muted/70">暂无可用标签</div>
       ) : (
         <div className="space-y-3">
-          {groups.map(([category, groupTags]) => {
-            const GroupIcon = getTagCategoryIcon(category) ?? TagIcon;
+          {groups.map(({ category, label, tags: groupTags }) => {
+            const GroupIcon = getTagCategoryIcon(label) ?? TagIcon;
             return (
-              <div key={category || '__flat__'} className="space-y-1.5">
-                {category && (
+              <div key={category?.id ?? '__flat__'} className="space-y-1.5">
+                {label && (
                   <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-text-muted">
                     <GroupIcon className="h-3 w-3 shrink-0 opacity-75" strokeWidth={1.8} />
-                    {category}
+                    {label}
                   </span>
                 )}
                 <div className="flex flex-wrap gap-1.5">

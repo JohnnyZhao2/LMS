@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 
 import { useTags } from '@/api/tags';
 import { SpaceFilterPills, TagFilterSection } from '@/components/tags/tag-filter-chip';
@@ -15,13 +16,40 @@ import { QuestionImportDialog } from '@/components/questions/question-import-dia
 import { QuestionTab } from './question-tab';
 
 export const QuestionManagementPage: React.FC = () => {
+  const location = useLocation();
+  const navigate = useNavigate();
   const [search, setSearch] = useState('');
   const [filterQuestionType, setFilterQuestionType] = useState<QuestionType | 'all'>('all');
   const [filterSpaceTagId, setFilterSpaceTagId] = useState<number | undefined>(undefined);
   const [filterTagIds, setFilterTagIds] = useState<number[]>([]);
   const [createTrigger, setCreateTrigger] = useState(0);
+  const [prevTriggerCreateFromQuery, setPrevTriggerCreateFromQuery] = useState(false);
   const { hasCapability } = useAuth();
   const canCreateQuestion = hasCapability('questions.add_question');
+  const triggerCreateFromQuery =
+    new URLSearchParams(location.search).get('create') === '1' && canCreateQuestion;
+
+  if (triggerCreateFromQuery !== prevTriggerCreateFromQuery) {
+    setPrevTriggerCreateFromQuery(triggerCreateFromQuery);
+    if (triggerCreateFromQuery) {
+      setCreateTrigger((n) => n + 1);
+    }
+  }
+
+  useEffect(() => {
+    if (!triggerCreateFromQuery) return;
+    const nextParams = new URLSearchParams(location.search);
+    nextParams.delete('create');
+    const nextSearch = nextParams.toString();
+    navigate(
+      {
+        pathname: location.pathname,
+        search: nextSearch ? `?${nextSearch}` : '',
+        hash: location.hash,
+      },
+      { replace: true },
+    );
+  }, [location.hash, location.pathname, location.search, navigate, triggerCreateFromQuery]);
   const { data: spaceTags = [] } = useTags({ tag_type: 'SPACE' });
   const { data: questionTags = [] } = useTags({
     tag_type: 'TAG',

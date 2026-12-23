@@ -162,6 +162,7 @@ export const queryKeys = {
   },
   tags: {
     all: () => ['tags'] as const,
+    categories: () => ['tags', 'categories'] as const,
     list: ({
       canQueryTags,
       tagType,
@@ -172,6 +173,7 @@ export const queryKeys = {
       tagIds,
       knowledgeSearch,
       usedOnly,
+      includeUsage,
     }: {
       canQueryTags: boolean;
       tagType?: string;
@@ -182,6 +184,7 @@ export const queryKeys = {
       tagIds?: number[];
       knowledgeSearch?: string;
       usedOnly?: boolean;
+      includeUsage?: boolean;
     }) =>
       [
         'tags',
@@ -194,6 +197,7 @@ export const queryKeys = {
         tagIds?.join(',') ?? '',
         knowledgeSearch ?? '',
         usedOnly ?? false,
+        includeUsage ?? false,
       ] as const,
   },
   tasks: {

@@ -1,6 +1,5 @@
 import React from 'react';
 
-import { useTags } from '@/api/tags';
 import {
   Select,
   SelectContent,
@@ -60,8 +59,8 @@ interface QuestionMetaToolbarProps {
   spaceTags?: Tag[];
   spaceTagId?: number | null;
   onSpaceTagIdChange: (value: number | null) => void;
-  selectedTagIds: number[];
-  onTagAdd: (tag: { id: number; name: string }) => void;
+  selectedTags: SimpleTag[];
+  onTagAdd: (tag: SimpleTag) => void;
   onTagRemove: (tagId: number) => void;
 }
 
@@ -75,19 +74,12 @@ export const QuestionMetaToolbar: React.FC<QuestionMetaToolbarProps> = ({
   spaceTags,
   spaceTagId,
   onSpaceTagIdChange,
-  selectedTagIds,
+  selectedTags,
   onTagAdd,
   onTagRemove,
 }) => {
   const [tagPopoverOpen, setTagPopoverOpen] = React.useState(false);
-  const { data: allTags = [] } = useTags({ tag_type: 'TAG' });
   const currentSpace = spaceTags?.find((item) => item.id === spaceTagId) ?? null;
-
-  const tagNameMap = React.useMemo(() => {
-    const map = new Map<number, string>();
-    allTags.forEach((tag) => map.set(tag.id, tag.name));
-    return map;
-  }, [allTags]);
 
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1.5">
@@ -156,8 +148,10 @@ export const QuestionMetaToolbar: React.FC<QuestionMetaToolbarProps> = ({
               tagPopoverOpen && 'bg-muted/60 text-foreground',
             )}
           >
-            {selectedTagIds.length > 0 ? (
-              selectedTagIds.map((id) => <span key={id}>#{tagNameMap.get(id) ?? id}</span>)
+            {selectedTags.length > 0 ? (
+              selectedTags.map((tag) => (
+                <span key={tag.id}>{tag.name.startsWith('#') ? tag.name : `#${tag.name}`}</span>
+              ))
             ) : (
               <span>+ 标签</span>
             )}
@@ -169,11 +163,7 @@ export const QuestionMetaToolbar: React.FC<QuestionMetaToolbarProps> = ({
           sideOffset={8}
           className="w-[340px] rounded-[12px] border border-border bg-white p-3.5 text-foreground shadow-[0_12px_32px_rgba(15,23,42,0.12)]"
         >
-          <TagInput
-            selectedTags={selectedTagIds.map((id) => ({ id }))}
-            onAdd={onTagAdd}
-            onRemove={onTagRemove}
-          />
+          <TagInput selectedTags={selectedTags} onAdd={onTagAdd} onRemove={onTagRemove} />
         </PopoverContent>
       </Popover>
 

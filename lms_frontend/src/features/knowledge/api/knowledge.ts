@@ -8,7 +8,6 @@ import {
 import { apiClient } from '@/lib/api-client';
 import { buildQueryString, buildPaginationParams } from '@/lib/api-utils';
 import {
-  invalidateAfterKnowledgeBulkImport,
   invalidateAfterKnowledgeMutation,
   invalidateAfterKnowledgeUpdate,
   invalidateAfterKnowledgeViewMutation,
@@ -157,7 +156,7 @@ export const useBulkImportKnowledge = () => {
     mutationFn: (payload: KnowledgeBulkImportRequest) =>
       apiClient.post<KnowledgeBulkImportResult>('/knowledge/import/', payload),
     onSuccess: (_data, variables) => {
-      if (!variables.dry_run) return invalidateAfterKnowledgeBulkImport(queryClient);
+      if (!variables.dry_run) return invalidateAfterKnowledgeMutation(queryClient);
     },
   });
 };

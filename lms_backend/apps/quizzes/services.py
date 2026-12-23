@@ -187,7 +187,7 @@ class QuizService(BaseService):
     def get_by_id(self, pk: int) -> Quiz:
         queryset = Quiz.objects.select_related('created_by', 'updated_by').prefetch_related(
             'quiz_questions__question__question_options',
-            'quiz_questions__question__tags',
+            'quiz_questions__question__tags__category',
             'quiz_questions__question__space_tag',
         )
         quiz = get_engine(self.request).scope_filter('quizzes.view_quiz', base_queryset=queryset).filter(pk=pk).first()

@@ -40,6 +40,16 @@ export type TagType = 'SPACE' | 'TAG';
 // ==================== 标签相关 ====================
 
 /**
+ * 标签分类
+ */
+export interface TagCategory {
+  id: number;
+  name: string;
+  sort_order: number;
+  created_at?: string;
+}
+
+/**
  * 统一标签
  */
 export interface Tag {
@@ -48,9 +58,11 @@ export interface Tag {
   color: string;
   tag_type: TagType;
   tag_type_display: string;
-  category?: string;
+  category?: TagCategory | null;
   sort_order: number;
   knowledge_count?: number | null;
+  usage_count?: number | null;
+  created_at?: string;
 }
 
 /**
@@ -60,7 +72,7 @@ export interface SimpleTag {
   id: number;
   name: string;
   color?: string;
-  category?: string;
+  category?: TagCategory | null;
 }
 
 // ==================== 基础类型 ====================

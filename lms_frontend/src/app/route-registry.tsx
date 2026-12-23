@@ -336,7 +336,7 @@ export const BUSINESS_ROUTE_META: BusinessRouteMeta[] = [
     menu: {
       label: '标签管理',
       icon: Tags,
-      section: CONTENT_SECTION,
+      section: SYSTEM_SECTION,
       order: 40,
     },
     element: <TagManagementPage />,

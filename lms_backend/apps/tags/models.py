@@ -4,6 +4,30 @@ from django.core.exceptions import ValidationError
 from core.mixins import TimestampMixin
 
 
+class TagCategory(TimestampMixin, models.Model):
+    name = models.CharField(max_length=50, unique=True, verbose_name='分类名称')
+    sort_order = models.IntegerField(default=0, verbose_name='排序序号')
+
+    class Meta:
+        db_table = 'lms_tag_category'
+        verbose_name = '标签分类'
+        verbose_name_plural = '标签分类'
+        ordering = ['sort_order', 'id']
+
+    def clean(self):
+        super().clean()
+        self.name = (self.name or '').strip()
+        if not self.name:
+            raise ValidationError('分类名称不能为空')
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        return super().save(*args, **kwargs)
+
+    def __str__(self):
+        return self.name
+
+
 class Tag(TimestampMixin, models.Model):
     TAG_TYPE_CHOICES = [
         ('SPACE', 'space'),
@@ -17,11 +41,12 @@ class Tag(TimestampMixin, models.Model):
         choices=TAG_TYPE_CHOICES,
         verbose_name='标签类型',
     )
-    category = models.CharField(
-        max_length=50,
+    category = models.ForeignKey(
+        TagCategory,
+        on_delete=models.SET_NULL,
+        null=True,
         blank=True,
-        default='',
-        db_index=True,
+        related_name='tags',
         verbose_name='标签分类',
     )
     sort_order = models.IntegerField(default=0, verbose_name='排序序号')
@@ -35,9 +60,8 @@ class Tag(TimestampMixin, models.Model):
 
     def clean(self):
         super().clean()
-        self.category = (self.category or '').strip()
         if self.tag_type == 'SPACE':
-            self.category = ''
+            self.category = None
 
     def save(self, *args, **kwargs):
         self.full_clean()

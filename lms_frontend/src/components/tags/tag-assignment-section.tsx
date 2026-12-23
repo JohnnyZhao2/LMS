@@ -1,14 +1,19 @@
 import * as React from 'react';
 import { Plus, X } from 'lucide-react';
 
-import { getCategoryIndex, getTagCategoryIcon } from '@/components/tags/tag-category-meta';
+import {
+  getCategorySortKey,
+  getTagCategoryIcon,
+  getTagCategoryName,
+} from '@/components/tags/tag-category-meta';
 import { TagInput } from '@/components/tags/tag-input';
 import { cn } from '@/lib/utils';
+import type { SimpleTag, TagCategory } from '@/types/common';
 
 export interface TagChipItem {
   id: number;
   name?: string;
-  category?: string;
+  category?: TagCategory | null;
 }
 
 interface TagAssignmentSectionProps {
@@ -17,7 +22,7 @@ interface TagAssignmentSectionProps {
   selectedTags: TagChipItem[];
   expanded: boolean;
   onExpandedChange: (expanded: boolean) => void;
-  onAdd: (tag: { id: number; name: string; category?: string }) => void;
+  onAdd: (tag: SimpleTag) => void;
   onRemove: (tagId: number) => void;
   className?: string;
   labelClassName?: string;
@@ -44,7 +49,9 @@ export const TagAssignmentSection: React.FC<TagAssignmentSectionProps> = ({
 }) => {
   const sortedTags = React.useMemo(
     () =>
-      [...selectedTags].sort((a, b) => getCategoryIndex(a.category) - getCategoryIndex(b.category)),
+      [...selectedTags].sort(
+        (a, b) => getCategorySortKey(a.category) - getCategorySortKey(b.category),
+      ),
     [selectedTags],
   );
 
@@ -80,11 +87,12 @@ export const TagAssignmentSection: React.FC<TagAssignmentSectionProps> = ({
         <div className={cn(tagsWrapClassName, 'pt-1.5 pr-2')}>
           {sortedTags.map((tag) => {
             const tagName = (tag.name ?? `#${tag.id}`).trim();
-            const Icon = getTagCategoryIcon(tag.category);
+            const categoryName = getTagCategoryName(tag.category);
+            const Icon = getTagCategoryIcon(categoryName);
             return (
               <span
                 key={tag.id}
-                title={tag.category ? `${tag.category}：${tagName}` : tagName}
+                title={categoryName ? `${categoryName}：${tagName}` : tagName}
                 className={cn(
                   'group/tag relative transition-all duration-150',
                   tagClassName,

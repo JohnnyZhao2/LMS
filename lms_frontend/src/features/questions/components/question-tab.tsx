@@ -65,7 +65,7 @@ export const QuestionTab: React.FC<QuestionTabProps> = ({
 
   // 原地新建 / 原地编辑状态
   const [inlineDraft, setInlineDraft] = React.useState<EditableQuestionItem | null>(null);
-  const [prevCreateTrigger, setPrevCreateTrigger] = React.useState(createTrigger);
+  const [prevCreateTrigger, setPrevCreateTrigger] = React.useState(0);
   if (createTrigger !== prevCreateTrigger) {
     setPrevCreateTrigger(createTrigger);
     if (createTrigger > 0) {

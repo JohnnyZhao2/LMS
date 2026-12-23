@@ -1,62 +1,54 @@
 import * as React from 'react';
 import { DndContext, DragOverlay, closestCenter } from '@dnd-kit/core';
 import { SortableContext, arrayMove, rectSortingStrategy } from '@dnd-kit/sortable';
-import { GitMerge, Hash, Pencil, Shapes, Trash2 } from 'lucide-react';
+import { FolderInput, GitMerge, Hash, Layers, Plus, Shapes, Tag as TagIcon } from 'lucide-react';
 import { toast } from 'sonner';
 
-import { SelectionIndicator } from '@/components/common/selection-indicator';
-import { Button } from '@/components/ui/button';
-import { CircleButton } from '@/components/ui/circle-button';
-import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
-import { EmptyState } from '@/components/ui/empty-state';
-import { Input } from '@/components/ui/input';
-import { PageShell } from '@/components/ui/page-shell';
-import { SearchInput } from '@/components/ui/search-input';
-import { SegmentedControl } from '@/components/ui/segmented-control';
-import { useAuth } from '@/lib/auth';
-import { useSortableListDnd } from '@/hooks/use-sortable-list-dnd';
-import { cn } from '@/lib/utils';
-import type { Tag, TagType } from '@/types/common';
-import { showApiError } from '@/lib/error-handler';
-
-import {
+  useBulkSetTagCategory,
   useCreateTag,
+  useCreateTagCategory,
   useDeleteTag,
+  useDeleteTagCategory,
   useMergeTag,
   useReorderSpaceTags,
+  useReorderTagCategories,
+  useTagCategories,
   useTags,
   useUpdateTag,
+  useUpdateTagCategory,
 } from '@/api/tags';
-import { SortableSpaceTagItem } from './sortable-space-tag-item';
-import { SpaceTagQuickCreateDialog } from '@/components/tags/space-tag-quick-create-dialog';
+import { getTagCategoryIcon, groupTagsByCategory } from '@/components/tags/tag-category-meta';
+import { Button } from '@/components/ui/button';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { EmptyState } from '@/components/ui/empty-state';
+import { PageWorkbench } from '@/components/ui/page-shell';
+import { ScrollContainer } from '@/components/ui/scroll-container';
+import { SearchInput } from '@/components/ui/search-input';
+import { Skeleton } from '@/components/ui/skeleton';
+import { useSortableListDnd } from '@/hooks/use-sortable-list-dnd';
+import { useAuth } from '@/lib/auth';
+import { showApiError } from '@/lib/error-handler';
+import { cn } from '@/lib/utils';
+import type { Tag, TagCategory, TagType } from '@/types/common';
+
+import { TagCategorySidebar, type TagBrowserFilter } from './tag-category-sidebar';
 import { TagFormDialog } from './tag-form-dialog';
+import { SortableSpaceCell, TagGridCell } from './tag-grid-cell';
+import { TagMergeDialog } from './tag-merge-dialog';
 
 const EMPTY_TAGS: Tag[] = [];
+const TAG_GRID_CLASS = 'grid grid-cols-[repeat(auto-fill,minmax(188px,1fr))] gap-2';
 
 const typeLabel: Record<TagType, string> = {
   SPACE: '空间',
   TAG: '普通标签',
-};
-
-/** 空间 / 普通标签 分段选项 */
-const TAG_TYPE_SEGMENT_OPTIONS: { label: string; value: TagType }[] = [
-  { label: '空间', value: 'SPACE' },
-  { label: '普通标签', value: 'TAG' },
-];
-
-const getTagRingColor = (tag: Tag) => {
-  if (tag.tag_type === 'SPACE') {
-    return tag.color || 'var(--theme-primary)';
-  }
-  return '#64748b';
 };
 
 export const TagManagementPage: React.FC = () => {
@@ -65,62 +57,259 @@ export const TagManagementPage: React.FC = () => {
   const canUpdate = hasCapability('tags.change_tag');
   const canDelete = hasCapability('tags.delete_tag');
 
-  const [activeTab, setActiveTab] = React.useState<TagType>('SPACE');
-  const [searchInput, setSearchInput] = React.useState('');
+  const [activeGroup, setActiveGroup] = React.useState<TagBrowserFilter>('spaces');
   const [search, setSearch] = React.useState('');
   const [dialogMode, setDialogMode] = React.useState<'create' | 'edit'>('create');
   const [editingTag, setEditingTag] = React.useState<Tag | null>(null);
+  const [createDefaultCategoryId, setCreateDefaultCategoryId] = React.useState<number | null>(null);
   const [isDialogOpen, setIsDialogOpen] = React.useState(false);
-  const [isSpaceDialogOpen, setIsSpaceDialogOpen] = React.useState(false);
-  const [deleteTarget, setDeleteTarget] = React.useState<Tag | null>(null);
+  const [deleteTarget, setDeleteTarget] = React.useState<
+    { kind: 'tag'; item: Tag } | { kind: 'category'; item: TagCategory } | null
+  >(null);
   const [selectedTagIds, setSelectedTagIds] = React.useState<number[]>([]);
   const [isMergeDialogOpen, setIsMergeDialogOpen] = React.useState(false);
-  const [mergedName, setMergedName] = React.useState('');
   const [reorderedSpaceTags, setReorderedSpaceTags] = React.useState<{
     base: Tag[];
     items: Tag[];
   } | null>(null);
 
-  const handleActiveTabChange = (nextTab: TagType) => {
-    setActiveTab(nextTab);
-  };
-
-  const { data: tags = EMPTY_TAGS, isLoading } = useTags({
-    tag_type: activeTab,
-    search: search || undefined,
+  const { data: categories = [] } = useTagCategories();
+  const { data: rawSpaceTags = EMPTY_TAGS, isLoading: isLoadingSpaces } = useTags({
+    tag_type: 'SPACE',
+    include_usage: true,
   });
+  const { data: ordinaryTags = EMPTY_TAGS, isLoading: isLoadingTags } = useTags({
+    tag_type: 'TAG',
+    include_usage: true,
+  });
+
   const createTag = useCreateTag();
   const updateTag = useUpdateTag();
   const mergeTag = useMergeTag();
   const deleteTag = useDeleteTag();
   const reorderSpaceTags = useReorderSpaceTags();
+  const bulkSetTagCategory = useBulkSetTagCategory();
+  const createCategory = useCreateTagCategory();
+  const updateCategory = useUpdateTagCategory();
+  const deleteCategory = useDeleteTagCategory();
+  const reorderCategories = useReorderTagCategories();
+
+  const resolvedActiveGroup: TagBrowserFilter = React.useMemo(() => {
+    if (
+      typeof activeGroup === 'number' &&
+      !categories.some((category) => category.id === activeGroup)
+    ) {
+      return 'all';
+    }
+    return activeGroup;
+  }, [activeGroup, categories]);
+
+  const isSpaceView = resolvedActiveGroup === 'spaces';
+  const activeTab: TagType = isSpaceView ? 'SPACE' : 'TAG';
 
   const spaceTags =
-    reorderedSpaceTags && reorderedSpaceTags.base === tags
+    reorderedSpaceTags && reorderedSpaceTags.base === rawSpaceTags
       ? reorderedSpaceTags.items
-      : activeTab === 'SPACE'
-        ? tags
-        : EMPTY_TAGS;
-  const validSelectedTagIds = React.useMemo(
-    () => selectedTagIds.filter((id) => tags.some((tag) => tag.id === id)),
-    [selectedTagIds, tags],
+      : rawSpaceTags;
+
+  const trimmedSearch = search.trim();
+  const isSearching = Boolean(trimmedSearch);
+
+  const filteredSpaceTags = React.useMemo(() => {
+    if (!trimmedSearch) return spaceTags;
+    const keyword = trimmedSearch.toLowerCase();
+    return spaceTags.filter((tag) => tag.name.toLowerCase().includes(keyword));
+  }, [spaceTags, trimmedSearch]);
+
+  const filteredOrdinaryTags = React.useMemo(() => {
+    if (!trimmedSearch) return ordinaryTags;
+    const keyword = trimmedSearch.toLowerCase();
+    return ordinaryTags.filter(
+      (tag) =>
+        tag.name.toLowerCase().includes(keyword) ||
+        (tag.category?.name?.toLowerCase().includes(keyword) ?? false),
+    );
+  }, [ordinaryTags, trimmedSearch]);
+
+  const { groupedOrdinaryTags, countsByCategory, tagsByCategoryId, uncategorizedTags } =
+    React.useMemo(() => {
+      const grouped = groupTagsByCategory(filteredOrdinaryTags);
+      const counts = new Map<number, number>();
+      const byCat = new Map<number, Tag[]>();
+      let uncategorized: Tag[] = [];
+      for (const group of grouped) {
+        if (group.category) {
+          counts.set(group.category.id, group.tags.length);
+          byCat.set(group.category.id, group.tags);
+        } else {
+          uncategorized = group.tags;
+        }
+      }
+      return {
+        groupedOrdinaryTags: grouped,
+        countsByCategory: counts,
+        tagsByCategoryId: byCat,
+        uncategorizedTags: uncategorized,
+      };
+    }, [filteredOrdinaryTags]);
+
+  const uncategorizedCount = uncategorizedTags.length;
+
+  const displayedTags = React.useMemo(() => {
+    if (resolvedActiveGroup === 'spaces') return filteredSpaceTags;
+    if (resolvedActiveGroup === 'all') return filteredOrdinaryTags;
+    if (resolvedActiveGroup === 'uncategorized') return uncategorizedTags;
+    return tagsByCategoryId.get(resolvedActiveGroup) ?? EMPTY_TAGS;
+  }, [
+    filteredOrdinaryTags,
+    filteredSpaceTags,
+    resolvedActiveGroup,
+    tagsByCategoryId,
+    uncategorizedTags,
+  ]);
+
+  const sectionedTagGroups = React.useMemo(() => {
+    if (resolvedActiveGroup !== 'all' || categories.length === 0) return null;
+    return groupedOrdinaryTags.map(({ category, tags }) =>
+      category
+        ? {
+            key: String(category.id),
+            title: category.name,
+            Icon: getTagCategoryIcon(category.name) ?? Layers,
+            tags,
+          }
+        : {
+            key: 'uncategorized',
+            title: '未分类',
+            Icon: Hash,
+            tags,
+          },
+    );
+  }, [categories.length, groupedOrdinaryTags, resolvedActiveGroup]);
+
+  const validSelectedTagIds = React.useMemo(() => {
+    const visibleIds = new Set(displayedTags.map((tag) => tag.id));
+    return selectedTagIds.filter((id) => visibleIds.has(id));
+  }, [displayedTags, selectedTagIds]);
+  const selectedSet = React.useMemo(() => new Set(validSelectedTagIds), [validSelectedTagIds]);
+  const selectedTags = React.useMemo(
+    () => displayedTags.filter((tag) => selectedSet.has(tag.id)),
+    [displayedTags, selectedSet],
+  );
+  const allDisplayedSelected =
+    displayedTags.length > 0 && validSelectedTagIds.length === displayedTags.length;
+
+  const isBusy =
+    createCategory.isPending ||
+    updateCategory.isPending ||
+    reorderCategories.isPending ||
+    reorderSpaceTags.isPending ||
+    bulkSetTagCategory.isPending;
+
+  const canDragSpace = isSpaceView && canUpdate && !isSearching && displayedTags.length > 1;
+  const sortableItems = React.useMemo(
+    () => displayedTags.map((tag) => ({ key: String(tag.id), tag })),
+    [displayedTags],
+  );
+  const {
+    sensors,
+    draggingItem,
+    draggingItemWidth,
+    clearDragState,
+    handleDragStart,
+    handleDragEnd,
+  } = useSortableListDnd({
+    items: sortableItems,
+    onSelectItem: () => undefined,
+    onReorderItems: (activeKey, overKey) => {
+      if (!canDragSpace || isBusy) return;
+      const oldIndex = displayedTags.findIndex((t) => String(t.id) === activeKey);
+      const newIndex = displayedTags.findIndex((t) => String(t.id) === overKey);
+      if (oldIndex < 0 || newIndex < 0 || oldIndex === newIndex) return;
+      const next = arrayMove(displayedTags, oldIndex, newIndex);
+      void handleReorderSpaces(next.map((t) => t.id));
+    },
+  });
+
+  const activeGroupTitle = React.useMemo(() => {
+    if (resolvedActiveGroup === 'spaces') return '空间';
+    if (resolvedActiveGroup === 'all') return '全部标签';
+    if (resolvedActiveGroup === 'uncategorized') return '未分类';
+    return categories.find((c) => c.id === resolvedActiveGroup)?.name ?? '全部标签';
+  }, [categories, resolvedActiveGroup]);
+
+  const defaultCreateCategoryId =
+    typeof resolvedActiveGroup === 'number' ? resolvedActiveGroup : null;
+
+  const handleGroupChange = (nextGroup: TagBrowserFilter) => {
+    if (nextGroup !== resolvedActiveGroup) {
+      setSelectedTagIds([]);
+    }
+    setActiveGroup(nextGroup);
+  };
+
+  const openCreateDialog = (categoryId: number | null = defaultCreateCategoryId) => {
+    setDialogMode('create');
+    setEditingTag(null);
+    setCreateDefaultCategoryId(activeTab === 'SPACE' ? null : categoryId);
+    setIsDialogOpen(true);
+  };
+
+  const openEditDialog = (item: Tag) => {
+    setDialogMode('edit');
+    setEditingTag(item);
+    setIsDialogOpen(true);
+  };
+
+  const openDeleteTagDialog = (item: Tag) => {
+    setDeleteTarget({ kind: 'tag', item });
+  };
+
+  const renderOrdinaryTagGrid = (tags: Tag[]) => (
+    <div className={TAG_GRID_CLASS}>
+      {tags.map((tag) => (
+        <TagGridCell
+          key={tag.id}
+          tag={tag}
+          isSpace={false}
+          isSelected={selectedSet.has(tag.id)}
+          canUpdate={canUpdate}
+          canDelete={canDelete}
+          onToggleSelect={handleToggleTagSelection}
+          onEdit={openEditDialog}
+          onDelete={openDeleteTagDialog}
+        />
+      ))}
+    </div>
   );
 
-  const handleSubmit = async (payload: { name: string; tag_type: TagType; color?: string }) => {
+  const fallbackSearchSwitch: { target: TagBrowserFilter; label: string } | null = !isSearching
+    ? null
+    : resolvedActiveGroup !== 'all' && filteredOrdinaryTags.length > 0
+      ? { target: 'all', label: `查看全部标签中的 ${filteredOrdinaryTags.length} 个匹配` }
+      : !isSpaceView && filteredSpaceTags.length > 0
+        ? { target: 'spaces', label: `查看空间中的 ${filteredSpaceTags.length} 个匹配` }
+        : null;
+
+  const handleSubmit = async (payload: {
+    name: string;
+    tag_type: TagType;
+    color?: string;
+    category_id?: number | null;
+  }) => {
     try {
       if (dialogMode === 'create') {
-        await createTag.mutateAsync({
-          ...payload,
-        });
+        await createTag.mutateAsync({ ...payload, allow_reuse: false });
         toast.success(`${typeLabel[payload.tag_type]}已创建`);
       } else if (editingTag) {
-        await updateTag.mutateAsync({
-          id: editingTag.id,
-          data: payload,
-        });
+        await updateTag.mutateAsync({ id: editingTag.id, data: payload });
         toast.success('标签已更新');
       }
-      handleActiveTabChange(payload.tag_type);
+      if (payload.tag_type === 'SPACE') {
+        setActiveGroup('spaces');
+      } else if (resolvedActiveGroup === 'spaces') {
+        setActiveGroup(payload.category_id ?? 'all');
+      }
       setIsDialogOpen(false);
     } catch (error) {
       showApiError(error, '保存失败');
@@ -133,16 +322,26 @@ export const TagManagementPage: React.FC = () => {
     );
   };
 
-  const handleMerge = async () => {
-    if (validSelectedTagIds.length < 2 || !mergedName.trim()) return;
+  const handleToggleAllDisplayed = () => {
+    setSelectedTagIds(allDisplayedSelected ? [] : displayedTags.map((tag) => tag.id));
+  };
+
+  const handleMerge = async ({
+    mergedName,
+    categoryId,
+  }: {
+    mergedName: string;
+    categoryId: number | null;
+  }) => {
+    if (validSelectedTagIds.length < 2 || !mergedName) return;
     try {
       await mergeTag.mutateAsync({
         source_tag_ids: validSelectedTagIds,
-        merged_name: mergedName.trim(),
+        merged_name: mergedName,
+        ...(activeTab === 'TAG' && { category_id: categoryId }),
       });
       toast.success('标签已合并');
       setSelectedTagIds([]);
-      setMergedName('');
       setIsMergeDialogOpen(false);
     } catch (error) {
       showApiError(error, '合并失败');
@@ -152,172 +351,287 @@ export const TagManagementPage: React.FC = () => {
   const handleDelete = async () => {
     if (!deleteTarget) return;
     try {
-      await deleteTag.mutateAsync(deleteTarget.id);
-      toast.success('标签已删除');
+      if (deleteTarget.kind === 'category') {
+        await deleteCategory.mutateAsync(deleteTarget.item.id);
+        toast.success('分组已删除，下属标签已变为未分类');
+      } else {
+        await deleteTag.mutateAsync(deleteTarget.item.id);
+        toast.success('标签已删除');
+      }
       setDeleteTarget(null);
     } catch (error) {
       showApiError(error, '删除失败');
     }
   };
 
-  const handleSpaceDialogSubmit = async ({ name, color }: { name: string; color: string }) => {
+  const handleCreateCategory = async (name: string): Promise<boolean> => {
     try {
-      await createTag.mutateAsync({
-        name,
-        tag_type: 'SPACE',
-        color,
-      });
-      toast.success('space 已添加');
-      setIsSpaceDialogOpen(false);
+      await createCategory.mutateAsync({ name });
+      toast.success('分组已创建');
+      return true;
     } catch (error) {
-      showApiError(error, '添加失败');
+      showApiError(error, '创建分组失败');
+      return false;
     }
   };
 
-  const handleSpaceTagReorder = async (activeKey: string, overKey: string) => {
-    if (activeTab !== 'SPACE' || !!search || reorderSpaceTags.isPending) {
-      return;
-    }
-
-    const oldIndex = spaceTags.findIndex((tag) => tag.id === Number(activeKey));
-    const newIndex = spaceTags.findIndex((tag) => tag.id === Number(overKey));
-    if (oldIndex < 0 || newIndex < 0 || oldIndex === newIndex) {
-      return;
-    }
-
-    const nextSpaceTags = arrayMove(spaceTags, oldIndex, newIndex);
-    setReorderedSpaceTags({ base: tags, items: nextSpaceTags });
-
+  const handleRenameCategory = async (id: number, name: string): Promise<boolean> => {
     try {
-      await reorderSpaceTags.mutateAsync({
-        ordered_tag_ids: nextSpaceTags.map((tag) => tag.id),
-      });
+      await updateCategory.mutateAsync({ id, data: { name } });
+      toast.success('分组名称已更新');
+      return true;
+    } catch (error) {
+      showApiError(error, '更新分组失败');
+      return false;
+    }
+  };
+
+  const handleReorderCategories = async (orderedIds: number[]) => {
+    try {
+      await reorderCategories.mutateAsync({ ordered_category_ids: orderedIds });
+      toast.success('分组顺序已更新');
+    } catch (error) {
+      showApiError(error, '调整分组顺序失败');
+    }
+  };
+
+  async function handleReorderSpaces(orderedIds: number[]) {
+    if (trimmedSearch || reorderSpaceTags.isPending) return;
+    const byId = new Map(spaceTags.map((tag) => [tag.id, tag]));
+    const nextSpaceTags = orderedIds.map((id) => byId.get(id)).filter((t): t is Tag => Boolean(t));
+    if (nextSpaceTags.length !== spaceTags.length) return;
+    setReorderedSpaceTags({ base: rawSpaceTags, items: nextSpaceTags });
+    try {
+      await reorderSpaceTags.mutateAsync({ ordered_tag_ids: orderedIds });
       toast.success('空间顺序已更新');
     } catch (error) {
       setReorderedSpaceTags(null);
       showApiError(error, '排序更新失败');
     }
+  }
+
+  const handleBulkMoveCategory = async (tagIds: number[], categoryId: number | null) => {
+    try {
+      const res = await bulkSetTagCategory.mutateAsync({
+        tag_ids: tagIds,
+        category_id: categoryId,
+      });
+      toast.success(`已移动 ${res.updated} 个标签的分组`);
+      setSelectedTagIds([]);
+    } catch (error) {
+      showApiError(error, '批量移分组失败');
+    }
   };
 
-  const visibleTags = activeTab === 'SPACE' && !search ? spaceTags : tags;
-  const canDragSpaceTags = activeTab === 'SPACE' && canUpdate && !search && visibleTags.length > 1;
-  const visibleSpaceTagIds = React.useMemo(
-    () => visibleTags.map((tag) => String(tag.id)),
-    [visibleTags],
-  );
-  const sortableSpaceTags = React.useMemo(
-    () => visibleTags.map((tag) => ({ key: String(tag.id), tag })),
-    [visibleTags],
-  );
-  const {
-    sensors,
-    draggingItem,
-    draggingItemWidth,
-    clearDragState,
-    handleDragStart,
-    handleDragEnd,
-  } = useSortableListDnd({
-    items: sortableSpaceTags,
-    onSelectItem: () => undefined,
-    onReorderItems: handleSpaceTagReorder,
-  });
+  const isLoading = isSpaceView ? isLoadingSpaces : isLoadingTags;
 
   return (
-    <PageShell>
-      <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between sm:gap-3">
-        <div className="flex w-full flex-col gap-3 sm:w-auto">
-          <SegmentedControl
-            className="w-full max-w-sm shrink-0 sm:w-auto"
-            options={TAG_TYPE_SEGMENT_OPTIONS}
-            value={activeTab}
-            onChange={(v) => handleActiveTabChange(v as TagType)}
-          />
-        </div>
-        <div className="flex min-w-0 flex-1 flex-col gap-3 sm:flex-row sm:items-center sm:justify-end">
-          <SearchInput
-            value={searchInput}
-            onChange={setSearchInput}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter') {
-                setSearch(searchInput.trim());
-              }
-            }}
-            placeholder="搜索标签名称"
-            className="w-full sm:w-[20rem] sm:max-w-full sm:shrink-0"
-          />
-          {canUpdate && validSelectedTagIds.length >= 2 && (
-            <Button
-              variant="outline"
-              size="sm"
-              className="h-10 shrink-0 rounded-full border-white/80 px-4 text-[12px] font-semibold tracking-[0.08em] text-foreground shadow-[0_12px_28px_rgba(15,23,42,0.08)]"
-              onClick={() => {
-                setMergedName('');
-                setIsMergeDialogOpen(true);
-              }}
-            >
-              <GitMerge className="h-3.5 w-3.5" />
-              合并标签
-              <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-foreground px-1.5 py-0.5 text-[10px] font-bold leading-none text-white">
-                {validSelectedTagIds.length}
-              </span>
-            </Button>
-          )}
-          {canCreate &&
-            (activeTab === 'SPACE' ? (
-              <CircleButton
-                onClick={() => {
-                  setIsSpaceDialogOpen(true);
-                }}
-                label="新建空间"
-                className="shrink-0"
-              />
-            ) : (
-              <CircleButton
-                onClick={() => {
-                  setDialogMode('create');
-                  setEditingTag(null);
-                  setIsDialogOpen(true);
-                }}
-                label={`新建${typeLabel[activeTab]}`}
-                className="shrink-0"
-              />
-            ))}
-        </div>
-      </div>
+    <PageWorkbench className="gap-0">
+      <section className="grid h-full min-h-[480px] grid-cols-1 overflow-hidden rounded-xl border border-border/70 bg-card lg:min-h-0 lg:grid-cols-[232px_minmax(0,1fr)]">
+        <TagCategorySidebar
+          activeGroup={resolvedActiveGroup}
+          onActiveGroupChange={handleGroupChange}
+          categories={categories}
+          spaceCount={filteredSpaceTags.length}
+          ordinaryTagCount={filteredOrdinaryTags.length}
+          uncategorizedCount={uncategorizedCount}
+          countsByCategory={countsByCategory}
+          canCreate={canCreate}
+          canUpdate={canUpdate}
+          canDelete={canDelete}
+          isBusy={isBusy}
+          onCreateCategory={handleCreateCategory}
+          onRenameCategory={handleRenameCategory}
+          onDeleteCategory={(cat) => setDeleteTarget({ kind: 'category', item: cat })}
+          onReorderCategories={handleReorderCategories}
+        />
 
-      <div className="flex flex-1 min-h-0 flex-col">
-        {isLoading ? (
-          <div className="flex flex-wrap gap-3">
-            {Array.from({ length: 16 }).map((_, index) => (
-              <div
-                key={index}
-                className="h-12 w-32 animate-pulse rounded-full border border-border/60 bg-muted/50"
-              />
-            ))}
-          </div>
-        ) : visibleTags.length === 0 ? (
-          <EmptyState
-            icon={
-              activeTab === 'SPACE' ? (
-                <Shapes className="h-12 w-12" />
-              ) : (
-                <Hash className="h-12 w-12" />
-              )
-            }
-            title={`暂无${typeLabel[activeTab]}`}
-            description={
-              search ? '没有匹配的标签，换个关键词试试。' : '创建后会以胶囊形式集中展示在这里。'
-            }
-            className="rounded-xl border border-dashed border-border/70 bg-muted/20"
-          />
-        ) : (
-          <div className="flex flex-col gap-2.5">
-            {activeTab === 'SPACE' && canUpdate && (
-              <p className="text-[11px] font-medium text-text-muted">
-                {search ? '搜索结果不支持拖拽排序' : '拖动卡片调整顺序'}
-              </p>
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-card">
+          <div
+            className={cn(
+              'flex min-h-14 shrink-0 flex-wrap items-center justify-between gap-3 border-b border-border/60 px-4 py-2 transition-colors',
+              validSelectedTagIds.length > 0 && 'bg-interaction-surface',
             )}
-            {activeTab === 'SPACE' ? (
+          >
+            {validSelectedTagIds.length > 0 ? (
+              <div className="flex flex-wrap items-center gap-2.5 text-xs">
+                <span className="font-semibold text-foreground">
+                  已选{' '}
+                  <span className="tabular-nums text-primary">{validSelectedTagIds.length}</span> 个
+                </span>
+                {displayedTags.length > 0 && (
+                  <Button
+                    type="button"
+                    variant="link"
+                    size="none"
+                    onClick={handleToggleAllDisplayed}
+                    className="text-xs font-medium hover:text-primary"
+                  >
+                    {allDisplayedSelected ? '取消全选' : '全选当前'}
+                  </Button>
+                )}
+
+                {!isSpaceView && canUpdate && (
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="xs"
+                        disabled={isBusy}
+                        className="gap-1.5"
+                      >
+                        <FolderInput className="h-3.5 w-3.5" />
+                        移至分组
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="start" className="w-48">
+                      <DropdownMenuItem
+                        onSelect={() => void handleBulkMoveCategory(validSelectedTagIds, null)}
+                        className="text-text-muted"
+                      >
+                        <Hash className="opacity-70" />
+                        <span>未分类</span>
+                      </DropdownMenuItem>
+                      {categories.map((category) => {
+                        const CategoryIcon = getTagCategoryIcon(category.name) ?? Layers;
+                        return (
+                          <DropdownMenuItem
+                            key={category.id}
+                            onSelect={() =>
+                              void handleBulkMoveCategory(validSelectedTagIds, category.id)
+                            }
+                          >
+                            <CategoryIcon className="opacity-70" />
+                            <span className="truncate">{category.name}</span>
+                          </DropdownMenuItem>
+                        );
+                      })}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                )}
+
+                {canUpdate && validSelectedTagIds.length >= 2 && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="xs"
+                    onClick={() => setIsMergeDialogOpen(true)}
+                    className="gap-1.5"
+                  >
+                    <GitMerge className="h-3.5 w-3.5" />
+                    {isSpaceView ? '合并空间' : '合并标签'}
+                  </Button>
+                )}
+
+                {isSpaceView && canUpdate && validSelectedTagIds.length === 1 && (
+                  <span className="text-xs text-text-muted">再选 1 个可合并</span>
+                )}
+
+                <Button
+                  type="button"
+                  variant="link"
+                  size="none"
+                  onClick={() => setSelectedTagIds([])}
+                  className="px-1 text-xs font-medium"
+                >
+                  取消
+                </Button>
+              </div>
+            ) : (
+              <div className="flex items-center gap-2.5 text-xs">
+                <span className="text-base font-semibold tracking-[-0.01em] text-foreground">
+                  {activeGroupTitle}
+                </span>
+                <span className="text-text-muted tabular-nums">· {displayedTags.length}</span>
+                {canDragSpace && (
+                  <span className="hidden text-text-muted/65 sm:inline">拖拽调整顺序</span>
+                )}
+                {canUpdate && displayedTags.length > 0 && (
+                  <Button
+                    type="button"
+                    variant="link"
+                    size="none"
+                    onClick={handleToggleAllDisplayed}
+                    className="text-xs font-medium hover:text-primary"
+                  >
+                    全选
+                  </Button>
+                )}
+              </div>
+            )}
+
+            <div className="flex w-full items-center gap-2 sm:w-auto">
+              <SearchInput
+                value={search}
+                onChange={setSearch}
+                onClear={() => setSearch('')}
+                placeholder="搜索空间或标签名称"
+                className="w-full sm:w-60"
+                inputClassName="h-[2.125rem] rounded-lg"
+              />
+              {validSelectedTagIds.length === 0 && canCreate && (
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => openCreateDialog(defaultCreateCategoryId)}
+                  className="shrink-0"
+                >
+                  <Plus />
+                  {isSpaceView ? '新建空间' : '新建标签'}
+                </Button>
+              )}
+            </div>
+          </div>
+
+          <ScrollContainer className="min-h-0 flex-1 overflow-y-auto p-4">
+            {isLoading ? (
+              <div className={TAG_GRID_CLASS}>
+                {Array.from({ length: 12 }).map((_, index) => (
+                  <Skeleton key={index} className="h-9 rounded-lg" />
+                ))}
+              </div>
+            ) : displayedTags.length === 0 ? (
+              <EmptyState
+                icon={isSpaceView ? Shapes : TagIcon}
+                iconSize="sm"
+                description={
+                  isSpaceView
+                    ? isSearching
+                      ? '没有匹配的空间'
+                      : '暂无空间'
+                    : isSearching
+                      ? '当前分组下没有匹配的标签'
+                      : '当前分组暂无标签'
+                }
+                className="py-16"
+              >
+                {isSearching
+                  ? fallbackSearchSwitch && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="xs"
+                        onClick={() => handleGroupChange(fallbackSearchSwitch.target)}
+                        className="mt-4"
+                      >
+                        {fallbackSearchSwitch.label}
+                      </Button>
+                    )
+                  : canCreate && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="xs"
+                        onClick={() => openCreateDialog(defaultCreateCategoryId)}
+                        className="mt-4 gap-1"
+                      >
+                        <Plus className="h-3.5 w-3.5" />
+                        {isSpaceView ? '新建空间' : '新建标签'}
+                      </Button>
+                    )}
+              </EmptyState>
+            ) : isSpaceView ? (
               <DndContext
                 sensors={sensors}
                 collisionDetection={closestCenter}
@@ -325,47 +639,39 @@ export const TagManagementPage: React.FC = () => {
                 onDragCancel={clearDragState}
                 onDragEnd={handleDragEnd}
               >
-                <SortableContext items={visibleSpaceTagIds} strategy={rectSortingStrategy}>
-                  <div className="flex flex-wrap content-start gap-3">
-                    {visibleTags.map((tag) => {
-                      const accentColor = getTagRingColor(tag);
-                      const isSelected = validSelectedTagIds.includes(tag.id);
-
-                      return (
-                        <SortableSpaceTagItem
-                          key={tag.id}
-                          tag={tag}
-                          accentColor={accentColor}
-                          isSelected={isSelected}
-                          canUpdate={canUpdate}
-                          canDelete={canDelete}
-                          dragDisabled={!canDragSpaceTags || reorderSpaceTags.isPending}
-                          onClick={() => handleToggleTagSelection(tag.id)}
-                          onEdit={() => {
-                            setDialogMode('edit');
-                            setEditingTag(tag);
-                            setIsDialogOpen(true);
-                          }}
-                          onDelete={() => {
-                            setDeleteTarget(tag);
-                          }}
-                        />
-                      );
-                    })}
+                <SortableContext
+                  items={displayedTags.map((t) => String(t.id))}
+                  strategy={rectSortingStrategy}
+                >
+                  <div className={TAG_GRID_CLASS}>
+                    {displayedTags.map((tag) => (
+                      <SortableSpaceCell
+                        key={tag.id}
+                        tag={tag}
+                        isSpace
+                        isSelected={selectedSet.has(tag.id)}
+                        canUpdate={canUpdate}
+                        canDelete={canDelete}
+                        dragDisabled={!canDragSpace || isBusy}
+                        onToggleSelect={handleToggleTagSelection}
+                        onEdit={openEditDialog}
+                        onDelete={openDeleteTagDialog}
+                      />
+                    ))}
                   </div>
                 </SortableContext>
                 <DragOverlay>
                   {draggingItem?.tag ? (
                     <div style={draggingItemWidth ? { width: draggingItemWidth } : undefined}>
-                      <SortableSpaceTagItem
+                      <SortableSpaceCell
                         tag={draggingItem.tag}
-                        accentColor={getTagRingColor(draggingItem.tag)}
-                        isSelected={validSelectedTagIds.includes(draggingItem.tag.id)}
+                        isSpace
+                        isSelected={selectedSet.has(draggingItem.tag.id)}
                         canUpdate={canUpdate}
                         canDelete={canDelete}
                         dragDisabled
                         isOverlay
-                        onClick={() => undefined}
+                        onToggleSelect={() => undefined}
                         onEdit={() => undefined}
                         onDelete={() => undefined}
                       />
@@ -373,181 +679,68 @@ export const TagManagementPage: React.FC = () => {
                   ) : null}
                 </DragOverlay>
               </DndContext>
-            ) : (
-              <div className="flex flex-wrap content-start gap-3">
-                {visibleTags.map((tag) => {
-                  const accentColor = getTagRingColor(tag);
-                  const isSelected = validSelectedTagIds.includes(tag.id);
-
-                  return (
-                    <article
-                      key={tag.id}
-                      onClick={() => handleToggleTagSelection(tag.id)}
-                      className={cn(
-                        'group relative inline-flex min-w-0 max-w-full cursor-pointer items-center gap-2.5 rounded-full border pl-3 pr-2 py-2 text-left transition-all duration-200',
-                        isSelected && 'ring-2 ring-primary/35',
-                        'border-border/70 bg-[linear-gradient(135deg,rgba(255,255,255,0.98),rgba(248,250,252,0.98))] shadow-[0_10px_24px_rgba(15,23,42,0.06)]',
-                      )}
-                      style={
-                        accentColor
-                          ? {
-                              boxShadow: `0 12px 30px color-mix(in srgb, ${accentColor} 20%, transparent)`,
-                            }
-                          : undefined
-                      }
-                    >
-                      <SelectionIndicator
-                        color={accentColor}
-                        selected={isSelected}
-                        className="transition-all"
-                      />
-
-                      <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-                        <h3 className="max-w-[14rem] truncate pr-1 text-[13px] font-semibold text-foreground">
-                          {tag.name}
-                        </h3>
-                      </div>
-
-                      {(canUpdate || canDelete) && (
-                        <div className="ml-1 flex shrink-0 items-center gap-1 opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100">
-                          {canUpdate && (
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              className="h-7 w-7 rounded-full p-0 text-text-muted hover:bg-black/5 hover:text-foreground"
-                              onClick={(event) => {
-                                event.stopPropagation();
-                                setDialogMode('edit');
-                                setEditingTag(tag);
-                                setIsDialogOpen(true);
-                              }}
-                            >
-                              <Pencil className="h-3.5 w-3.5" />
-                            </Button>
-                          )}
-                          {canDelete && (
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              className="h-7 w-7 rounded-full p-0 text-text-muted hover:bg-destructive/10 hover:text-destructive"
-                              onClick={(event) => {
-                                event.stopPropagation();
-                                setDeleteTarget(tag);
-                              }}
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </Button>
-                          )}
-                        </div>
-                      )}
-                    </article>
-                  );
-                })}
+            ) : sectionedTagGroups ? (
+              <div className="space-y-5">
+                {sectionedTagGroups.map(({ key, title, Icon, tags: groupTags }) => (
+                  <section key={key} className="space-y-2">
+                    <div className="flex items-center gap-1.5 text-xs font-medium text-text-muted">
+                      <Icon className="h-3.5 w-3.5 opacity-75" />
+                      <span>{title}</span>
+                      <span className="text-[11px] tabular-nums opacity-65">
+                        · {groupTags.length}
+                      </span>
+                    </div>
+                    {renderOrdinaryTagGrid(groupTags)}
+                  </section>
+                ))}
               </div>
+            ) : (
+              renderOrdinaryTagGrid(displayedTags)
             )}
-          </div>
-        )}
-      </div>
+          </ScrollContainer>
+        </div>
+      </section>
 
       <TagFormDialog
         open={isDialogOpen}
         onOpenChange={setIsDialogOpen}
         mode={dialogMode}
         initialTagType={editingTag?.tag_type ?? activeTab}
+        categories={categories}
+        defaultCategoryId={createDefaultCategoryId}
         tag={editingTag}
         onSubmit={handleSubmit}
         isSubmitting={createTag.isPending || updateTag.isPending}
       />
 
-      <SpaceTagQuickCreateDialog
-        open={isSpaceDialogOpen}
-        onOpenChange={setIsSpaceDialogOpen}
-        mode="create"
-        onSubmit={handleSpaceDialogSubmit}
-        isSubmitting={createTag.isPending}
-      />
-
-      <Dialog
+      <TagMergeDialog
         open={isMergeDialogOpen}
-        onOpenChange={(open) => {
-          setIsMergeDialogOpen(open);
-          if (!open) {
-            setMergedName('');
-          }
-        }}
-      >
-        <DialogContent className="max-w-[540px]">
-          <DialogHeader>
-            <DialogTitle>{activeTab === 'SPACE' ? '合并这组空间' : '合并这组标签'}</DialogTitle>
-            <DialogDescription>
-              已选 {validSelectedTagIds.length} 个{activeTab === 'SPACE' ? '空间' : '普通标签'}
-              ，输入一个统一名称后，系统会把引用关系收束到同一个标签上。
-            </DialogDescription>
-          </DialogHeader>
-
-          <div className="space-y-5 pt-1">
-            <div className="space-y-2">
-              <p className="text-xs font-medium text-text-muted">已选标签</p>
-              <div className="flex flex-wrap gap-2">
-                {tags
-                  .filter((tag) => validSelectedTagIds.includes(tag.id))
-                  .map((tag) => (
-                    <span
-                      key={tag.id}
-                      className="inline-flex items-center rounded-md border border-border bg-muted/60 px-2.5 py-1 text-xs font-medium text-foreground"
-                    >
-                      {tag.name}
-                    </span>
-                  ))}
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <p className="text-xs font-medium text-text-muted">合并后名称</p>
-              <Input
-                value={mergedName}
-                onChange={(event) => setMergedName(event.target.value)}
-                placeholder="输入合并后的标签名"
-                className="h-11 bg-card px-3.5 text-sm font-medium"
-              />
-              <p className="text-xs leading-5 text-text-muted">
-                合并后只保留一个标签实体，其他已选标签会被移除，知识和题目的引用关系会自动迁移。
-              </p>
-            </div>
-          </div>
-
-          <DialogFooter className="mt-2 gap-2 border-t border-border/70 pt-4 sm:space-x-0">
-            <Button
-              variant="outline"
-              onClick={() => {
-                setIsMergeDialogOpen(false);
-                setMergedName('');
-              }}
-            >
-              取消
-            </Button>
-            <Button
-              onClick={() => void handleMerge()}
-              disabled={validSelectedTagIds.length < 2 || !mergedName.trim() || mergeTag.isPending}
-            >
-              {mergeTag.isPending ? '合并中...' : '确认合并'}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+        onOpenChange={setIsMergeDialogOpen}
+        tagType={activeTab}
+        selectedTags={selectedTags}
+        categories={categories}
+        isSubmitting={mergeTag.isPending}
+        onConfirm={handleMerge}
+      />
 
       <ConfirmDialog
         open={!!deleteTarget}
         onOpenChange={(open) => !open && setDeleteTarget(null)}
-        title="删除标签"
+        title={deleteTarget?.kind === 'category' ? '删除分组' : '删除标签'}
         description={
-          deleteTarget ? `确认删除「${deleteTarget.name}」吗？相关知识或题目引用会被同步清理。` : ''
+          deleteTarget
+            ? deleteTarget.kind === 'category'
+              ? `确认删除分组「${deleteTarget.item.name}」吗？该分组下的标签不会被删除，而是变为未分类。`
+              : `确认删除「${deleteTarget.item.name}」吗？相关知识或题目引用会被同步清理。`
+            : ''
         }
         confirmText="删除"
         confirmVariant="destructive"
         onConfirm={handleDelete}
-        isConfirming={deleteTag.isPending}
+        isConfirming={
+          deleteTarget?.kind === 'category' ? deleteCategory.isPending : deleteTag.isPending
+        }
       />
-    </PageShell>
+    </PageWorkbench>
   );
 };

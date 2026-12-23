@@ -2,6 +2,8 @@
 
 from django.db.models import Count, Prefetch, Q, QuerySet
 
+from apps.tags.models import Tag
+
 from .models import Question, QuestionOption
 
 
@@ -15,7 +17,7 @@ def question_base_queryset() -> QuerySet:
             'question_options',
             queryset=QuestionOption.objects.order_by('sort_order', 'id'),
         ),
-        'tags',
+        Prefetch('tags', queryset=Tag.objects.select_related('category')),
     ).annotate(
         usage_count=Count('quiz_uses', distinct=True),
     )

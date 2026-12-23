@@ -39,8 +39,20 @@ def build_knowledge_revision_payload(knowledge: Knowledge) -> dict:
         'related_links': knowledge.related_links,
         'space_tag_name': knowledge.space_tag.name if knowledge.space_tag else '',
         'tags_json': [
-            {'id': tag.id, 'name': tag.name, 'tag_type': tag.tag_type, 'category': tag.category}
-            for tag in knowledge.tags.order_by('id')
+            {
+                'id': tag.id,
+                'name': tag.name,
+                'tag_type': tag.tag_type,
+                'category': (
+                    {
+                        'id': tag.category_id,
+                        'name': tag.category.name,
+                    }
+                    if tag.category_id
+                    else None
+                ),
+            }
+            for tag in knowledge.tags.select_related('category').order_by('id')
         ],
     }
 

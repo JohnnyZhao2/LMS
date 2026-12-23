@@ -109,14 +109,14 @@ class KnowledgeDetailSerializer(KnowledgeListSerializer):
             return []
         rows = (
             Knowledge.objects.filter(external_doc_url=obj.external_doc_url)
-            .prefetch_related('tags')
+            .prefetch_related('tags__category')
             .order_by('id')
         )
         siblings = [
             {
                 'id': item.id,
                 'title': item.title or '未命名知识',
-                'section': next((t.name for t in item.tags.all() if t.category == '所属系统'), ''),
+                'section': next((t.name for t in item.tags.all() if t.category and t.category.name == '所属系统'), ''),
             }
             for item in rows
         ]

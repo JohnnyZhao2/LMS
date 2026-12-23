@@ -41,7 +41,7 @@ const QUICK_CREATE_ACTIONS: QuickCreateAction[] = [
     key: 'question',
     entity: 'question',
     label: '题库题目',
-    route: `${ROUTES.QUESTIONS}/create`,
+    route: `${ROUTES.QUESTIONS}?create=1`,
     permission: 'questions.add_question',
   },
   {

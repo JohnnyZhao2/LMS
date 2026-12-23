@@ -34,6 +34,7 @@ export const invalidateAfterGradingMutation = (queryClient: QueryClient) =>
 const knowledgeCollectionKeys = [
   queryKeys.knowledge.listRoot(),
   queryKeys.tasks.resourceOptionsRoot(),
+  queryKeys.tags.all(),
 ] as const;
 
 export const invalidateAfterKnowledgeUpdate = (queryClient: QueryClient) =>
@@ -41,13 +42,6 @@ export const invalidateAfterKnowledgeUpdate = (queryClient: QueryClient) =>
 
 export const invalidateAfterKnowledgeMutation = (queryClient: QueryClient) =>
   invalidateMany(queryClient, [...knowledgeCollectionKeys, queryKeys.knowledge.detailRoot()]);
-
-export const invalidateAfterKnowledgeBulkImport = (queryClient: QueryClient) =>
-  invalidateMany(queryClient, [
-    ...knowledgeCollectionKeys,
-    queryKeys.knowledge.detailRoot(),
-    queryKeys.tags.all(),
-  ]);
 
 export const invalidateAfterKnowledgeViewMutation = (queryClient: QueryClient) =>
   invalidateMany(queryClient, [queryKeys.knowledge.listRoot()]);
@@ -64,6 +58,7 @@ export const invalidateAfterQuizMutation = (queryClient: QueryClient) =>
     queryKeys.quizzes.all(),
     queryKeys.quizzes.detailRoot(),
     queryKeys.questions.all(),
+    queryKeys.tags.all(),
     queryKeys.tasks.resourceOptionsRoot(),
   ]);
 
@@ -85,6 +80,7 @@ export const invalidateAfterTagMutation = (queryClient: QueryClient) =>
   invalidateMany(queryClient, [
     queryKeys.tags.all(),
     queryKeys.questions.all(),
+    queryKeys.quizzes.detailRoot(),
     queryKeys.knowledge.listRoot(),
     queryKeys.knowledge.detailRoot(),
     queryKeys.tasks.resourceOptionsRoot(),

@@ -3,7 +3,7 @@
 from collections import defaultdict
 from typing import Optional
 
-from django.db.models import Q, QuerySet
+from django.db.models import Prefetch, Q, QuerySet
 
 from apps.tags.models import Tag
 
@@ -15,7 +15,9 @@ def knowledge_base_queryset() -> QuerySet:
         'created_by',
         'updated_by',
         'space_tag',
-    ).prefetch_related('tags')
+    ).prefetch_related(
+        Prefetch('tags', queryset=Tag.objects.select_related('category')),
+    )
 
 
 def get_knowledge_by_id(pk: int) -> Optional[Knowledge]:
@@ -36,9 +38,9 @@ def get_knowledge_queryset(
             qs = qs.filter(space_tag_id=filters['space_tag_id'])
         if filters.get('tag_ids'):
             by_category: dict[str, list[int]] = defaultdict(list)
-            for tid, cat in Tag.objects.filter(id__in=filters['tag_ids']).values_list('id', 'category'):
-                key = (cat or '').strip()
-                by_category[key or f'__single_{tid}'].append(tid)
+            for tid, cat_id in Tag.objects.filter(id__in=filters['tag_ids']).values_list('id', 'category_id'):
+                key = str(cat_id) if cat_id is not None else f'__single_{tid}'
+                by_category[key].append(tid)
             for cat_tids in by_category.values():
                 qs = qs.filter(tags__id__in=cat_tids)
     if search:
@@ -51,7 +53,7 @@ def get_knowledge_queryset(
             | Q(required_auth__icontains=search)
             | Q(owner__icontains=search)
             | Q(tags__name__icontains=search)
-            | Q(tags__category__icontains=search)
+            | Q(tags__category__name__icontains=search)
             | Q(space_tag__name__icontains=search)
         )
     if ordering:

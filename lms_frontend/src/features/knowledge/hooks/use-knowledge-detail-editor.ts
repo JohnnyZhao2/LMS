@@ -365,7 +365,7 @@ export function useKnowledgeDetailEditor({
         (cur) => cur !== undefined && cur.trim() === nextVal,
       );
     },
-    addTag: (tag: { id: number; name: string; category?: string }) => {
+    addTag: (tag: SimpleTag) => {
       if (activeTags.some((t) => t.id === tag.id)) return;
       const next = [...activeTags, tag];
       setDraftField('tags', next);

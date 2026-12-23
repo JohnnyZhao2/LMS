@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Callable, Optional
 
-from .models import Tag
+from .models import Tag, TagCategory
 from .validators import assign_space_tag, get_space_tag_or_error, get_tag_ids_or_error
 
 
@@ -84,7 +84,21 @@ class BulkImportTagResolver:
         self.enforce_once = enforce_once
         self.space_by_name = {t.name.strip(): t for t in Tag.objects.filter(tag_type='SPACE')}
         self.tag_by_name = {t.name.strip(): t for t in Tag.objects.filter(tag_type='TAG')}
+        self.category_by_name = {c.name.strip(): c for c in TagCategory.objects.all()}
         self._space_color_idx = len(self.space_by_name)
+        self._cat_sort_order = max((c.sort_order for c in self.category_by_name.values()), default=0)
+
+    def resolve_category_id(self, category_name: str) -> Optional[int]:
+        name = (category_name or '').strip()
+        if not name:
+            return None
+        category = self.category_by_name.get(name)
+        if not category:
+            self.enforce_once('tags.add_tag', '无权创建标签分类')
+            self._cat_sort_order += 1
+            category = TagCategory.objects.create(name=name, sort_order=self._cat_sort_order)
+            self.category_by_name[name] = category
+        return category.id
 
     def resolve_space_id(self, space_name: str) -> Optional[int]:
         name = (space_name or '').strip()
@@ -103,29 +117,26 @@ class BulkImportTagResolver:
         return space_tag.id
 
     def resolve_tag_ids(self, raw_tag_items: list[dict]) -> list[int]:
-        resolved_specs: list[tuple[str, str]] = []
+        tag_ids: list[int] = []
         seen_names: set[str] = set()
         for spec in raw_tag_items or []:
-            t_name = str(spec.get('name') or '').strip()
-            t_cat = str(spec.get('category') or '').strip()
-            if t_name and t_name not in seen_names:
-                seen_names.add(t_name)
-                resolved_specs.append((t_name, t_cat))
-
-        tag_ids: list[int] = []
-        for name, category in resolved_specs:
+            name = str(spec.get('name') or '').strip()
+            if not name or name in seen_names:
+                continue
+            seen_names.add(name)
+            category_name = str(spec.get('category') or '').strip()
             tag = self.tag_by_name.get(name)
             if not tag:
                 self.enforce_once('tags.add_tag', '无权创建标签')
                 tag = self.tag_service.create({
                     'name': name,
                     'tag_type': 'TAG',
-                    'category': category,
+                    'category_id': self.resolve_category_id(category_name),
                 })
                 self.tag_by_name[name] = tag
-            elif category and not tag.category:
+            elif category_name and tag.category_id is None:
                 self.enforce_once('tags.change_tag', '无权修改标签分类')
-                tag.category = category
+                tag.category_id = self.resolve_category_id(category_name)
                 tag.save(update_fields=['category'])
             tag_ids.append(tag.id)
         return tag_ids

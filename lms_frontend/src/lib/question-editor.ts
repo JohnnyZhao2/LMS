@@ -1,6 +1,6 @@
 import { ensureChoiceOptions } from '@/config/questions';
 
-import type { QuestionType } from '@/types/common';
+import type { QuestionType, SimpleTag } from '@/types/common';
 import type { Question, QuestionCreateRequest } from '@/types/question';
 
 let questionEditorKeyCounter = 0;
@@ -28,7 +28,7 @@ export interface EditableQuestionItem {
   explanation: string;
   showExplanation: boolean;
   score: string;
-  tagIds: number[];
+  tags: SimpleTag[];
   original?: Partial<QuestionCreateRequest>;
 }
 
@@ -84,7 +84,7 @@ export const buildQuestionCreatePayload = (item: EditableQuestionItem): Question
   answer: item.answer,
   explanation: item.explanation,
   space_tag_id: item.spaceTagId ?? null,
-  tag_ids: item.tagIds,
+  tag_ids: item.tags.map((tag) => tag.id),
 });
 
 export const questionToEditableItem = (
@@ -106,7 +106,7 @@ export const questionToEditableItem = (
     explanation: question.explanation || '',
     showExplanation: Boolean(question.explanation?.trim()),
     score: DEFAULT_QUESTION_SCORE,
-    tagIds: question.tags?.map((tag) => tag.id) ?? [],
+    tags: question.tags ?? [],
     original: form,
   };
 };
@@ -130,6 +130,6 @@ export const createBlankEditableQuestion = (
     explanation: '',
     showExplanation: false,
     score: DEFAULT_QUESTION_SCORE,
-    tagIds: [],
+    tags: [],
   };
 };

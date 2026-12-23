@@ -20,7 +20,7 @@ export const buildQuizEditableItem = (quizQuestion: QuizQuestion): EditableQuest
   explanation: quizQuestion.explanation ?? '',
   showExplanation: Boolean(quizQuestion.explanation?.trim()),
   score: normalizeQuestionScore(quizQuestion.score),
-  tagIds: quizQuestion.tags?.map((tag) => tag.id) ?? [],
+  tags: quizQuestion.tags ?? [],
   original: {
     question_type: quizQuestion.question_type,
     content: quizQuestion.question_content,

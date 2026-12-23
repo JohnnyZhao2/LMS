@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { normalizeQuestionTypeFields } from '@/config/questions';
 import { cn } from '@/lib/utils';
-import type { QuestionType, Tag } from '@/types/common';
+import type { QuestionType, SimpleTag, Tag } from '@/types/common';
 
 import { QuestionDocumentAnswerEditor } from './question-document-answer-panels';
 import { QuestionMetaToolbar } from './question-meta-toolbar';
@@ -20,7 +20,7 @@ export interface QuestionEditCardValue {
   explanation: string;
   showExplanation: boolean;
   score: string;
-  tagIds?: number[];
+  tags?: SimpleTag[];
 }
 
 interface QuestionEditCardProps {
@@ -107,13 +107,19 @@ export const QuestionEditCard: React.FC<QuestionEditCardProps> = ({
               showScore={showScore}
               spaceTags={spaceTags}
               spaceTagId={item.spaceTagId}
-              selectedTagIds={item.tagIds ?? []}
+              selectedTags={item.tags ?? []}
               onSpaceTagIdChange={(value) => onChange({ spaceTagId: value })}
-              onTagAdd={(tag) =>
-                onChange({ tagIds: [...new Set([...(item.tagIds ?? []), tag.id])] })
-              }
+              onTagAdd={(tag) => {
+                const prevTags = item.tags ?? [];
+                const nextTags = prevTags.some((t) => t.id === tag.id)
+                  ? prevTags.map((t) => (t.id === tag.id ? tag : t))
+                  : [...prevTags, tag];
+                onChange({ tags: nextTags });
+              }}
               onTagRemove={(tagId) =>
-                onChange({ tagIds: (item.tagIds ?? []).filter((id) => id !== tagId) })
+                onChange({
+                  tags: (item.tags ?? []).filter((t) => t.id !== tagId),
+                })
               }
             />
           </div>

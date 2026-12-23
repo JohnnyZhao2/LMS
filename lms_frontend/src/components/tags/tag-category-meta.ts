@@ -1,7 +1,5 @@
 import { Box, Layers, Monitor } from 'lucide-react';
-import type { Tag } from '@/types/common';
-
-const CAT_RANK_KEYS = ['系统', '类别', '分类', '平台', '对象'];
+import type { Tag, TagCategory } from '@/types/common';
 
 const CATEGORY_META: Array<{ keywords: string[]; Icon: typeof Layers }> = [
   { keywords: ['系统', '分组'], Icon: Layers },
@@ -9,32 +7,48 @@ const CATEGORY_META: Array<{ keywords: string[]; Icon: typeof Layers }> = [
   { keywords: ['对象', '集群', '节点', '服务'], Icon: Box },
 ];
 
-export function getCategoryIndex(category?: string): number {
-  const cat = (category || '').trim();
-  if (!cat) return CATEGORY_META.length;
-  const idx = CATEGORY_META.findIndex((m) => m.keywords.some((k) => cat.includes(k)));
-  return idx >= 0 ? idx : CATEGORY_META.length;
+export function getTagCategoryName(category?: TagCategory | null): string {
+  return category?.name?.trim() || '';
 }
 
-export function getTagCategoryIcon(category?: string): typeof Layers | null {
-  const idx = getCategoryIndex(category);
-  return CATEGORY_META[idx]?.Icon ?? null;
+export function getCategorySortKey(category?: TagCategory | null): number {
+  return category ? category.sort_order : Number.MAX_SAFE_INTEGER;
 }
 
-export function groupTagsByCategory(list: Tag[]): Array<[string, Tag[]]> {
-  const map = new Map<string, Tag[]>();
+export function getTagCategoryIcon(categoryName?: string): typeof Layers | null {
+  const cat = (categoryName || '').trim();
+  if (!cat) return null;
+  const matched = CATEGORY_META.find((m) => m.keywords.some((k) => cat.includes(k)));
+  return matched?.Icon ?? null;
+}
+
+export interface TagCategoryGroup {
+  category: TagCategory | null;
+  label: string;
+  tags: Tag[];
+}
+
+export function groupTagsByCategory(list: Tag[]): TagCategoryGroup[] {
+  const map = new Map<string, TagCategoryGroup>();
   for (const tag of list) {
-    const cat = (tag.category || '').trim() || '其他';
-    const bucket = map.get(cat);
-    if (bucket) bucket.push(tag);
-    else map.set(cat, [tag]);
+    const cat = tag.category ?? null;
+    const key = cat ? String(cat.id) : '__uncategorized__';
+    const existing = map.get(key);
+    if (existing) {
+      existing.tags.push(tag);
+    } else {
+      map.set(key, {
+        category: cat,
+        label: cat?.name || '其他',
+        tags: [tag],
+      });
+    }
   }
-  const rank = (c: string) => {
-    if (!c || c === '其他') return 5;
-    const idx = CAT_RANK_KEYS.findIndex((k) => c.includes(k));
-    return idx >= 0 ? (idx > 1 ? idx - 1 : idx) : 4;
-  };
-  return Array.from(map.entries()).sort(
-    ([a], [b]) => rank(a) - rank(b) || a.localeCompare(b, 'zh-Hans-CN'),
-  );
+  return Array.from(map.values()).sort((a, b) => {
+    const orderDiff = getCategorySortKey(a.category) - getCategorySortKey(b.category);
+    if (orderDiff !== 0) return orderDiff;
+    if (!a.category && b.category) return 1;
+    if (a.category && !b.category) return -1;
+    return (a.category?.id ?? 0) - (b.category?.id ?? 0);
+  });
 }

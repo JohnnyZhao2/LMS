@@ -91,7 +91,7 @@ class QuizDetailSerializer(serializers.ModelSerializer):
             quiz_questions = sorted(prefetched, key=lambda item: (item.order, item.id))
         else:
             quiz_questions = obj.quiz_questions.select_related('question__space_tag').prefetch_related(
-                'question__question_options', 'question__tags',
+                'question__question_options', 'question__tags__category',
             ).order_by('order', 'id')
         return QuizQuestionSerializer(quiz_questions, many=True).data
 

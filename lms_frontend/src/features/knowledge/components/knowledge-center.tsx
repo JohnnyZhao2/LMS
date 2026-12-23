@@ -215,9 +215,7 @@ export const KnowledgeCenter: React.FC<{ learning?: KnowledgeLearning }> = ({ le
   }, [knowledgeTags, selectedTagIds]);
   const tagGroups = React.useMemo(
     () =>
-      knowledgeTags.some((t) => Boolean(t.category?.trim()))
-        ? groupTagsByCategory(knowledgeTags)
-        : null,
+      knowledgeTags.some((t) => Boolean(t.category)) ? groupTagsByCategory(knowledgeTags) : null,
     [knowledgeTags],
   );
   const totalCount = data?.pages?.[0]?.count ?? 0;
@@ -702,19 +700,19 @@ export const KnowledgeCenter: React.FC<{ learning?: KnowledgeLearning }> = ({ le
                 : 'max-h-44 overflow-y-auto px-6 md:top-0 md:max-h-full md:w-[280px] md:pl-7 xl:w-[310px]',
             )}
           >
-            {(tagGroups ?? [['', knowledgeTags] as [string, TagType[]]]).map(
-              ([category, groupTags]) => {
+            {(tagGroups ?? [{ category: null, label: '', tags: knowledgeTags }]).map(
+              ({ category, label, tags: groupTags }) => {
                 const groupSelectedIds = groupTags
                   .filter((t) => selectedTagSet.has(t.id))
                   .map((t) => t.id);
-                const GroupIcon = getTagCategoryIcon(category) ?? Tag;
+                const GroupIcon = getTagCategoryIcon(label) ?? Tag;
                 return (
-                  <div key={category || '__flat__'} className="space-y-1.5">
-                    {(category || groupSelectedIds.length > 0) && (
+                  <div key={category?.id ?? '__flat__'} className="space-y-1.5">
+                    {(label || groupSelectedIds.length > 0) && (
                       <div className="flex items-center justify-between gap-2">
                         <span className="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-text-muted">
                           <GroupIcon className="h-3 w-3 shrink-0 opacity-75" strokeWidth={1.8} />
-                          {category || '标签'}
+                          {label || '标签'}
                         </span>
                         {groupSelectedIds.length > 0 && (
                           <Button
