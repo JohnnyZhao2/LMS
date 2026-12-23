@@ -67,8 +67,10 @@ interface XlsxImportDialogProps<TField extends string, TItem> {
   description?: string;
   triggerTooltip: string;
   triggerLabel?: string;
+  triggerVariant?: 'ghost' | 'outline';
   triggerClassName?: string;
   summaryMode?: 'sync' | 'create';
+  formatSuccessToast?: (result: XlsxBulkImportResult) => string;
   fieldGroups: XlsxImportFieldGroup<TField>[];
   guessMapping: (sheet: ParsedXlsxSheet) => ColumnMappingItem<TField>[];
   resolveRows: (
@@ -88,8 +90,10 @@ export function XlsxImportDialog<TField extends string, TItem>({
   description = '确认表格列与系统字段的对应关系',
   triggerTooltip,
   triggerLabel = '批量导入',
+  triggerVariant = 'ghost',
   triggerClassName,
   summaryMode = 'sync',
+  formatSuccessToast,
   fieldGroups,
   guessMapping,
   resolveRows,
@@ -188,7 +192,11 @@ export function XlsxImportDialog<TField extends string, TItem>({
         : `新建 ${result.created}，更新 ${result.updated}，无变化 ${result.unchanged}`;
       if (okCount > 0 && allFailures.length === 0) {
         toast.success(
-          isCreate ? `已导入 ${result.created} 条` : `已同步 ${okCount} 条（${summary}）`,
+          formatSuccessToast
+            ? formatSuccessToast(result)
+            : isCreate
+              ? `已导入 ${result.created} 条`
+              : `已同步 ${okCount} 条（${summary}）`,
         );
       } else {
         if (okCount > 0) toast.warning(`导入完成：${summary}，失败 ${allFailures.length}`);
@@ -247,12 +255,14 @@ export function XlsxImportDialog<TField extends string, TItem>({
       <Tooltip title={triggerTooltip} side="bottom">
         <Button
           type="button"
-          variant="ghost"
+          variant={triggerVariant}
           size="none"
           disabled={isImporting}
           onClick={() => importInputRef.current?.click()}
           className={cn(
-            'inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-[6px] px-2.5 py-1.5 text-[12.5px] font-medium text-text-muted transition-colors hover:bg-black/[0.04] hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50',
+            triggerVariant === 'outline'
+              ? 'h-9 shrink-0 gap-1.5 rounded-lg px-3 text-[12px] font-medium'
+              : 'inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-[6px] px-2.5 py-1.5 text-[12.5px] font-medium text-text-muted transition-colors hover:bg-black/[0.04] hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50',
             triggerClassName,
           )}
         >

@@ -36,6 +36,7 @@ package-lock.json
 /招乎统一认证-API使用文档_副本.md
 
 # Excel 本地锁文件 / 本地导入表格
+/example/
 ~$*.xlsx
 knowledge-import-*.xlsx
 question-import-*.xlsx

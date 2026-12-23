@@ -115,8 +115,13 @@ class QuestionService(BaseService):
         )
         return question
 
-    def _execute_bulk_import(self, items: list[dict]) -> dict:
-        created = 0
+    def _execute_bulk_import(
+        self,
+        items: list[dict],
+        *,
+        include_questions: bool = False,
+    ) -> dict:
+        created_ids: list[int] = []
         failures: list[dict] = []
         tag_service = TagService(self.request)
         tag_resolver = BulkImportTagResolver(
@@ -139,17 +144,24 @@ class QuestionService(BaseService):
                 self.validate_question_payload(payload)
                 payload['space_tag_id'] = tag_resolver.resolve_space_id(space_name)
                 payload['tag_ids'] = tag_resolver.resolve_tag_ids(raw_tag_items)
-                self._create_record(payload, validate=False)
-                created += 1
+                question = self._create_record(payload, validate=False)
+                created_ids.append(question.id)
             except BusinessError as error:
                 failures.append({'row_number': row_number, 'reason': error.message})
 
-        return {
-            'created': created,
+        result = {
+            'created': len(created_ids),
             'updated': 0,
             'unchanged': 0,
             'failures': failures,
         }
+        if include_questions:
+            if created_ids:
+                by_id = {q.id: q for q in question_base_queryset().filter(id__in=created_ids)}
+                result['questions'] = [by_id[qid] for qid in created_ids if qid in by_id]
+            else:
+                result['questions'] = []
+        return result
 
     @transaction.atomic
     def preview_bulk_import(self, items: list[dict]) -> dict:
@@ -163,7 +175,7 @@ class QuestionService(BaseService):
     @transaction.atomic
     @log_content_action('question', 'import', '', group='题目', label='批量导入题目')
     def bulk_import(self, items: list[dict]) -> dict:
-        return self._execute_bulk_import(items=items)
+        return self._execute_bulk_import(items=items, include_questions=True)
 
     @transaction.atomic
     @log_content_action('question', 'bulk_update', '', group='题目', label='批量更新题目')

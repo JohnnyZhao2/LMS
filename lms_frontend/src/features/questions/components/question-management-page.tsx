@@ -11,7 +11,7 @@ import { QUESTION_TYPE_FILTER_OPTIONS } from '@/config/questions';
 import { useAuth } from '@/lib/auth';
 import type { QuestionType } from '@/types/common';
 
-import { QuestionImportDialog } from './question-import-dialog';
+import { QuestionImportDialog } from '@/components/questions/question-import-dialog';
 import { QuestionTab } from './question-tab';
 
 export const QuestionManagementPage: React.FC = () => {

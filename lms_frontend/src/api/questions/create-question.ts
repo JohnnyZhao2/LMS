@@ -21,7 +21,9 @@ export interface QuestionBulkImportItem {
   tag_items?: QuestionBulkImportTagItem[];
 }
 
-export type QuestionBulkImportResult = XlsxBulkImportResult;
+export interface QuestionBulkImportResult extends XlsxBulkImportResult {
+  questions?: Question[];
+}
 
 /**
  * 批量导入题目

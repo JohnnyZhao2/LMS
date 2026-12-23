@@ -102,7 +102,11 @@ class QuestionBulkImportView(BaseAPIView):
         data = serializer.validated_data
         if data.get('dry_run'):
             return success_response(self.service.preview_bulk_import(items=data['items']))
-        return success_response(self.service.bulk_import(items=data['items']))
+        result = self.service.bulk_import(items=data['items'])
+        return success_response({
+            **result,
+            'questions': QuestionSerializer(result['questions'], many=True).data,
+        })
 
 
 class QuestionBulkUpdateView(BaseAPIView):

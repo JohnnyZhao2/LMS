@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 
 import { useTags } from '@/api/tags';
 import { QuestionDocumentList } from '@/components/questions/question-document-list';
+import { QuestionImportDialog } from '@/components/questions/question-import-dialog';
 import { QuizOutlinePanel } from '@/components/quizzes/quiz-outline-panel';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
@@ -50,6 +51,7 @@ export const QuizForm: React.FC = () => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { hasCapability } = useAuth();
+  const canCreateQuestion = hasCapability('questions.add_question');
   const isEdit = !!id;
   const isPreviewRoute = location.pathname.endsWith('/preview');
   const routeState = location.state as { quizDraft?: QuizDraftState } | null;
@@ -156,6 +158,13 @@ export const QuizForm: React.FC = () => {
     },
     [selectedSourceQuestionIds],
   );
+
+  const handleImportedQuestions = useCallback((questions: Question[]) => {
+    if (questions.length === 0) return;
+    const nextItems = questions.map((question) => questionToEditableItem(question));
+    setItems((prev) => [...prev, ...nextItems]);
+    setActiveKey(nextItems[nextItems.length - 1]?.key ?? null);
+  }, []);
 
   const handleAddBlank = useCallback((questionType: QuestionType = 'SINGLE_CHOICE') => {
     const blank = createBlankEditableQuestion(questionType);
@@ -298,6 +307,13 @@ export const QuizForm: React.FC = () => {
                   <Shuffle className="mr-1.5 h-3.5 w-3.5" />
                   按规则抽题
                 </Button>
+                {canCreateQuestion ? (
+                  <QuestionImportDialog
+                    triggerLabel="导入题目"
+                    triggerVariant="outline"
+                    onImported={handleImportedQuestions}
+                  />
+                ) : null}
                 {isEdit ? (
                   <Button
                     type="button"

@@ -12,7 +12,8 @@ import {
   guessQuestionColumnMapping,
   resolveMappedQuestionRows,
   type QuestionImportField,
-} from '@/features/questions/utils/import-questions-xlsx';
+} from '@/lib/import-questions-xlsx';
+import type { Question } from '@/types/question';
 
 const FIELD_GROUPS: XlsxImportFieldGroup<QuestionImportField>[] = [
   {
@@ -42,23 +43,59 @@ const FIELD_GROUPS: XlsxImportFieldGroup<QuestionImportField>[] = [
   },
 ];
 
-export const QuestionImportDialog: React.FC = () => {
+interface QuestionImportDialogProps {
+  triggerLabel?: string;
+  triggerTooltip?: string;
+  triggerVariant?: 'ghost' | 'outline';
+  triggerClassName?: string;
+  description?: string;
+  onImported?: (questions: Question[]) => void;
+}
+
+export const QuestionImportDialog: React.FC<QuestionImportDialogProps> = ({
+  triggerLabel,
+  triggerTooltip,
+  triggerVariant,
+  triggerClassName,
+  description,
+  onImported,
+}) => {
   const { mutateAsync: mutateImportAsync } = useBulkImportQuestions();
 
   const handleImport = React.useCallback(
-    ({ items, dryRun }: { items: QuestionBulkImportItem[]; dryRun?: boolean }) =>
-      mutateImportAsync({
+    async ({ items, dryRun }: { items: QuestionBulkImportItem[]; dryRun?: boolean }) => {
+      const result = await mutateImportAsync({
         items,
         ...(dryRun ? { dry_run: true } : {}),
-      }),
-    [mutateImportAsync],
+      });
+      if (!dryRun && result.questions?.length) {
+        onImported?.(result.questions);
+      }
+      return result;
+    },
+    [mutateImportAsync, onImported],
   );
 
   return (
     <XlsxImportDialog<QuestionImportField, QuestionBulkImportItem>
       title="导入题目"
-      triggerTooltip="上传 Excel 批量导入题目"
+      description={
+        description ??
+        (onImported
+          ? '确认表格列与系统字段的对应关系，导入后会同步入题库并加入当前试卷'
+          : undefined)
+      }
+      triggerLabel={triggerLabel}
+      triggerTooltip={
+        triggerTooltip ??
+        (onImported ? '上传 Excel 批量导入题目并加入试卷' : '上传 Excel 批量导入题目')
+      }
+      triggerVariant={triggerVariant}
+      triggerClassName={triggerClassName}
       summaryMode="create"
+      formatSuccessToast={
+        onImported ? (result) => `已导入 ${result.created} 道题目并加入试卷` : undefined
+      }
       fieldGroups={FIELD_GROUPS}
       guessMapping={guessQuestionColumnMapping}
       resolveRows={resolveMappedQuestionRows}
